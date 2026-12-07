@@ -1,0 +1,40 @@
+name: Defect
+description: Report a defect (fields follow docs/qa/defect-log.md)
+labels: ["defect"]
+body:
+  - type: textarea
+    id: description
+    attributes: { label: Description }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: Expected result }
+    validations: { required: true }
+  - type: textarea
+    id: actual
+    attributes: { label: Actual result }
+    validations: { required: true }
+  - type: dropdown
+    id: severity
+    attributes: { label: Severity, options: [Critical, High, Medium, Low] }
+    validations: { required: true }
+  - type: dropdown
+    id: priority
+    attributes: { label: Priority, options: [P1, P2, P3, P4] }
+    validations: { required: true }
+  - type: textarea
+    id: root_cause
+    attributes: { label: Root cause (if known) }
+  - type: textarea
+    id: resolution
+    attributes: { label: Proposed resolution }
+  - type: dropdown
+    id: testing_status
+    attributes:
+      label: Testing status
+      options: [Not tested, Reproduced by a failing test, Fix verified by test]
+    validations: { required: true }

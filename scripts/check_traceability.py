@@ -47,10 +47,10 @@ def main() -> int:
     problems: list[str] = []
     traced: dict[str, list[str]] = {}
     for line in MATRIX.read_text().splitlines():
-        m = re.match(r"^\|\s*((?:N)?FR-\d{2})\s*\|\s*([^|]*)\|", line)
-        if m:
-            ids = [x for t in TEST_ID.findall(m.group(2)) for x in expand(t)]
-            traced[m.group(1)] = ids
+        row = re.match(r"^\|\s*((?:N)?FR-\d{2})\s*\|\s*([^|]*)\|", line)
+        if row:
+            ids = [x for t in TEST_ID.findall(row.group(2)) for x in expand(t)]
+            traced[row.group(1)] = ids
 
     for r in sorted(reqs):
         if r not in traced:
@@ -75,7 +75,9 @@ def main() -> int:
 
     n_fr = sum(1 for r in reqs if r.startswith("FR"))
     n_nfr = len(reqs) - n_fr
-    print(f"requirements: {n_fr} FR + {n_nfr} NFR; tests defined: {len(defined)}; DQ scenarios: {len(dq_rows)}")
+    print(
+        f"requirements: {n_fr} FR + {n_nfr} NFR; tests defined: {len(defined)}; DQ scenarios: {len(dq_rows)}"
+    )
     if problems:
         for p in problems:
             print(f"GAP  {p}")

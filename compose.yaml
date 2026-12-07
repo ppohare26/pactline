@@ -1,0 +1,48 @@
+# Pactline local services.
+#
+#   make up        -> PostgreSQL only (day-to-day development, ADR-0007)
+#   make up-full   -> PostgreSQL + the Pactline app image (CI smoke test; more services join in later stages)
+#
+# Values come from .env (copy .env.example). Postgres is capped at 512 MB for the 8 GB laptop budget.
+name: pactline
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${PACTLINE_PG_DB:-pactline}
+      POSTGRES_USER: ${PACTLINE_PG_USER:-pactline}
+      POSTGRES_PASSWORD: ${PACTLINE_PG_PASSWORD:?set PACTLINE_PG_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${PACTLINE_PG_PORT:-5432}:5432"   # bound to localhost only
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    profiles: ["full"]
+    build: .
+    image: pactline:dev
+    environment:
+      PACTLINE_ENV: ${PACTLINE_ENV:-local}
+      PACTLINE_PG_HOST: postgres
+      PACTLINE_PG_PORT: 5432
+      PACTLINE_PG_DB: ${PACTLINE_PG_DB:-pactline}
+      PACTLINE_PG_USER: ${PACTLINE_PG_USER:-pactline}
+      PACTLINE_PG_PASSWORD: ${PACTLINE_PG_PASSWORD:?set PACTLINE_PG_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["pactline", "doctor"]
+    mem_limit: 768m
+
+  # Added in later stages: dagster-webserver, dagster-daemon (Stage 4), api (Stage 6), ui (Stage 8).
+
+volumes:
+  pg_data:

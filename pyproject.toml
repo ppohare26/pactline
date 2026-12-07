@@ -1,0 +1,117 @@
+[project]
+name = "pactline"
+version = "0.0.1"
+description = "Contract-driven data reliability: ODCS data contracts enforced in CI, at ingestion and in production."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.14"
+authors = [{ name = "Prajakta Pohare" }]
+classifiers = [
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Database",
+  "Typing :: Typed",
+]
+# Runtime dependencies are added stage by stage (DuckDB in Stage 3, Dagster/dbt in Stage 4, ...).
+dependencies = [
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "typer>=0.15",
+  "pyyaml>=6.0",
+  "jsonschema>=4.23",
+  "psycopg[binary]>=3.2",
+]
+
+[project.scripts]
+pactline = "pactline.cli:app"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "hypothesis>=6.120",
+  "ruff>=0.17",
+  "mypy>=1.13",
+  "types-PyYAML>=6.0",
+  "types-jsonschema>=4.23",
+  "pre-commit>=4.0",
+  "bandit>=1.8",
+  "pip-audit>=2.7",
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F",   # pycodestyle, pyflakes
+  "I",             # isort
+  "B",             # bugbear
+  "UP",            # pyupgrade
+  "SIM",           # simplify
+  "S",             # bandit rules
+  "PT",            # pytest style
+  "RUF",
+  "N",             # naming
+  "C4",            # comprehensions
+  "PTH",           # pathlib
+]
+ignore = ["RUF001", "RUF002", "RUF003"]  # allow typographic characters (…, →) in strings and comments
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603", "S607"]  # assert and subprocess are fine in tests
+"scripts/**" = ["T201"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+files = ["src", "scripts"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = [
+  "-ra",
+  "--strict-markers",
+  "--strict-config",
+  "-m", "not integration",
+]
+markers = [
+  "integration: needs running services such as PostgreSQL (run with `make test-integration`)",
+]
+xfail_strict = true
+
+# ---------------------------------------------------------------- coverage
+[tool.coverage.run]
+source = ["pactline"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "if __name__ == .__main__.:"]
+# NFR-09: >= 90% on contracts + engine, >= 75% overall. Enforced on the overall figure from Stage 3,
+# when there is real code to cover; Stage 2 reports coverage without a gate.
+
+# ---------------------------------------------------------------- bandit
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]

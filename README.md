@@ -2,7 +2,9 @@
 
 **Contract-driven data reliability for a laptop budget.** Pactline turns data contracts from documents into enforced guarantees: [ODCS](https://bitol-io.github.io/open-data-contract-standard/) contracts checked in CI, at ingestion and in production, with row-level quarantine and replay, SLA monitoring, lineage-aware incidents and evaluated AI summaries. It runs entirely on a laptop for $0.
 
-> **Status: Stage 1 of 11 (design).** There is no runnable platform yet. This repository currently holds the frozen v1 requirements, architecture, decision records, sample contracts and the test plan. See the [roadmap](docs/roadmap.md).
+> **Status: Stage 2 of 11 (development environment).** The design is done and the project skeleton, tooling and CI are in place; the contract engine arrives in Stage 3. See the [roadmap](docs/roadmap.md).
+
+[![CI](https://github.com/ppohare26/pactline/actions/workflows/ci.yml/badge.svg)](https://github.com/ppohare26/pactline/actions/workflows/ci.yml)
 
 ## How it will work
 
@@ -30,16 +32,23 @@ A fictional engine-maintenance organisation monitors a turbofan fleet. Telemetry
 | [`docs/adr/`](docs/adr/README.md) | Architecture decision records |
 | [`docs/qa/`](docs/qa/) | Master test plan, traceability matrix, defect log, stage QA reports |
 | [`schemas/`](schemas/README.md) | Vendored official ODCS schema + Pactline rule extension schema |
-| [`scripts/`](scripts/) | Stage 1 design checks |
+| [`src/pactline/`](src/pactline/) | Python package (skeleton; filled from Stage 3) |
+| [`tests/`](tests/) | Unit, design and integration tests |
+| [`scripts/`](scripts/) | Design checks (contracts, traceability) |
 
-## Check the design
+## Quickstart
 
-Requires Python 3.12+ with `pyyaml` and `jsonschema`:
+Prerequisites: [uv](https://docs.astral.sh/uv/), Docker Desktop, `make`. uv installs Python 3.12 itself.
 
 ```bash
-python3 scripts/validate_contracts.py   # contracts vs official ODCS schema + Pactline extension + lint
-python3 scripts/check_traceability.py   # every requirement maps to a defined test
+git clone https://github.com/ppohare26/pactline.git && cd pactline
+make setup              # dependencies, git hooks, .env with a random local DB password
+make up                 # PostgreSQL 16 in Docker, then `pactline doctor`
+make check              # lint, strict types, unit + design tests
+make test-integration   # tests against the running database
 ```
+
+`make help` lists every command. Details in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Planned stack ($0)
 

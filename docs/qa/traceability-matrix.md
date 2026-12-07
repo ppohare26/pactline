@@ -6,7 +6,7 @@ Status values: **designed** (test case written, not implemented) · **executed**
 
 | Requirement | Tests | Stage | Status |
 |---|---|---|---|
-| FR-01 | T-CON-001, T-CON-002, T-CON-003, T-CON-004, T-CON-005, T-CON-006, T-PAR-001 | 1, 3 | T-CON-001…005 executed as design checks in Stage 1; rest designed |
+| FR-01 | T-CON-001, T-CON-002, T-CON-003, T-CON-004, T-CON-005, T-CON-006, T-PAR-001 | 1, 3 | T-CON-001…005 executed in Stage 1, automated as pytest in Stage 2; rest designed |
 | FR-02 | T-CON-007, T-CON-008 | 3, 6 | designed |
 | FR-03 | T-DIFF-001…016, T-DIFF-017 | 3 | designed |
 | FR-04 | T-DRAFT-001, T-DRAFT-002, T-CLI-005 | 9 | designed |
@@ -32,13 +32,13 @@ Status values: **designed** (test case written, not implemented) · **executed**
 | FR-24 | T-CHAOS-001 | 8 | designed |
 | FR-25 | T-EXP-001 | 9 | designed |
 | NFR-01 | T-NFR-008 | 10 | designed |
-| NFR-02 | T-NFR-007 | 2, 10 | designed |
+| NFR-02 | T-NFR-007 | 2, 10 | T-NFR-007 executed locally in Stage 2 |
 | NFR-03 | T-NFR-001 | 3 | designed |
 | NFR-04 | T-NFR-002 | 3, 9 | designed |
 | NFR-05 | T-PIPE-002, T-PIPE-005, T-PIPE-006, T-PROP-003 | 3, 4 | designed |
 | NFR-06 | T-NFR-006 | 4 | designed |
-| NFR-07 | T-CON-005, T-CON-006, T-SEC-001, T-SEC-002, T-SEC-003, T-SEC-004, T-SEC-005, T-SEC-006, T-SEC-007, T-SEC-008, T-API-003 | 1–6 | T-CON-005 and T-SEC-001 executed as lint checks in Stage 1; rest designed |
-| NFR-08 | T-NFR-005 | 2 | designed |
+| NFR-07 | T-CON-005, T-CON-006, T-SEC-001, T-SEC-002, T-SEC-003, T-SEC-004, T-SEC-005, T-SEC-006, T-SEC-007, T-SEC-008, T-API-003 | 1–6 | T-CON-005, T-SEC-001 (lint level), T-SEC-006, T-SEC-007 executed in Stages 1–2; rest designed |
+| NFR-08 | T-NFR-005 | 2 | executed (Stage 2) |
 | NFR-09 | T-NFR-004 | 3 | designed |
 | NFR-10 | T-NFR-003 | 10 | designed |
 | NFR-11 | T-UI-006 | 8 | designed |

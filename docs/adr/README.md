@@ -1,0 +1,18 @@
+# Architecture decision records
+
+Each record captures one decision: the context, the choice, the alternatives and the consequences. Records are immutable once accepted; a later decision **supersedes** an earlier one instead of editing it.
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-own-engine-on-odcs.md) | Build our own enforcement engine on the ODCS standard; Data Contract CLI as a cross-check | Accepted |
+| [0002](0002-duckdb-warehouse.md) | DuckDB as the warehouse | Accepted |
+| [0003](0003-separate-metadata-store.md) | PostgreSQL metadata store, separate from the warehouse (SQLite in demo mode) | Accepted |
+| [0004](0004-dagster-orchestration.md) | Dagster for orchestration | Accepted |
+| [0005](0005-local-filesystem-via-fsspec.md) | Local filesystem through `fsspec` instead of an S3 emulator | Accepted |
+| [0006](0006-local-llm-ollama.md) | Local LLM through native Ollama | Accepted |
+| [0007](0007-hybrid-native-dev-8gb.md) | Hybrid native development for an 8 GB laptop | Accepted |
+| [0008](0008-pactline-rules-as-odcs-custom-quality.md) | Express Pactline-only rules as ODCS `custom` quality rules | Accepted |
+| [0009](0009-single-pass-set-based-evaluation.md) | Single-pass, set-based rule evaluation with a failed-rules array | Accepted |
+| [0010](0010-demo-domain-cmapss.md) | Demo domain: NASA C-MAPSS turbofan telemetry plus synthetic sources | Accepted |
+
+New records use [template.md](template.md).

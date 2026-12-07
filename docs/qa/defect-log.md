@@ -1,0 +1,9 @@
+# Defect log
+
+Fields per the project QA standard. Mirrored as GitHub Issues (label `defect`) once the repository has issues enabled for the project.
+
+| ID | Description | Steps to reproduce | Expected | Actual | Severity | Priority | Root cause | Proposed resolution | Testing status |
+|---|---|---|---|---|---|---|---|---|---|
+| D-001 | Reconciliation invariant in the proposal ignores deduplicated rows | Read proposal FR-10 (`rows_in = rows_valid + rows_quarantined`) together with DQ-08 (duplicates dropped and counted) | An invariant that holds when duplicate batches arrive | A duplicate batch would make the invariant fail on every such run, raising false critical incidents | High | P1 | Design gap: the two requirements were written separately | Add `rows_deduplicated` term: `rows_in = valid + quarantined + deduplicated` (FR-10, rule compilation spec §7, `pipeline_run` CHECK constraint) | **Fixed in design** (Stage 1). Verification test T-ENG-034 / T-PROP-002 scheduled for Stage 3. |
+| D-002 | Revision 1 renumbering dropped the "column type change" scenario | Compare original DQ-06 (int → string) with Revision 1 R4, which replaces DQ-04…DQ-11 | Type-change detection stays covered | No scenario covered FR-05 type mismatch | Medium | P2 | Scenario list replaced wholesale | Restore as DQ-19, mapped to T-ENG-003 | **Fixed in design** (Stage 1). Test scheduled for Stage 3. |
+| D-003 | `dataProduct` top-level contract field is deprecated in ODCS v3.1+ | Validate a contract using `dataProduct:` against the v3.2.0 schema notes | Use non-deprecated fields | Proposal's data model implied the deprecated field | Low | P3 | Standard evolved since the proposal was drafted | Record data product in `customProperties.dataProduct`; keep `data_product` table in metadata | **Fixed in design** (Stage 1). Covered by T-CON-001. |

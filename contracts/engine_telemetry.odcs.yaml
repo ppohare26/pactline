@@ -1,0 +1,471 @@
+# Pactline sample contract: engine telemetry from the telemetry gateway.
+#
+# Source data: NASA C-MAPSS turbofan degradation simulation (Saxena & Goebel, 2008),
+# replayed as hourly gateway batches by the Pactline gateway simulator.
+# All organisations, bases and engine serials are fictional.
+#
+# Range values marked `calibrationStatus: provisional` are wide envelopes chosen at
+# design time (Stage 1). They are re-derived from profiling the real files in Stage 3
+# and the contract is re-versioned then. They are not measured results.
+apiVersion: v3.2.0
+kind: DataContract
+id: pactline-engine-telemetry
+name: Engine telemetry (gateway feed)
+version: 1.0.0
+status: active
+domain: engine-health
+tags: [telemetry, turbofan, c-mapss, demo]
+contractCreatedTs: "2026-12-06T00:00:00Z"
+description:
+  purpose: >-
+    One sensor snapshot per engine per flight cycle, delivered by the telemetry gateway in
+    hourly batches. Used for health monitoring and remaining-useful-life (RUL) prediction.
+  usage: >-
+    Reliability engineering dashboards, the gold star schema (fct_flight_cycle) and the
+    RUL feature table (ml_rul_features).
+  limitations: >-
+    Simulated data. Temperatures are in degrees Rankine and pressures in psia, as in the
+    source dataset. Several channels are constant by design within an operating regime and
+    must not be treated as stuck sensors.
+team:
+  name: fleet-telemetry
+  description: Fictional producer team that owns the telemetry gateway.
+  members:
+    - username: telemetry-gateway-owner
+      role: owner
+    - username: reliability-data-steward
+      role: data steward
+servers:
+  - server: local-bronze
+    type: duckdb
+    environment: dev
+    database: ./data/warehouse/pactline.duckdb
+    schema: bronze
+slaProperties:
+  - id: tel_freshness
+    property: latency
+    value: 2
+    unit: h
+    element: engine_telemetry.event_time
+    driver: operational
+    description: The newest event_time in silver is never older than 2 hours (freshness).
+  - id: tel_frequency
+    property: frequency
+    value: 1
+    unit: h
+    driver: operational
+    description: The gateway delivers one batch per hour.
+customProperties:
+  - property: pactlineContractKey
+    value: engine_telemetry
+  - property: dataProduct
+    value: fleet-telemetry
+  - property: schemaFailureMode
+    value: blockBatch
+    description: A schema-level failure (missing required column, retyped column) blocks the whole batch.
+  - property: calibrationStatus
+    value: provisional
+schema:
+  - name: engine_telemetry
+    physicalName: engine_telemetry
+    physicalType: table
+    logicalType: object
+    description: One row per engine per flight cycle.
+    dataGranularityDescription: engine_serial x cycle
+    properties:
+      - name: engine_serial
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        criticalDataElement: true
+        description: Fictional engine serial number, derived from C-MAPSS subset and unit number.
+        examples: [ESN-FD001-001]
+        logicalTypeOptions:
+          pattern: "^ESN-FD00[1-4]-[0-9]{3}$"
+        relationships:
+          - to: asset_registry.engine_serial
+      - name: cycle
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        criticalDataElement: true
+        description: Flight-cycle counter since the start of the trajectory. Must increase per engine.
+        logicalTypeOptions:
+          minimum: 1
+          maximum: 600
+      - name: event_time
+        logicalType: timestamp
+        physicalType: TIMESTAMP
+        required: true
+        description: Simulated flight time assigned by the gateway (event time, UTC).
+      - name: gateway_batch_id
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+        description: Identifier of the hourly gateway batch that delivered the row.
+        logicalTypeOptions:
+          pattern: "^GW-[0-9]{8}T[0-9]{2}$"
+      - name: gateway_received_at
+        logicalType: timestamp
+        physicalType: TIMESTAMP
+        required: true
+        description: When the gateway received the row (ingestion time, UTC).
+      - name: op_setting_1
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: Operating setting 1 (altitude, thousands of feet).
+        logicalTypeOptions: { minimum: -1, maximum: 43 }
+      - name: op_setting_2
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: Operating setting 2 (Mach number).
+        logicalTypeOptions: { minimum: -0.01, maximum: 0.85 }
+      - name: op_setting_3
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: Operating setting 3 (throttle resolver angle).
+        logicalTypeOptions: { minimum: 59, maximum: 101 }
+      - name: t2_fan_inlet_temp_r
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 1, T2: total temperature at fan inlet (degrees Rankine). Constant by design within a regime."
+        customProperties:
+          - { property: sensorIndex, value: 1 }
+          - { property: varyingByDesign, value: false }
+      - name: t24_lpc_outlet_temp_r
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 2, T24: total temperature at LPC outlet (degrees Rankine)."
+        logicalTypeOptions: { minimum: 500, maximum: 700 }
+        customProperties:
+          - { property: sensorIndex, value: 2 }
+          - { property: varyingByDesign, value: true }
+      - name: t30_hpc_outlet_temp_r
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 3, T30: total temperature at HPC outlet (degrees Rankine)."
+        logicalTypeOptions: { minimum: 1150, maximum: 1700 }
+        customProperties:
+          - { property: sensorIndex, value: 3 }
+          - { property: varyingByDesign, value: true }
+      - name: t50_lpt_outlet_temp_r
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 4, T50: total temperature at LPT outlet (degrees Rankine)."
+        logicalTypeOptions: { minimum: 950, maximum: 1500 }
+        customProperties:
+          - { property: sensorIndex, value: 4 }
+          - { property: varyingByDesign, value: true }
+      - name: p2_fan_inlet_pressure_psia
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 5, P2: pressure at fan inlet (psia). Constant by design within a regime."
+        logicalTypeOptions: { minimum: 3, maximum: 16 }
+        customProperties:
+          - { property: sensorIndex, value: 5 }
+          - { property: varyingByDesign, value: false }
+      - name: p15_bypass_duct_pressure_psia
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 6, P15: total pressure in bypass duct (psia). Near-constant within a regime."
+        logicalTypeOptions: { minimum: 5, maximum: 23 }
+        customProperties:
+          - { property: sensorIndex, value: 6 }
+          - { property: varyingByDesign, value: false }
+      - name: p30_hpc_outlet_pressure_psia
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 7, P30: total pressure at HPC outlet (psia)."
+        logicalTypeOptions: { minimum: 120, maximum: 600 }
+        customProperties:
+          - { property: sensorIndex, value: 7 }
+          - { property: varyingByDesign, value: true }
+      - name: nf_fan_speed_rpm
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 8, Nf: physical fan speed (rpm)."
+        logicalTypeOptions: { minimum: 1800, maximum: 2450 }
+        customProperties:
+          - { property: sensorIndex, value: 8 }
+          - { property: varyingByDesign, value: true }
+      - name: nc_core_speed_rpm
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 9, Nc: physical core speed (rpm)."
+        logicalTypeOptions: { minimum: 7800, maximum: 9400 }
+        customProperties:
+          - { property: sensorIndex, value: 9 }
+          - { property: varyingByDesign, value: true }
+      - name: epr_engine_pressure_ratio
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 10, epr: engine pressure ratio (P50/P2). Constant by design within a regime."
+        logicalTypeOptions: { minimum: 0.9, maximum: 1.6 }
+        customProperties:
+          - { property: sensorIndex, value: 10 }
+          - { property: varyingByDesign, value: false }
+      - name: ps30_hpc_static_pressure_psia
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 11, Ps30: static pressure at HPC outlet (psia)."
+        logicalTypeOptions: { minimum: 35, maximum: 50 }
+        customProperties:
+          - { property: sensorIndex, value: 11 }
+          - { property: varyingByDesign, value: true }
+      - name: phi_fuel_flow_ratio
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 12, phi: ratio of fuel flow to Ps30 (pps/psi)."
+        logicalTypeOptions: { minimum: 120, maximum: 560 }
+        customProperties:
+          - { property: sensorIndex, value: 12 }
+          - { property: varyingByDesign, value: true }
+      - name: nrf_corrected_fan_speed_rpm
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 13, NRf: corrected fan speed (rpm)."
+        logicalTypeOptions: { minimum: 2000, maximum: 2450 }
+        customProperties:
+          - { property: sensorIndex, value: 13 }
+          - { property: varyingByDesign, value: true }
+      - name: nrc_corrected_core_speed_rpm
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 14, NRc: corrected core speed (rpm)."
+        logicalTypeOptions: { minimum: 7700, maximum: 8500 }
+        customProperties:
+          - { property: sensorIndex, value: 14 }
+          - { property: varyingByDesign, value: true }
+      - name: bpr_bypass_ratio
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 15, BPR: bypass ratio."
+        logicalTypeOptions: { minimum: 8, maximum: 11.5 }
+        customProperties:
+          - { property: sensorIndex, value: 15 }
+          - { property: varyingByDesign, value: true }
+      - name: farb_burner_fuel_air_ratio
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 16, farB: burner fuel-air ratio. Constant by design within a regime."
+        logicalTypeOptions: { minimum: 0.01, maximum: 0.04 }
+        customProperties:
+          - { property: sensorIndex, value: 16 }
+          - { property: varyingByDesign, value: false }
+      - name: htbleed_bleed_enthalpy
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 17, htBleed: bleed enthalpy."
+        logicalTypeOptions: { minimum: 290, maximum: 410 }
+        customProperties:
+          - { property: sensorIndex, value: 17 }
+          - { property: varyingByDesign, value: true }
+      - name: nf_dmd_demanded_fan_speed_rpm
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 18, Nf_dmd: demanded fan speed (rpm). Constant by design within a regime."
+        logicalTypeOptions: { minimum: 1900, maximum: 2400 }
+        customProperties:
+          - { property: sensorIndex, value: 18 }
+          - { property: varyingByDesign, value: false }
+      - name: pcnfr_dmd_demanded_corrected_fan_speed
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 19, PCNfR_dmd: demanded corrected fan speed (percent). Constant by design within a regime."
+        logicalTypeOptions: { minimum: 80, maximum: 101 }
+        customProperties:
+          - { property: sensorIndex, value: 19 }
+          - { property: varyingByDesign, value: false }
+      - name: w31_hpt_coolant_bleed_lbms
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 20, W31: HPT coolant bleed (lbm/s)."
+        logicalTypeOptions: { minimum: 8, maximum: 42 }
+        customProperties:
+          - { property: sensorIndex, value: 20 }
+          - { property: varyingByDesign, value: true }
+      - name: w32_lpt_coolant_bleed_lbms
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: "Sensor 21, W32: LPT coolant bleed (lbm/s)."
+        logicalTypeOptions: { minimum: 5, maximum: 25 }
+        customProperties:
+          - { property: sensorIndex, value: 21 }
+          - { property: varyingByDesign, value: true }
+    quality:
+      # ---- Dataset-level checks (ODCS library metrics) ----
+      - id: tel_batch_volume
+        name: Hourly batch volume
+        type: library
+        metric: rowCount
+        mustBeBetween: [60, 250]
+        dimension: completeness
+        severity: error
+        description: >-
+          Expected rows per hourly gateway batch. Provisional; calibrated in Stage 4 from the
+          simulator's flight schedule.
+      - id: tel_no_duplicate_keys
+        name: No duplicate engine/cycle keys
+        type: library
+        metric: duplicateValues
+        arguments:
+          properties: [engine_serial, cycle]
+        mustBe: 0
+        dimension: uniqueness
+        severity: error
+      # ---- Row-level sequence rules (Pactline extension, engine: pactline) ----
+      - id: tel_cycle_monotonic
+        name: Cycle counter increases per engine
+        type: custom
+        engine: pactline
+        dimension: consistency
+        severity: error
+        description: A cycle that does not increase (reset or repeat) indicates a counter fault (DQ-16).
+        implementation:
+          ruleType: monotonic
+          partitionBy: [engine_serial]
+          orderBy: event_time
+          column: cycle
+          strict: true
+          lookbackRows: 1
+      - id: tel_cycle_gap
+        name: No skipped flight cycles
+        type: custom
+        engine: pactline
+        dimension: completeness
+        severity: warning
+        description: A gap of more than one cycle means flights are missing. Counted, not quarantined.
+        implementation:
+          ruleType: maxGap
+          partitionBy: [engine_serial]
+          orderBy: event_time
+          column: cycle
+          maxGap: 1
+          lookbackRows: 1
+      - id: tel_stuck_sensor
+        name: Varying sensors are not stuck
+        type: custom
+        engine: pactline
+        dimension: accuracy
+        severity: error
+        description: >-
+          A varying channel that repeats the same value for 30 or more consecutive cycles is
+          stuck (DQ-07). Constant-by-design channels (sensors 1, 5, 6, 10, 16, 18, 19) are
+          deliberately excluded.
+        implementation:
+          ruleType: stuckValue
+          partitionBy: [engine_serial]
+          orderBy: event_time
+          columns:
+            - t24_lpc_outlet_temp_r
+            - t30_hpc_outlet_temp_r
+            - t50_lpt_outlet_temp_r
+            - p30_hpc_outlet_pressure_psia
+            - nf_fan_speed_rpm
+            - nc_core_speed_rpm
+            - ps30_hpc_static_pressure_psia
+            - phi_fuel_flow_ratio
+            - nrf_corrected_fan_speed_rpm
+            - nrc_corrected_core_speed_rpm
+            - bpr_bypass_ratio
+            - htbleed_bleed_enthalpy
+            - w31_hpt_coolant_bleed_lbms
+            - w32_lpt_coolant_bleed_lbms
+          minRunLength: 30
+          tolerance: 0
+          lookbackRows: 29
+      - id: tel_t50_spike
+        name: LPT outlet temperature spike
+        type: custom
+        engine: pactline
+        dimension: accuracy
+        severity: error
+        description: A single-cycle jump far larger than normal cycle-to-cycle variation (DQ-18).
+        implementation:
+          ruleType: rateOfChange
+          partitionBy: [engine_serial]
+          orderBy: event_time
+          column: t50_lpt_outlet_temp_r
+          relativeFactor: 10
+          window: 20
+          lookbackRows: 20
+      - id: tel_t2_regime_range
+        name: Fan inlet temperature matches operating regime
+        type: custom
+        engine: pactline
+        dimension: conformity
+        severity: error
+        description: >-
+          T2 depends on altitude, so its valid range is conditional on the operating regime.
+          A source silently switching to Celsius (about 15 instead of about 519) fails every case
+          (DQ-06).
+        implementation:
+          ruleType: conditionalRange
+          column: t2_fan_inlet_temp_r
+          unmatched: fail
+          cases:
+            - regime: sea_level
+              when: [{ column: op_setting_1, between: [-0.5, 0.5] }]
+              minimum: 516
+              maximum: 521
+            - regime: alt_10k
+              when: [{ column: op_setting_1, between: [9.5, 10.5] }]
+              minimum: 487
+              maximum: 491
+            - regime: alt_20k
+              when: [{ column: op_setting_1, between: [19.5, 20.5] }]
+              minimum: 460
+              maximum: 465
+            - regime: alt_25k
+              when: [{ column: op_setting_1, between: [24.5, 25.5] }]
+              minimum: 489
+              maximum: 493
+            - regime: alt_35k
+              when: [{ column: op_setting_1, between: [34.5, 35.5] }]
+              minimum: 447
+              maximum: 452
+            - regime: alt_42k
+              when: [{ column: op_setting_1, between: [41.5, 42.5] }]
+              minimum: 443
+              maximum: 447
+      - id: tel_late_arrival
+        name: Late arrivals beyond the lateness window
+        type: custom
+        engine: pactline
+        dimension: timeliness
+        severity: error
+        description: >-
+          Rows whose event_time is older than the event-time watermark minus 6 hours are
+          quarantined with reason "late" instead of being silently dropped (DQ-17).
+        implementation:
+          ruleType: lateArrival
+          eventTimeColumn: event_time
+          allowedLateness: PT6H

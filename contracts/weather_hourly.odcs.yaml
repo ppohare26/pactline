@@ -1,0 +1,110 @@
+# Pactline sample contract: hourly weather at the three (fictional) maintenance bases.
+# Source: Open-Meteo Historical Weather API (free, no API key, non-commercial use).
+apiVersion: v3.2.0
+kind: DataContract
+id: pactline-weather-hourly
+name: Hourly base weather
+version: 1.0.0
+status: active
+domain: engine-health
+tags: [weather, external-api, demo]
+contractCreatedTs: "2026-12-06T00:00:00Z"
+description:
+  purpose: >-
+    Hourly ambient temperature and relative humidity at each maintenance base, used to study
+    operating conditions alongside engine health.
+  usage: Source for the weather attributes joined into agg_asset_health_daily.
+  limitations: >-
+    Reanalysis data from Open-Meteo; values can be revised by the provider. Base locations are
+    fictional bases placed at public airport coordinates.
+team:
+  name: platform-data
+  description: Fictional team that owns external data ingestion.
+  members:
+    - username: external-sources-owner
+      role: owner
+servers:
+  - server: local-bronze
+    type: duckdb
+    environment: dev
+    database: ./data/warehouse/pactline.duckdb
+    schema: bronze
+slaProperties:
+  - id: wx_freshness
+    property: latency
+    value: 3
+    unit: d
+    element: weather_hourly.observed_at
+    driver: analytics
+    description: The historical API publishes with a delay of a few days, so freshness is measured in days.
+customProperties:
+  - property: pactlineContractKey
+    value: weather_hourly
+  - property: dataProduct
+    value: base-weather
+  - property: schemaFailureMode
+    value: blockBatch
+schema:
+  - name: weather_hourly
+    physicalName: weather_hourly
+    physicalType: table
+    logicalType: object
+    description: One row per base per hour.
+    dataGranularityDescription: base_code x observed_at (hourly, UTC)
+    properties:
+      - name: base_code
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        enum:
+          - { value: BASE-DSRT }
+          - { value: BASE-NRTH }
+          - { value: BASE-CSTL }
+      - name: observed_at
+        logicalType: timestamp
+        physicalType: TIMESTAMP
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        description: Start of the hour, UTC.
+      - name: temperature_2m_c
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: Air temperature 2 m above ground (degrees Celsius).
+        logicalTypeOptions: { minimum: -50, maximum: 55 }
+      - name: relative_humidity_2m_pct
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: Relative humidity 2 m above ground (percent).
+        logicalTypeOptions: { minimum: 0, maximum: 100 }
+      - name: source_fetched_at
+        logicalType: timestamp
+        physicalType: TIMESTAMP
+        required: true
+        description: When Pactline fetched the record from the API.
+    quality:
+      - id: wx_daily_volume
+        name: 72 rows per base-day load
+        type: library
+        metric: rowCount
+        mustBe: 72
+        dimension: completeness
+        severity: error
+        description: Each daily load covers 24 hours for 3 bases.
+      - id: wx_temperature_jump
+        name: No impossible hourly temperature jumps
+        type: custom
+        engine: pactline
+        dimension: accuracy
+        severity: warning
+        implementation:
+          ruleType: rateOfChange
+          partitionBy: [base_code]
+          orderBy: observed_at
+          column: temperature_2m_c
+          maxAbsDelta: 15
+          lookbackRows: 1

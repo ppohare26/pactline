@@ -1,0 +1,38 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Data, warehouses, model files — never commit
+data/
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.gguf
+.dagster/
+dagster_home/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# dbt
+transform/target/
+transform/dbt_packages/
+transform/logs/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

@@ -1,5 +1,5 @@
 # Pactline application image (used by the `full` Compose profile and CI smoke test).
-FROM python:3.12-slim AS base
+FROM python:3.13-slim AS base
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /bin/uv
 

@@ -5,7 +5,7 @@ Pactline contracts are [Open Data Contract Standard (ODCS)](https://bitol-io.git
 Validate locally:
 
 ```bash
-python3 scripts/validate_contracts.py          # Stage 1 script; becomes `pactline validate` in Stage 3
+uv run pactline validate                       # or: make design-check
 ```
 
 ## Minimal contract
@@ -66,7 +66,7 @@ Operators: `mustBe`, `mustNotBe`, `mustBeGreaterThan`, `mustBeGreaterOrEqualTo`,
 | `monotonic` | counters that must increase per asset | `partitionBy`, `orderBy`, `column`, `lookbackRows` |
 | `maxGap` | missing steps in a counter | + `maxGap` |
 | `stuckValue` | a varying sensor repeating the same value | `columns`, `minRunLength`, `lookbackRows` |
-| `rateOfChange` | spikes | `column` + `maxAbsDelta` and/or `relativeFactor` (+ `window`) |
+| `rateOfChange` | spikes | `column` + `maxAbsDelta` (vs previous value) and/or `relativeFactor` (vs rolling median, + `window`) |
 | `conditionalRange` | ranges that depend on operating regime | `column`, `cases[].when`, min/max per case |
 | `lateArrival` | rows behind the event-time watermark | `eventTimeColumn`, `allowedLateness` (ISO-8601, e.g. `PT6H`) |
 
@@ -99,14 +99,15 @@ Comparing version *A* (old) with *B* (new). A change is **breaking** if data val
 | BC-14 | Loosen a range, pattern or SLA | Non-breaking | Additive |
 | BC-15 | Add or change a `warning`/`info` rule | Non-breaking | Never moves rows |
 | BC-16 | Description, tags, team, examples only | Non-breaking | Documentation |
+| BC-17 | Add a **required** column (added in Stage 3, [D-005](qa/defect-log.md)) | **Breaking** | Producers that do not send it have every batch blocked |
 
-The diff output lists each change with its class and BC number, and the overall verdict is the most severe change found.
+The diff output lists each change with its class and BC number, and the overall verdict is the most severe change found. `pactline diff old new` prints it and exits 1 when any change is breaking; it also says when the version bump does not match (a breaking change needs a new major version). A change the engine cannot prove safe (for example an edited error-severity `sql` or `custom` rule, or a changed `pattern`) is classified as **breaking** with the reason stated. Fields outside the table are reported as `UNCLASSIFIED` (non-breaking, flagged) so nothing is silently ignored.
 
 ## Shipped contracts
 
 | Contract | Object | Columns | Explicit rules | Notes |
 |---|---|---|---|---|
-| [`engine_telemetry`](../contracts/engine_telemetry.odcs.yaml) | `engine_telemetry` | 29 | 8 | Sequence rules, regime-conditional T2 range, lateness. Ranges are **provisional** until Stage 3 profiling. |
+| [`engine_telemetry`](../contracts/engine_telemetry.odcs.yaml) | `engine_telemetry` | 30 | 8 | v2.0.0. Sequence rules, regime-conditional T2 range, lateness. Ranges **profiled** on the real data in Stage 3 ([results](qa/profiling-cmapss.md)). |
 | [`asset_registry`](../contracts/asset_registry.odcs.yaml) | `asset_registry` | 8 | 2 | Master data; FK target |
 | [`work_orders`](../contracts/work_orders.odcs.yaml) | `work_orders` | 11 | 3 | `sql` cross-column checks |
 | [`weather_hourly`](../contracts/weather_hourly.odcs.yaml) | `weather_hourly` | 5 | 2 | External API source |

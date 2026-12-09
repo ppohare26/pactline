@@ -45,7 +45,9 @@ def _failures(r: RunResult) -> dict[str, int]:
 
 
 @pytest.mark.parametrize("split", ["train", "test"])
-def test_clean_data_has_no_row_failures(con: duckdb.DuckDBPyConnection, contract: Contract, split: str) -> None:
+def test_clean_data_has_no_row_failures(
+    con: duckdb.DuckDBPyConnection, contract: Contract, split: str
+) -> None:
     """T-ENG-026: every real row passes, including constant-by-design channels and all 6 regimes."""
     n = cmapss.load_telemetry(con, DATA, split=split)
     cmapss.load_registry(con, "cmapss_telemetry")
@@ -63,7 +65,10 @@ def _faulty(con: duckdb.DuckDBPyConnection, sql: str) -> RunResult:
 
 
 def test_stuck_sensor_detected_only_on_that_channel(con: duckdb.DuckDBPyConnection) -> None:  # DQ-07
-    r = _faulty(con, "UPDATE cmapss_telemetry SET nc_core_speed_rpm = 9050.0 WHERE engine_serial = 'ESN-FD001-007' AND cycle BETWEEN 50 AND 89")
+    r = _faulty(
+        con,
+        "UPDATE cmapss_telemetry SET nc_core_speed_rpm = 9050.0 WHERE engine_serial = 'ESN-FD001-007' AND cycle BETWEEN 50 AND 89",
+    )
     assert _failures(r) == {"tel_stuck_sensor[nc_core_speed_rpm]": 40}
 
 
@@ -81,19 +86,29 @@ def test_spike_below_detection_floor_is_not_flagged(con: duckdb.DuckDBPyConnecti
 
 
 def test_unit_switch_to_celsius_detected(con: duckdb.DuckDBPyConnection) -> None:  # DQ-06
-    r = _faulty(con, "UPDATE cmapss_telemetry SET t2_fan_inlet_temp_r = (t2_fan_inlet_temp_r - 491.67) * 5 / 9 WHERE engine_serial = 'ESN-FD002-003'")
-    rows = con.execute("SELECT count(*) FROM cmapss_telemetry WHERE engine_serial = 'ESN-FD002-003'").fetchone()
+    r = _faulty(
+        con,
+        "UPDATE cmapss_telemetry SET t2_fan_inlet_temp_r = (t2_fan_inlet_temp_r - 491.67) * 5 / 9 WHERE engine_serial = 'ESN-FD002-003'",
+    )
+    rows = con.execute(
+        "SELECT count(*) FROM cmapss_telemetry WHERE engine_serial = 'ESN-FD002-003'"
+    ).fetchone()
     assert rows is not None
     assert _failures(r) == {"tel_t2_regime_range": rows[0]}
 
 
 def test_counter_reset_detected(con: duckdb.DuckDBPyConnection) -> None:  # DQ-16
-    r = _faulty(con, "UPDATE cmapss_telemetry SET cycle = cycle - 100 WHERE engine_serial = 'ESN-FD001-020' AND cycle = 150")
+    r = _faulty(
+        con,
+        "UPDATE cmapss_telemetry SET cycle = cycle - 100 WHERE engine_serial = 'ESN-FD001-020' AND cycle = 150",
+    )
     assert _failures(r)["tel_cycle_monotonic"] == 1
 
 
 def test_unknown_engine_detected(con: duckdb.DuckDBPyConnection) -> None:  # DQ-11
     r = _faulty(con, "DELETE FROM silver.asset_registry WHERE engine_serial = 'ESN-FD001-001'")
-    rows = con.execute("SELECT count(*) FROM cmapss_telemetry WHERE engine_serial = 'ESN-FD001-001'").fetchone()
+    rows = con.execute(
+        "SELECT count(*) FROM cmapss_telemetry WHERE engine_serial = 'ESN-FD001-001'"
+    ).fetchone()
     assert rows is not None
     assert _failures(r) == {"engine_telemetry.engine_serial:fk": rows[0]}

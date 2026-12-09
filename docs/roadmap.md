@@ -6,8 +6,8 @@ Effort in focused days (~6 h). Every stage starts with a plan for owner approval
 
 | Stage | Scope | Estimate | Status |
 |---|---|---|---|
-| 1 | Requirements finalization and detailed design | 2–3 d | **In review** ([QA report](qa/stage-1-qa-report.md)) |
-| 2 | Repository and development environment (uv, ruff, mypy, pytest, pre-commit, gitleaks, CI, Postgres container, Makefile) | 2 d | Not started |
+| 1 | Requirements finalization and detailed design | 2–3 d | **Done** ([QA report](qa/stage-1-qa-report.md)) |
+| 2 | Repository and development environment (uv, ruff, mypy, pytest, pre-commit, gitleaks, CI, Postgres container, Makefile) | 2 d | **In review** ([QA report](qa/stage-2-qa-report.md)) |
 | 3 | Contract engine core (FR-01–03, 05–08, 10, 21) + sequence and conditional rules; benchmark | 10–12 d | Not started |
 | 4 | Gateway simulator, ingestion pipelines, medallion layers, dbt star schema | 9–11 d | Not started |
 | 5 | Runtime enforcement, quarantine/replay, SLAs → `v0.1.0` | 5–6 d | Not started |

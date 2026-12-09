@@ -57,16 +57,22 @@ def _columns_in(impl: dict[str, Any]) -> list[str]:
 def semantic_lint(doc: dict[str, Any], known: dict[str, set[str]]) -> list[str]:
     errors: list[str] = []
     if doc.get("apiVersion") not in SUPPORTED_API_VERSIONS:
-        errors.append(f"apiVersion {doc.get('apiVersion')!r} not supported (supported: {sorted(SUPPORTED_API_VERSIONS)})")
+        errors.append(
+            f"apiVersion {doc.get('apiVersion')!r} not supported "
+            f"(supported: {sorted(SUPPORTED_API_VERSIONS)})"
+        )
 
     rule_ids: set[str] = set()
     for obj in doc.get("schema", []):
         oname = obj["name"]
         props = {p["name"]: p for p in obj.get("properties", [])}
         varying = {
-            n for n, p in props.items()
-            if any(c.get("property") == "varyingByDesign" and c.get("value") is True
-                   for c in p.get("customProperties", []))
+            n
+            for n, p in props.items()
+            if any(
+                c.get("property") == "varyingByDesign" and c.get("value") is True
+                for c in p.get("customProperties", [])
+            )
         }
 
         pk_positions = sorted(p["primaryKeyPosition"] for p in props.values() if p.get("primaryKey"))
@@ -78,7 +84,9 @@ def semantic_lint(doc: dict[str, Any], known: dict[str, set[str]]) -> list[str]:
                 target = rel["to"]
                 t_obj, _, t_col = target.partition(".")
                 if t_obj not in known or t_col not in known[t_obj]:
-                    errors.append(f"{oname}.{pname}: relationship target {target!r} not found in any contract")
+                    errors.append(
+                        f"{oname}.{pname}: relationship target {target!r} not found in any contract"
+                    )
 
         for i, rule in enumerate(obj.get("quality", [])):
             where = f"{oname}/quality/{i}"
@@ -91,7 +99,9 @@ def semantic_lint(doc: dict[str, Any], known: dict[str, set[str]]) -> list[str]:
                 rule_ids.add(rid)
 
             if rule.get("severity") not in {"error", "warning", "info"}:
-                errors.append(f"{where}: severity must be error, warning or info (got {rule.get('severity')!r})")
+                errors.append(
+                    f"{where}: severity must be error, warning or info (got {rule.get('severity')!r})"
+                )
 
             for col in rule.get("arguments", {}).get("properties", []):
                 if col not in props:
@@ -134,7 +144,8 @@ def main(argv: list[str]) -> int:
 
     known = {
         obj["name"]: {p["name"] for p in obj.get("properties", [])}
-        for doc in docs.values() for obj in doc.get("schema", [])
+        for doc in docs.values()
+        for obj in doc.get("schema", [])
     }
 
     failed = 0
@@ -147,10 +158,13 @@ def main(argv: list[str]) -> int:
                 if rule.get("type") == "custom" and rule.get("engine") == "pactline":
                     for e in pactline.iter_errors(rule.get("implementation")):
                         problems.append(
-                            f"[pactline] {obj['name']}/quality/{i}/implementation/{_path(e.absolute_path)}: {e.message}"
+                            f"[pactline] {obj['name']}/quality/{i}/implementation/"
+                            f"{_path(e.absolute_path)}: {e.message}"
                         )
         problems.extend(f"[lint] {p}" for p in semantic_lint(doc, known))
-        problems = list(dict.fromkeys(problems))  # the ODCS schema can report one error via two allOf branches
+        problems = list(
+            dict.fromkeys(problems)
+        )  # the ODCS schema can report one error via two allOf branches
 
         n_rules = sum(len(o.get("quality", [])) for o in doc.get("schema", []))
         n_cols = sum(len(o.get("properties", [])) for o in doc.get("schema", []))
@@ -160,7 +174,10 @@ def main(argv: list[str]) -> int:
             for p in problems:
                 print(f"      {p}")
         else:
-            print(f"PASS  {f.name}  ({doc['apiVersion']}, v{doc['version']}, {n_cols} columns, {n_rules} explicit rules)")
+            print(
+                f"PASS  {f.name}  ({doc['apiVersion']}, v{doc['version']}, "
+                f"{n_cols} columns, {n_rules} explicit rules)"
+            )
 
     print(f"\n{len(files) - failed} passed, {failed} failed, {len(files)} total")
     return 1 if failed else 0

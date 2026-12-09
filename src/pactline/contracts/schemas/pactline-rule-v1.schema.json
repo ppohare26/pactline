@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ppohare26/pactline/schemas/pactline/pactline-rule-v1.schema.json",
+  "title": "Pactline custom rule implementation (v1)",
+  "description": "Schema for the `implementation` object of an ODCS quality rule with `type: custom` and `engine: pactline`. See docs/specs/rule-compilation.md.",
+  "type": "object",
+  "required": ["ruleType"],
+  "oneOf": [
+    { "$ref": "#/$defs/monotonic" },
+    { "$ref": "#/$defs/maxGap" },
+    { "$ref": "#/$defs/stuckValue" },
+    { "$ref": "#/$defs/rateOfChange" },
+    { "$ref": "#/$defs/conditionalRange" },
+    { "$ref": "#/$defs/lateArrival" }
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z_][a-z0-9_]{0,62}$",
+      "description": "A column name. Checked against the contract's declared properties before compilation."
+    },
+    "identifierList": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/identifier" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "sequenceBase": {
+      "type": "object",
+      "required": ["partitionBy", "orderBy"],
+      "properties": {
+        "partitionBy": { "$ref": "#/$defs/identifierList" },
+        "orderBy": { "$ref": "#/$defs/identifier" },
+        "lookbackRows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "How many already-published silver rows per partition are carried in as context. Defaults per rule type."
+        }
+      }
+    },
+    "monotonic": {
+      "allOf": [{ "$ref": "#/$defs/sequenceBase" }],
+      "properties": {
+        "ruleType": { "const": "monotonic" },
+        "partitionBy": true, "orderBy": true, "lookbackRows": true,
+        "column": { "$ref": "#/$defs/identifier" },
+        "strict": { "type": "boolean", "default": true }
+      },
+      "required": ["ruleType", "column"],
+      "additionalProperties": false
+    },
+    "maxGap": {
+      "allOf": [{ "$ref": "#/$defs/sequenceBase" }],
+      "properties": {
+        "ruleType": { "const": "maxGap" },
+        "partitionBy": true, "orderBy": true, "lookbackRows": true,
+        "column": { "$ref": "#/$defs/identifier" },
+        "maxGap": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "required": ["ruleType", "column", "maxGap"],
+      "additionalProperties": false
+    },
+    "stuckValue": {
+      "allOf": [{ "$ref": "#/$defs/sequenceBase" }],
+      "properties": {
+        "ruleType": { "const": "stuckValue" },
+        "partitionBy": true, "orderBy": true, "lookbackRows": true,
+        "columns": {
+          "$ref": "#/$defs/identifierList",
+          "description": "Only sensors declared as varying. Constant-by-design channels must not be listed."
+        },
+        "minRunLength": { "type": "integer", "minimum": 2, "maximum": 1000 },
+        "tolerance": { "type": "number", "minimum": 0, "default": 0 }
+      },
+      "required": ["ruleType", "columns", "minRunLength"],
+      "additionalProperties": false
+    },
+    "rateOfChange": {
+      "allOf": [{ "$ref": "#/$defs/sequenceBase" }],
+      "properties": {
+        "ruleType": { "const": "rateOfChange" },
+        "partitionBy": true, "orderBy": true, "lookbackRows": true,
+        "column": { "$ref": "#/$defs/identifier" },
+        "maxAbsDelta": { "type": "number", "exclusiveMinimum": 0 },
+        "relativeFactor": {
+          "type": "number",
+          "exclusiveMinimum": 1,
+          "description": "Flag a row whose distance from the median of the previous `window` values exceeds this factor times the median absolute cycle-to-cycle change over the same rows. Not evaluated until `window` changes exist."
+        },
+        "window": { "type": "integer", "minimum": 3, "maximum": 500, "default": 20 }
+      },
+      "required": ["ruleType", "column"],
+      "anyOf": [{ "required": ["maxAbsDelta"] }, { "required": ["relativeFactor"] }],
+      "additionalProperties": false
+    },
+    "regimeCase": {
+      "type": "object",
+      "required": ["regime", "when"],
+      "properties": {
+        "regime": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$" },
+        "when": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["column", "between"],
+            "properties": {
+              "column": { "$ref": "#/$defs/identifier" },
+              "between": {
+                "type": "array",
+                "items": { "type": "number" },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" }
+      },
+      "anyOf": [{ "required": ["minimum"] }, { "required": ["maximum"] }],
+      "additionalProperties": false
+    },
+    "conditionalRange": {
+      "type": "object",
+      "properties": {
+        "ruleType": { "const": "conditionalRange" },
+        "column": { "$ref": "#/$defs/identifier" },
+        "cases": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/regimeCase" } },
+        "unmatched": {
+          "enum": ["fail", "pass"],
+          "default": "fail",
+          "description": "What happens to a row that matches no regime case."
+        }
+      },
+      "required": ["ruleType", "column", "cases"],
+      "additionalProperties": false
+    },
+    "lateArrival": {
+      "type": "object",
+      "properties": {
+        "ruleType": { "const": "lateArrival" },
+        "eventTimeColumn": { "$ref": "#/$defs/identifier" },
+        "allowedLateness": {
+          "type": "string",
+          "pattern": "^PT(\\d+H)?(\\d+M)?$",
+          "description": "ISO-8601 duration (hours/minutes only). Rows older than watermark minus this are routed to quarantine as late."
+        }
+      },
+      "required": ["ruleType", "eventTimeColumn", "allowedLateness"],
+      "additionalProperties": false
+    }
+  }
+}

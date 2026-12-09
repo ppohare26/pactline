@@ -21,6 +21,7 @@ dependencies = [
   "pyyaml>=6.0",
   "jsonschema>=4.23",
   "psycopg[binary]>=3.2",
+  "duckdb>=2.0.1",
 ]
 
 [project.scripts]
@@ -48,7 +49,7 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 110
 target-version = "py312"
-src = ["src", "tests", "scripts"]
+src = ["src", "tests", "scripts", "benchmarks"]
 
 [tool.ruff.lint]
 select = [
@@ -67,8 +68,18 @@ select = [
 ignore = ["RUF001", "RUF002", "RUF003"]  # allow typographic characters (…, →) in strings and comments
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S603", "S607"]  # assert and subprocess are fine in tests
+"tests/**" = ["S101", "S603", "S607", "S608", "PT018", "E501", "N802"]  # asserts, subprocess, test SQL
 "scripts/**" = ["T201"]
+# The engine is a SQL compiler, so it builds SQL text by design. Its safety rules (spec §6) are
+# enforced in code, not by this lint: identifiers only via `pactline.engine.sql.q` (validated and
+# quoted), values only as bound parameters. Tests T-SEC-001..005 cover them.
+"src/pactline/engine/**" = ["S608"]
+"src/pactline/cli_contracts.py" = ["S608"]
+"src/pactline/sources/**" = ["S608"]
+"benchmarks/**" = ["S608", "S101", "T201"]
+
+[tool.ruff.lint.pycodestyle]
+max-line-length = 120  # the formatter wraps code at 110; long SQL/message strings may run to 120
 
 [tool.ruff.format]
 quote-style = "double"
@@ -93,10 +104,12 @@ addopts = [
   "-ra",
   "--strict-markers",
   "--strict-config",
-  "-m", "not integration",
+  "-m", "not integration and not benchmark",
 ]
 markers = [
   "integration: needs running services such as PostgreSQL (run with `make test-integration`)",
+  "data: needs the NASA C-MAPSS files (`make data`); skipped when they are absent",
+  "benchmark: performance measurement, run explicitly with `make bench`",
 ]
 xfail_strict = true
 
@@ -115,3 +128,7 @@ exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "if __name__ =
 # ---------------------------------------------------------------- bandit
 [tool.bandit]
 exclude_dirs = ["tests", ".venv"]
+# B608 (SQL built from strings) is enforced per file by ruff's S608 instead, which is relaxed only
+# for the SQL compiler (src/pactline/engine), the CLI loader and the data sources. Their safety
+# rules are in docs/specs/rule-compilation.md §6 and tested by T-SEC-001..005.
+skips = ["B608"]

@@ -13,3 +13,8 @@ updates:
   - package-ecosystem: docker
     directory: "/"
     schedule: { interval: monthly }
+    # The project targets Python 3.12 (.python-version, requires-python, CI matrix).
+    # Only take patch updates of the base image; a Python minor upgrade is a deliberate change.
+    ignore:
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]

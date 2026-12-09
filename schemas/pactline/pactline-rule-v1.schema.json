@@ -86,7 +86,7 @@
         "relativeFactor": {
           "type": "number",
           "exclusiveMinimum": 1,
-          "description": "Flag when |delta| exceeds this factor times the rolling median |delta| of the previous `window` rows."
+          "description": "Flag a row whose distance from the median of the previous `window` values exceeds this factor times the median absolute cycle-to-cycle change over the same rows. Not evaluated until `window` changes exist."
         },
         "window": { "type": "integer", "minimum": 3, "maximum": 500, "default": 20 }
       },

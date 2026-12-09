@@ -98,7 +98,7 @@ MUTATIONS: list[tuple[str, Callable[[Doc], None], str]] = [
     (
         "sql_injection_in_identifier",  # T-SEC-001 (lint level)
         lambda d: _rule(d, "tel_cycle_monotonic")["implementation"].update(column="cycle; DROP TABLE x"),
-        "is not a declared property",
+        "[pactline] engine_telemetry/quality/",  # rejected by the extension schema's identifier pattern
     ),
     (
         "severity_outside_vocabulary",

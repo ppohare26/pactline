@@ -6,7 +6,7 @@
 *.key
 
 # Data, warehouses, model files — never commit
-data/
+/data/
 *.duckdb
 *.duckdb.wal
 *.parquet

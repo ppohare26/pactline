@@ -5,7 +5,9 @@ UV ?= uv
 COMPOSE ?= docker compose
 
 .PHONY: help setup env up down up-full logs ps lint format typecheck test test-integration test-all \
-        cov design-check security check clean
+        cov cov-gate design-check security check clean data test-data bench parity
+
+CMAPSS_DIR ?= data/landing/cmapss
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -63,8 +65,26 @@ test-all: ## Every test, including integration
 cov: ## Tests with a coverage report
 	$(UV) run pytest --cov --cov-report=term-missing --cov-report=xml
 
-design-check: ## Stage 1 design checks: contracts + traceability
-	$(UV) run python scripts/validate_contracts.py
+cov-gate: cov ## NFR-09: >= 90% on contracts + engine, >= 75% overall
+	$(UV) run coverage report --include='src/pactline/contracts/*,src/pactline/engine/*' --fail-under=90 > /dev/null
+	$(UV) run coverage report --fail-under=75 > /dev/null
+	@echo "Coverage gate passed"
+
+# ---------------------------------------------------------------- data and performance
+data: ## Download the NASA C-MAPSS files (SHA-256 verified) into data/landing/cmapss
+	$(UV) run python -m pactline.sources.cmapss $(CMAPSS_DIR)
+
+test-data: ## Contract tests on the real C-MAPSS files (needs `make data`)
+	PACTLINE_CMAPSS_DIR=$(CMAPSS_DIR) $(UV) run pytest -m data -v
+
+parity: ## T-PAR-001: verdicts vs Data Contract CLI (isolated via uvx; needs network once)
+	$(UV) run python scripts/parity_datacontract.py
+
+bench: ## NFR-03/04 benchmark: 5M telemetry rows, DuckDB capped at 1.5 GB (needs `make data`)
+	$(UV) run python benchmarks/bench_engine.py --data $(CMAPSS_DIR)
+
+design-check: ## Contracts (pactline validate) + requirement traceability
+	$(UV) run pactline validate
 	$(UV) run python scripts/check_traceability.py
 
 security: ## Secret scan, static analysis, dependency audit

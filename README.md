@@ -2,7 +2,7 @@
 
 **Contract-driven data reliability for a laptop budget.** Pactline turns data contracts from documents into enforced guarantees: [ODCS](https://bitol-io.github.io/open-data-contract-standard/) contracts checked in CI, at ingestion and in production, with row-level quarantine and replay, SLA monitoring, lineage-aware incidents and evaluated AI summaries. It runs entirely on a laptop for $0.
 
-> **Status: Stage 2 of 11 (development environment).** The design is done and the project skeleton, tooling and CI are in place; the contract engine arrives in Stage 3. See the [roadmap](docs/roadmap.md).
+> **Status: Stage 3 of 11 (contract engine).** Contracts are validated, versioned and diffed, and the engine enforces them on batches: schema checks, row rules including sequence rules, quarantine, dedup and reconciliation. Pipelines arrive in Stage 4. See the [roadmap](docs/roadmap.md).
 
 [![CI](https://github.com/ppohare26/pactline/actions/workflows/ci.yml/badge.svg)](https://github.com/ppohare26/pactline/actions/workflows/ci.yml)
 
@@ -32,8 +32,9 @@ A fictional engine-maintenance organisation monitors a turbofan fleet. Telemetry
 | [`docs/adr/`](docs/adr/README.md) | Architecture decision records |
 | [`docs/qa/`](docs/qa/) | Master test plan, traceability matrix, defect log, stage QA reports |
 | [`schemas/`](schemas/README.md) | Vendored official ODCS schema + Pactline rule extension schema |
-| [`src/pactline/`](src/pactline/) | Python package (skeleton; filled from Stage 3) |
-| [`tests/`](tests/) | Unit, design and integration tests |
+| [`src/pactline/`](src/pactline/) | Python package: `contracts` (load, lint, version, diff), `engine` (compile, route, reconcile), `cli` |
+| [`tests/`](tests/) | Unit, property (Hypothesis), real-data, design and integration tests |
+| [`benchmarks/`](benchmarks/) | NFR-03/04 engine benchmark |
 | [`scripts/`](scripts/) | Design checks (contracts, traceability) |
 
 ## Quickstart
@@ -50,7 +51,19 @@ make test-integration   # tests against the running database
 
 `make help` lists every command. Details in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Planned stack ($0)
+### Try the engine
+
+```bash
+uv run pactline validate                         # all contracts: ODCS schema, extension schema, lint
+uv run pactline diff old.odcs.yaml new.odcs.yaml # breaking-change report (exit 1 if breaking)
+uv run pactline check contract.odcs.yaml batch.parquet --warehouse /tmp/demo.duckdb
+make data && make test-data                      # real NASA C-MAPSS files (checksum-verified, not committed)
+make bench                                       # 5M-row benchmark (about 90 s on an M2 8 GB)
+```
+
+`pactline check` exits 0 when every row passed, 1 when rows were quarantined, the batch was blocked or an error-severity dataset check failed, and 2 on errors.
+
+## Stack ($0)
 
 Python 3.12 · DuckDB · dbt Core · Dagster · PostgreSQL · FastAPI · Streamlit · Ollama · GitHub Actions. Rationale in the [ADRs](docs/adr/README.md).
 

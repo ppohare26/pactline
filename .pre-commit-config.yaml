@@ -37,7 +37,7 @@ repos:
         pass_filenames: false
       - id: validate-contracts
         name: validate ODCS contracts
-        entry: uv run python scripts/validate_contracts.py
+        entry: uv run pactline validate
         language: system
-        files: ^(contracts/|schemas/|scripts/validate_contracts\.py)
+        files: ^(contracts/|schemas/|src/pactline/contracts/)
         pass_filenames: false

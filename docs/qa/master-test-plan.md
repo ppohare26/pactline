@@ -67,7 +67,7 @@ Columns: **ID · what is checked · expected result · requirement · stage impl
 | T-ENG-021 | `monotonic` non-strict | Equal passes; decreasing fails | FR-06 | 3 |
 | T-ENG-022 | `maxGap` | Gap > max fails at the configured severity | FR-06 | 3 |
 | T-ENG-023 | `rateOfChange` absolute | Jump > `maxAbsDelta` fails | FR-06 | 3 |
-| T-ENG-024 | `rateOfChange` relative | 10× jump fails (DQ-18); not evaluated before `window` deltas exist | FR-06 | 3 |
+| T-ENG-024 | `rateOfChange` relative | Spike far beyond the calibrated factor fails, the next cycle does not (DQ-18); not evaluated before `window` deltas exist | FR-06 | 3 |
 | T-ENG-025 | `stuckValue` | Run ≥ `minRunLength` on a varying channel fails per column (DQ-07) | FR-06 | 3 |
 | T-ENG-026 | `stuckValue` on real FD001 sample | Constant-by-design channels produce zero failures | FR-06 | 3 |
 | T-ENG-027 | `conditionalRange` | Value outside its regime's range fails; °R→°C switch fails (DQ-06); unmatched regime follows `unmatched` | FR-06 | 3 |
@@ -186,7 +186,7 @@ Chaos mode (FR-24) reuses these, so the demo and the tests run the same code.
 | DQ-15 | Custom SQL rule attempts a write | Rejected by read-only sandbox | T-SEC-003 |
 | DQ-16 | Cycle counter resets mid-life | Monotonic rule flags rows; incident names the engine | T-ENG-020 |
 | DQ-17 | Late arrivals within / beyond lateness window | Within: merged; beyond: quarantined as late | T-PIPE-003, T-ENG-028 |
-| DQ-18 | Single-cycle spike 10× normal | Rate-of-change rule quarantines the row | T-ENG-024 |
+| DQ-18 | Single-cycle T50 spike of +150 °R (≈ 40× the median cycle-to-cycle change; redefined in Stage 3, see [profiling](profiling-cmapss.md#3-spike-rule-calibration-t50-tel_t50_spike)) | Rate-of-change rule quarantines that row only | T-ENG-024 |
 | DQ-19 | A sensor column changes type (DOUBLE → VARCHAR) | Schema check blocks the batch | T-ENG-003 |
 
 DQ-19 restores the type-change scenario that Revision 1's renumbering dropped (see [defect log](defect-log.md) D-002).

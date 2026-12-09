@@ -1,7 +1,8 @@
 """Pactline command-line interface.
 
 Exit codes (FR-21): 0 = pass, 1 = violations / failed checks, 2 = usage or environment error.
-Commands for contracts (`validate`, `check`, `diff`, `replay`, `draft`) arrive in Stages 3, 5 and 9.
+`validate`, `check` and `diff` are in `pactline.cli_contracts` (Stage 3); `replay` and `draft`
+arrive in Stages 5 and 9.
 """
 
 from __future__ import annotations
@@ -108,3 +109,8 @@ def doctor(
     failed = [c for c in checks if not c.ok]
     typer.echo(f"\n{len(checks) - len(failed)} passed, {len(failed)} failed")
     raise typer.Exit(EXIT_VIOLATIONS if failed else EXIT_OK)
+
+
+from pactline import cli_contracts  # noqa: E402 - registers the contract commands on `app`
+
+cli_contracts.register(app)

@@ -2,6 +2,8 @@
 
 **Date:** 2026-12-06 · **Branch:** `stage-2-dev-env` · **Recommendation:** ready for owner review once CI is green on the PR (see §7)
 
+> **Update 2026-12-08 (recorded in Stage 3):** CI ran on PR #2: all 6 jobs passed (lint and types, tests on 3.12 and 3.13, PostgreSQL integration, security scans, full Compose profile). The owner merged the PR. The "CI: not executed" entries below are therefore now **passed**.
+
 ## 1. Deliverables
 
 | Deliverable (from roadmap) | Location | Status |

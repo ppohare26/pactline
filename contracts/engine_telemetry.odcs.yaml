@@ -4,14 +4,15 @@
 # replayed as hourly gateway batches by the Pactline gateway simulator.
 # All organisations, bases and engine serials are fictional.
 #
-# Range values marked `calibrationStatus: provisional` are wide envelopes chosen at
-# design time (Stage 1). They are re-derived from profiling the real files in Stage 3
-# and the contract is re-versioned then. They are not measured results.
+# v2.0.0 (Stage 3) is calibrated against the real C-MAPSS training and test files
+# (FD001-FD004, 160,359 + 104,897 rows). Every range below contains all profiled values with
+# a margin; the evidence is in docs/qa/profiling-cmapss.md. v1.0.0 ranges were design-time
+# guesses (calibrationStatus: provisional).
 apiVersion: v3.2.0
 kind: DataContract
 id: pactline-engine-telemetry
 name: Engine telemetry (gateway feed)
-version: 1.0.0
+version: 2.0.0
 status: active
 domain: engine-health
 tags: [telemetry, turbofan, c-mapss, demo]
@@ -64,7 +65,8 @@ customProperties:
     value: blockBatch
     description: A schema-level failure (missing required column, retyped column) blocks the whole batch.
   - property: calibrationStatus
-    value: provisional
+    value: profiled
+    description: Ranges checked against the real C-MAPSS files in Stage 3 (docs/qa/profiling-cmapss.md).
 schema:
   - name: engine_telemetry
     physicalName: engine_telemetry
@@ -132,6 +134,21 @@ schema:
         required: true
         description: Operating setting 3 (throttle resolver angle).
         logicalTypeOptions: { minimum: 59, maximum: 101 }
+      - name: operating_regime
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+        description: >-
+          Flight condition the snapshot was taken in, assigned by the gateway from the operating
+          settings (six conditions in C-MAPSS). Sequence rules on sensors compare cycles within
+          the same regime, because sensor levels differ by regime.
+        enum:
+          - { value: sea_level }
+          - { value: alt_10k }
+          - { value: alt_20k }
+          - { value: alt_25k }
+          - { value: alt_35k }
+          - { value: alt_42k }
       - name: t2_fan_inlet_temp_r
         logicalType: number
         physicalType: DOUBLE
@@ -408,15 +425,19 @@ schema:
         engine: pactline
         dimension: accuracy
         severity: error
-        description: A single-cycle jump far larger than normal cycle-to-cycle variation (DQ-18).
+        description: >-
+          A value far from the engine's recent level in the same operating regime (DQ-18):
+          more than 25 times the median cycle-to-cycle change of the previous 20 cycles. On the
+          real data the largest clean ratio is 16.3, so 25 leaves a margin
+          (docs/qa/profiling-cmapss.md).
         implementation:
           ruleType: rateOfChange
-          partitionBy: [engine_serial]
+          partitionBy: [engine_serial, operating_regime]
           orderBy: event_time
           column: t50_lpt_outlet_temp_r
-          relativeFactor: 10
+          relativeFactor: 25
           window: 20
-          lookbackRows: 20
+          lookbackRows: 21
       - id: tel_t2_regime_range
         name: Fan inlet temperature matches operating regime
         type: custom
@@ -442,12 +463,12 @@ schema:
               maximum: 491
             - regime: alt_20k
               when: [{ column: op_setting_1, between: [19.5, 20.5] }]
-              minimum: 460
-              maximum: 465
-            - regime: alt_25k
-              when: [{ column: op_setting_1, between: [24.5, 25.5] }]
               minimum: 489
               maximum: 493
+            - regime: alt_25k
+              when: [{ column: op_setting_1, between: [24.5, 25.5] }]
+              minimum: 460
+              maximum: 465
             - regime: alt_35k
               when: [{ column: op_setting_1, between: [34.5, 35.5] }]
               minimum: 447

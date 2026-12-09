@@ -6,8 +6,8 @@
 
 - **What:** simulated run-to-failure trajectories of turbofan engines. Each row is one engine at one flight cycle: unit number, cycle, 3 operating settings and 21 sensors.
 - **Citation (required):** A. Saxena and K. Goebel (2008). *Turbofan Engine Degradation Simulation Data Set*. NASA Prognostics Data Repository, NASA Ames Research Center, Moffett Field, CA.
-- **Access:** public download from the NASA Prognostics Center of Excellence data repository ([DASHlink listing](https://c3.ndc.nasa.gov/dashlink/resources/139)). No account.
-- **Handling:** a download script (Stage 4) fetches the archive into `data/landing/cmapss/`, **verifies a SHA-256 checksum** recorded in `data/checksums.txt` on first download, and refuses to proceed on mismatch. `data/` is git-ignored.
+- **Access:** public download from NASA (`https://data.nasa.gov/docs/legacy/CMAPSSData.zip`, listed in the [data.gov catalog](https://catalog.data.gov/dataset/cmapss-jet-engine-simulated-data); also the NASA Prognostics Center of Excellence repository). No account. The server is slow and sometimes drops connections; the downloader retries with backoff.
+- **Handling:** `make data` (Stage 3, `pactline.sources.cmapss`) fetches the archive into `data/landing/cmapss/`, **verifies its SHA-256** (`74bef434…a5a34f`, pinned in code) and refuses to proceed on mismatch. `data/` is git-ignored. Profiling results: [qa/profiling-cmapss.md](qa/profiling-cmapss.md).
 
 | Subset | Training engines | Operating conditions | Fault modes |
 |---|---|---|---|
@@ -46,7 +46,9 @@ The raw files are space-separated with no header. The gateway simulator maps col
 | 25 | `w31_hpt_coolant_bleed_lbms` | W31 | lbm/s | Yes |
 | 26 | `w32_lpt_coolant_bleed_lbms` | W32 | lbm/s | Yes |
 
-"Varying by design" follows the commonly reported behaviour of FD001, where sensors 1, 5, 6, 10, 16, 18 and 19 are constant or near-constant. **It is a design-time assumption, verified by profiling in Stage 3**; in the multi-regime subsets (FD002/FD004) these channels change with the regime but stay constant within it. If profiling disagrees, the contract changes, not the data.
+"Varying by design" follows the commonly reported behaviour of FD001, where sensors 1, 5, 6, 10, 16, 18 and 19 are constant or near-constant. **Verified by profiling in Stage 3** ([results](qa/profiling-cmapss.md)): within a regime, sensors 1, 5, 18 and 19 take exactly one value, and 6, 10 and 16 are quantised near-constants; no varying channel repeats for more than 11 cycles.
+
+**Operating regime** (contract column `operating_regime`, added in contract 2.0.0): the gateway labels each snapshot with its flight condition from `op_setting_1` (altitude 0, 10, 20, 25, 35 or 42 kft → `sea_level`, `alt_10k` … `alt_42k`). Sensor levels differ by regime, so sequence rules on sensors compare cycles within a regime.
 
 ## 2. Telemetry gateway simulator (our code, Stage 4)
 
@@ -74,4 +76,4 @@ Turns static trajectories into a live-looking feed so ingestion has to deal with
 
 ## 5. Scaled synthetic telemetry (performance only)
 
-Seeded generator that produces C-MAPSS-like rows at 5–10M rows for NFR-03 benchmarks. Never used for the RUL experiment.
+`benchmarks/bench_engine.py` scales the real training files to 5M+ rows by replicating each trajectory under new serials with tiny seeded noise, so distributions, regimes and sequences stay realistic. Used for NFR-03/04 only; never for the RUL experiment.

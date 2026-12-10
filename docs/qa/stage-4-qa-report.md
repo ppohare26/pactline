@@ -1,6 +1,6 @@
 # Stage 4 QA report: pipelines, medallion layers, gold star schema
 
-**Date:** 2026-12-09 · **Branch:** `stage-4-pipelines` · **Recommendation:** ready for owner review once CI is green on the PR (see §9)
+**Date:** 2026-12-09 · **Branch:** `stage-4-pipelines` · **Recommendation:** ready for owner review: local and CI gates green ([PR #5](https://github.com/ppohare26/pactline/pull/5))
 
 Scope: FR-11 (incremental ingestion), FR-12 (retries and recovery), FR-13 (backfill), FR-14 (dbt gold layer), NFR-05 (no partial writes) and NFR-06 (structured logs). The gateway simulator, the asset-registry and work-order sources, and the Open-Meteo client are included.
 
@@ -49,7 +49,18 @@ Scope: FR-11 (incremental ingestion), FR-12 (retries and recovery), FR-13 (backf
 
 **Warnings:** two Dagster deprecations in our code (`partitions_def` on asset jobs, `context.run_id`) were fixed. The remaining warnings come from `dagster-dbt` internals and Dagster's beta `backfill_policy`; none are from Pactline.
 
-**CI:** not executed yet. It runs when the PR is opened (§9).
+**CI** ([run 48465291373](https://github.com/ppohare26/pactline/actions/runs/48465291373), commit `a5e7a7f`): all 7 jobs pass.
+
+| Job | Result |
+|---|---|
+| Lint and type-check | Pass |
+| Unit and design tests, Python 3.12 / 3.13 | 289 passed, 12 skipped, 3 deselected (each). The 12 skipped are the real-data tests: no C-MAPSS files on that runner, by design. Coverage 93% |
+| Real-data tests (NASA C-MAPSS) | 12 passed, including the live Open-Meteo calls |
+| Integration tests (PostgreSQL 16) | 3 passed |
+| Security scans | Pass |
+| Full Compose profile smoke test | Pass |
+
+Across the jobs, every one of the 304 tests ran and passed at least once in CI.
 
 ## 3. End-to-end runs
 
@@ -118,7 +129,7 @@ Details are in the [defect log](defect-log.md). **Open Critical: 0 · Open High:
 
 ## 8. Actions for you
 
-1. **Review the PR** for `stage-4-pipelines`; I post the QA verdict on it once CI is green. GitHub does not let me approve a PR I opened, so the verdict is a review comment. Merging is yours.
+1. **Review [PR #5](https://github.com/ppohare26/pactline/pull/5)**; the QA verdict is posted on it. GitHub does not let me approve a PR I opened, so the verdict is a review comment. Merging is yours.
 2. **Try it:** `make pipeline DAYS=3`, then `make dagster` and open http://127.0.0.1:3000 (Assets → Lineage shows landing → gold).
 3. Still open from earlier stages: close Dependabot PR #3 (Python 3.13 image); add *Real-data tests (NASA C-MAPSS)* to branch protection; turn on secret scanning and push protection; set Docker Desktop memory to 2 GB.
 
@@ -127,7 +138,7 @@ Details are in the [defect log](defect-log.md). **Open Critical: 0 · Open High:
 | Gate criterion | Met? |
 |---|---|
 | All Stage 4 tests pass locally | Yes (304 / 0 / 0 / 0) |
-| … and in CI | **Pending first CI run** |
+| … and in CI | Yes (all 7 jobs, §2) |
 | Reruns and backfills reproduce the original result | Yes (T-PIPE-002, T-PIPE-007) |
 | No partial writes on failure or kill | Yes (T-PIPE-005, T-PIPE-006) |
 | Coverage ≥ 90% on engine and contracts | Yes (94%) |

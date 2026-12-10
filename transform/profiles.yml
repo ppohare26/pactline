@@ -1,0 +1,12 @@
+# Connection for dbt-duckdb. The warehouse path comes from the same setting as the rest of
+# Pactline; one thread keeps memory low and makes float aggregates reproducible (DQ-02).
+pactline:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('PACTLINE_WAREHOUSE_PATH', '../data/warehouse/pactline.duckdb') }}"
+      threads: 1
+      settings:
+        threads: 1
+        memory_limit: "{{ env_var('PACTLINE_DUCKDB_MEMORY_LIMIT', '1.5GB') }}"

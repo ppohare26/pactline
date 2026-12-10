@@ -1,0 +1,27 @@
+# Pactline gold layer: a star schema built from silver by dbt-duckdb (FR-14, data-model §1).
+name: pactline
+version: "1.0.0"
+config-version: 2
+profile: pactline
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: [target, dbt_packages, logs]
+
+flags:
+  send_anonymous_usage_stats: false  # no telemetry leaves the machine
+  use_colors: false
+  printer_width: 100
+
+models:
+  pactline:
+    gold:
+      +schema: gold
+      +materialized: table
+
+seeds:
+  pactline:
+    +schema: gold

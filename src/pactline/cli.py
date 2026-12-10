@@ -114,3 +114,7 @@ def doctor(
 from pactline import cli_contracts  # noqa: E402 - registers the contract commands on `app`
 
 cli_contracts.register(app)
+
+from pactline.cli_pipeline import pipeline_app  # noqa: E402 - registers `pactline pipeline ...`
+
+app.add_typer(pipeline_app, name="pipeline")

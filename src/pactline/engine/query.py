@@ -6,7 +6,8 @@ from collections.abc import Iterable, Sequence
 
 from pactline.contracts.models import SchemaObject, Severity
 from pactline.engine.rules import CarryIn, RowRule
-from pactline.engine.sql import Params, literal_int, q, qcols, qualified
+from pactline.engine.scope import Scope, own_rows
+from pactline.engine.sql import Params, literal_int, q, qcols
 
 MAX_LAYER = 3
 
@@ -45,20 +46,20 @@ def stage_sql(
     return f'SELECT *, row_number() OVER (PARTITION BY {dup_part} ORDER BY "_row_hash") AS "_dup_rank" FROM ({inner})'
 
 
-def dedup_flag_sql(obj: SchemaObject, stage: str) -> str:
+def dedup_flag_sql(obj: SchemaObject, stage: str, batch_id: str = "", scope: Scope | None = None) -> str:
     """Mark exact duplicates: a later copy within the batch, or a row already stored with the same
     key and payload in silver or quarantine (spec §7)."""
     key = list(obj.primary_key) or []
     conds = [f"_x.{q(c)} = _r.{q(c)}" for c in key] + ['_x."_row_hash" = _r."_row_hash"']
     on = " AND ".join(conds)
     seen = " OR ".join(
-        f"EXISTS (SELECT 1 FROM {qualified(layer, obj.name)} _x WHERE {on})"
+        f"EXISTS (SELECT 1 FROM {own_rows(layer, obj.name, batch_id, scope or Scope())} _x WHERE {on})"
         for layer in ("silver", "quarantine")
     )
     return f'SELECT _r.*, ("_dup_rank" > 1 OR {seen}) AS "_dup" FROM {q(stage)} _r'
 
 
-def _carry_sql(obj: SchemaObject, cols: str, ci: CarryIn) -> str:
+def _carry_sql(obj: SchemaObject, cols: str, ci: CarryIn, silver: str) -> str:
     order = ", ".join(
         [
             f"{q(ci.order_by)} DESC",
@@ -70,7 +71,7 @@ def _carry_sql(obj: SchemaObject, cols: str, ci: CarryIn) -> str:
     return (
         f'SELECT {cols}, "_row_hash", "_batch_id", TRUE AS "_is_context" FROM ('
         f'SELECT _s.*, row_number() OVER (PARTITION BY {qcols(ci.partition_by)} ORDER BY {order}) AS "_rn" '
-        f"FROM {qualified('silver', obj.name)} _s WHERE EXISTS (SELECT 1 FROM batch _bb WHERE {match})"
+        f"FROM {silver} _s WHERE EXISTS (SELECT 1 FROM batch _bb WHERE {match})"
         f') WHERE "_rn" <= {literal_int(ci.rows)}'
     )
 
@@ -83,15 +84,24 @@ def _rule_list(rules: Iterable[RowRule], params: Params) -> str:
 
 
 def eval_sql(
-    obj: SchemaObject, stage: str, rules: list[RowRule], carry: list[CarryIn], params: Params
+    obj: SchemaObject,
+    stage: str,
+    rules: list[RowRule],
+    carry: list[CarryIn],
+    params: Params,
+    silver: str | None = None,
 ) -> str:
+    """`silver` is the relation carry-in rows come from (the scoped own-rows relation)."""
+    silver = silver or own_rows("silver", obj.name, "", Scope())
     cols = qcols(obj.column_names)
     ctes = [
         f'batch AS (SELECT {cols}, "_row_hash", "_batch_id", FALSE AS "_is_context" FROM {q(stage)} WHERE NOT "_dup")'
     ]
     unique_carry = list(dict.fromkeys(carry))
     if unique_carry:
-        ctes.append("carry AS (" + " UNION ".join(_carry_sql(obj, cols, c) for c in unique_carry) + ")")
+        ctes.append(
+            "carry AS (" + " UNION ".join(_carry_sql(obj, cols, c, silver) for c in unique_carry) + ")"
+        )
         ctes.append("frame AS (SELECT * FROM batch UNION ALL SELECT * FROM carry)")
     else:
         ctes.append("frame AS (SELECT * FROM batch)")

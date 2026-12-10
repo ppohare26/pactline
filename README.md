@@ -2,7 +2,7 @@
 
 **Contract-driven data reliability for a laptop budget.** Pactline turns data contracts from documents into enforced guarantees: [ODCS](https://bitol-io.github.io/open-data-contract-standard/) contracts checked in CI, at ingestion and in production, with row-level quarantine and replay, SLA monitoring, lineage-aware incidents and evaluated AI summaries. It runs entirely on a laptop for $0.
 
-> **Status: Stage 3 of 11 (contract engine).** Contracts are validated, versioned and diffed, and the engine enforces them on batches: schema checks, row rules including sequence rules, quarantine, dedup and reconciliation. Pipelines arrive in Stage 4. See the [roadmap](docs/roadmap.md).
+> **Status: Stage 4 of 11 (pipelines).** Contracts are validated, versioned and diffed, and the engine enforces them on batches. Four sources now flow through landing → bronze → silver/quarantine → gold on Dagster, with reruns and backfills that reproduce the original result, and a dbt star schema on top. Runtime incidents, SLAs and replay arrive in Stage 5. See the [roadmap](docs/roadmap.md).
 
 [![CI](https://github.com/ppohare26/pactline/actions/workflows/ci.yml/badge.svg)](https://github.com/ppohare26/pactline/actions/workflows/ci.yml)
 
@@ -32,8 +32,9 @@ A fictional engine-maintenance organisation monitors a turbofan fleet. Telemetry
 | [`docs/adr/`](docs/adr/README.md) | Architecture decision records |
 | [`docs/qa/`](docs/qa/) | Master test plan, traceability matrix, defect log, stage QA reports |
 | [`schemas/`](schemas/README.md) | Vendored official ODCS schema + Pactline rule extension schema |
-| [`src/pactline/`](src/pactline/) | Python package: `contracts` (load, lint, version, diff), `engine` (compile, route, reconcile), `cli` |
-| [`tests/`](tests/) | Unit, property (Hypothesis), real-data, design and integration tests |
+| [`src/pactline/`](src/pactline/) | Python package: `contracts` (load, lint, version, diff), `engine` (compile, route, reconcile), `sources` (C-MAPSS, gateway simulator, Open-Meteo, landing zone), `pipelines` (layers, Dagster assets, dbt), `cli` |
+| [`transform/`](transform/) | dbt project: the gold star schema and its tests |
+| [`tests/`](tests/) | Unit, property (Hypothesis), pipeline (reruns, backfill, crash, Dagster), real-data, design and integration tests |
 | [`benchmarks/`](benchmarks/) | NFR-03/04 engine benchmark |
 | [`scripts/`](scripts/) | Design checks (contracts, traceability) |
 
@@ -62,6 +63,20 @@ make bench                                       # 5M-row benchmark (about 90 s 
 ```
 
 `pactline check` exits 0 when every row passed, 1 when rows were quarantined, the batch was blocked or an error-severity dataset check failed, and 2 on errors.
+
+### Run the pipelines
+
+Needs the C-MAPSS files (`make data`). The weather source calls the free Open-Meteo API (no key).
+
+```bash
+make pipeline DAYS=3          # 3 simulated days, landing -> gold, then dbt build (about 10 s)
+uv run pactline pipeline run --start 2026-01-10 --days 2 --no-gold --json
+uv run pactline pipeline fingerprint   # content hash per table: compare a rerun or a backfill
+make dagster                  # Dagster UI on http://127.0.0.1:3000: assets, partitions, backfills
+make dbt-docs                 # gold-layer docs and lineage on http://127.0.0.1:8081
+```
+
+`pactline pipeline run` exits 0 when every batch loaded and gold passed, 1 when a batch was blocked or a dbt model or test failed, and 2 for a day outside the simulated calendar. Logs are JSON lines on stderr, each with `run_id` and `partition`. Re-running any day, or backfilling a range in one go, gives the same tables as the original hour-by-hour runs.
 
 ## Stack ($0)
 

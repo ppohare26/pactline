@@ -5,6 +5,7 @@ Secrets never live in code or in git: `.env` is git-ignored, `.env.example` docu
 
 from __future__ import annotations
 
+from datetime import date
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
@@ -44,6 +45,15 @@ class Settings(BaseSettings):
     duckdb_memory_limit: str = Field(default="1.5GB", pattern=r"^\d+(\.\d+)?(MB|GB)$")
 
     contracts_dir: Path = Path("contracts")
+
+    # Pipelines (Stage 4). Landing is any fsspec URL or local path (ADR-0005).
+    landing_url: str = "data/landing"
+    cmapss_dir: Path = Path("data/landing/cmapss")
+    dbt_project_dir: Path = Path("transform")
+    sim_seed: int = 7
+    sim_start: date = date(2026, 1, 1)
+    sim_days: int = Field(default=60, ge=1, le=366)
+    weather_url: str = "https://archive-api.open-meteo.com/v1/archive"
 
     def postgres_conninfo(self) -> str:
         """libpq connection string. Contains the password: never log or print it."""

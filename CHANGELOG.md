@@ -5,6 +5,18 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- Stage 4: ingestion pipelines for four sources through landing (fsspec) → bronze → silver/quarantine → gold, on Dagster (hourly and daily partitions, single-run backfills, one warehouse writer, retries) and without it (`pactline pipeline run`, `pactline pipeline fingerprint`).
+- Seeded fleet simulation from C-MAPSS: hourly gateway batches with late rows and duplicate deliveries, daily asset-registry snapshots with base transfers, work-order change records. Open-Meteo client with retries and backoff.
+- Engine partition scope: reruns and backfills see only earlier batches and replace their own batch atomically; foreign keys check the latest registry snapshot as of the batch date.
+- dbt project `transform/`: `dim_date`, `dim_base`, `dim_asset` (SCD type 2), `fct_flight_cycle`, `fct_work_order`, `agg_asset_health_daily`, `ml_rul_features`, with 34 dbt tests (30 generic, 4 singular) including reconciliation with silver.
+- JSON logs with `run_id` and `partition` on every pipeline line (NFR-06).
+- `make pipeline`, `make dagster`, `make dbt-docs`; pipeline, crash (SIGKILL) and Dagster test suites.
+
+### Changed
+- `engine_telemetry` contract 2.1.0: hourly volume rule calibrated to the simulated feed (D-015). `work_orders` contract 2.0.0: one row per change, primary key `(work_order_id, updated_at)` (D-014, breaking).
+- `pactline diff` resolves relationships for contract files outside `contracts/` and gains `--contracts-dir` (D-010).
+- The app image includes the dbt project.
+
 - Stage 3: `pactline.contracts` (safe loading, ODCS + extension schema validation, semantic lint, SHA-256 checksums, file-backed version registry, breaking-change diff BC-01…BC-17) and `pactline.engine` (schema phase, dedup, single-pass rule compilation incl. monotonic, maxGap, stuckValue, rateOfChange, conditionalRange, lateArrival, carry-in context, quarantine routing in one transaction, reconciliation, dataset checks, locked-down `sql` sandbox).
 - CLI: `pactline validate`, `check`, `diff`.
 - NASA C-MAPSS download (`make data`, SHA-256 verified), real-data tests, Hypothesis property tests, 5M-row benchmark (`make bench`), coverage gate (NFR-09).

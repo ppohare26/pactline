@@ -13,7 +13,7 @@ import typer
 
 from pactline.config import Settings
 from pactline.contracts.diff import diff_contracts
-from pactline.contracts.loader import ContractError, validate_paths
+from pactline.contracts.loader import ContractError, known_objects, load_contract, read_yaml, validate_paths
 from pactline.contracts.models import Contract
 from pactline.engine.rules import CompileError
 from pactline.engine.runner import Engine, EngineError, RunResult
@@ -53,17 +53,21 @@ def run_validate(paths: list[Path]) -> int:
     return EXIT_VIOLATIONS if failed else EXIT_OK
 
 
-def _load_one(path: Path) -> Contract:
-    """Load a contract, resolving relationships against the other contracts in its directory."""
+def _load_one(path: Path, also: Path | None = None) -> Contract:
+    """Load a contract, resolving relationships against the other contracts in its directory and
+    in `also` (the project's contracts directory). An old version checked out elsewhere, for
+    example from git into a temporary directory, still resolves its targets (D-010)."""
     if not path.is_file():
         raise ContractError(str(path), ["file not found"])
-    siblings = [p for p in path.parent.glob("*.odcs.yaml") if p.resolve() != path.resolve()]
-    for r in validate_paths([path, *siblings]):
-        if Path(r.source).resolve() == path.resolve():
-            if r.contract is None:
-                raise ContractError(r.source, r.problems)
-            return r.contract
-    raise ContractError(str(path), ["could not be loaded"])  # pragma: no cover - defensive
+    dirs = [path.parent] + ([also] if also is not None and also.is_dir() else [])
+    others = {p.resolve() for d in dirs for p in d.glob("*.odcs.yaml") if p.resolve() != path.resolve()}
+    docs = []
+    for other in sorted(others):
+        try:
+            docs.append(read_yaml(other))
+        except ContractError:
+            continue  # an unreadable neighbour is reported when that file itself is validated
+    return load_contract(path, known_objects(docs))
 
 
 def _load_input(
@@ -168,10 +172,15 @@ def diff(
     old: Annotated[Path, typer.Argument(help="Old contract version.")],
     new: Annotated[Path, typer.Argument(help="New contract version.")],
     as_json: Annotated[bool, typer.Option("--json", help="Print the report as JSON.")] = False,
+    contracts_dir: Annotated[
+        Path | None,
+        typer.Option("--contracts-dir", help="Also resolve relationship targets here (default: settings)."),
+    ] = None,
 ) -> None:
     """Classify changes between two contract versions. Exit 1 when any change is breaking."""
+    also = contracts_dir or Settings().contracts_dir
     try:
-        a, b = _load_one(old), _load_one(new)
+        a, b = _load_one(old, also), _load_one(new, also)
     except ContractError as exc:
         typer.echo(f"error: invalid contract {exc.source}", err=True)
         for p in exc.problems:

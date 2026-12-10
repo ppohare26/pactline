@@ -16,7 +16,8 @@ from typing import Any
 
 from pactline.contracts.models import Property, SchemaObject, Severity
 from pactline.contracts.types import resolve
-from pactline.engine.sql import Params, q, qualified
+from pactline.engine.scope import Scope, own_rows, target_rows
+from pactline.engine.sql import Params, q
 
 NUMERIC = frozenset({"TINYINT", "SMALLINT", "INTEGER", "BIGINT", "FLOAT", "DOUBLE"})
 TEMPORAL = frozenset({"DATE", "TIMESTAMP"})
@@ -58,6 +59,8 @@ class CompileContext:
     params: Params
     existing_silver: Collection[str]
     watermark: datetime | None = None
+    batch_id: str = ""
+    scope: Scope = field(default_factory=Scope)
     _helper_count: int = 0
 
     def __post_init__(self) -> None:
@@ -85,7 +88,10 @@ class CompileContext:
         return f"({part}ORDER BY {order}{' ' + frame if frame else ''})"
 
     def silver_table(self, name: str) -> str:
-        return qualified(SILVER, name)
+        """The object's own published rows, or a relationship target, as this run may see them."""
+        if name == self.obj.name:
+            return own_rows(SILVER, name, self.batch_id, self.scope)
+        return target_rows(name, self.scope)
 
 
 def f(col: str) -> str:

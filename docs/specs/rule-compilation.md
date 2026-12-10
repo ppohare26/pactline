@@ -199,7 +199,29 @@ Replay re-evaluates the rows of one `quarantine_batch` against the **current** a
 
 `schemaFailureMode: quarantineAll` copies every row to quarantine with the schema rule keys in `_failed_rules` (values that cannot be cast become NULL there; the original stays in bronze). Routing (both inserts) and the reconciliation check run inside one transaction; a mismatch raises and rolls back, so nothing partial is ever visible (FR-10, NFR-05).
 
-## 10. Changes from the Stage 1 design (Stage 3)
+## 9a. Partition scope (Stage 4)
+
+Pipelines load time partitions: an hourly gateway batch, or a daily registry, work-order or weather extract. A rerun or a backfill must give exactly the result of the original incremental run (FR-11, FR-13, DQ-01, DQ-02). The engine therefore takes an optional `Scope` (`src/pactline/engine/scope.py`). Without one it behaves exactly as in Stage 3, which is what `pactline check` uses.
+
+With `Scope(prior_only=True)`:
+
+| Read or write | Unscoped (Stage 3) | Partition scope |
+|---|---|---|
+| Dedup against silver and quarantine (§7) | Every row | Rows whose `_batch_id` sorts **before** this batch |
+| `unique`, `pk_conflict` | Every row | Same: earlier batches only |
+| Carry-in rows for sequence rules, `lateArrival` watermark | Every row | Same |
+| `duplicateValues` dataset metric | Every row | Same |
+| Routing | Insert | Delete this batch's earlier rows from silver **and** quarantine, then insert, in the same transaction (§9) |
+| Foreign key to a snapshot table | Any row in the target | The target's **latest snapshot on or before the batch date** (`Snapshot(column, as_of)`) |
+
+Consequences:
+
+* **Batch ids must sort in time order.** They do: `GW-YYYYMMDDTHH`, `REG-YYYYMMDD`, `WOX-YYYYMMDD`, `WX-YYYYMMDD`. In a scoped run a batch id must match `^[A-Za-z0-9_.:-]{1,128}$`; it is the only value formatted into SQL, and only after that check.
+* **A rerun replaces, never appends.** Rerunning a partition gives the same silver and quarantine rows. Rerunning an *earlier* partition after later ones does not see the later ones, so its result is the one the original run produced (T-PIPE-002, T-PIPE-007).
+* **A blocked rerun** (schema failure) routes nothing, so the previous result for that batch stays published.
+* **Replay (§8) together with partition replace** is not built yet. A rerun of a batch whose quarantined rows were replayed would delete them again. Replay arrives in Stage 5 and must deal with this; it is recorded there.
+
+## 10. Changes from the Stage 1 design (Stages 3–4)
 
 | Area | Stage 1 design | Implemented | Why |
 |---|---|---|---|
@@ -208,9 +230,10 @@ Replay re-evaluates the rows of one `quarantine_batch` against the **current** a
 | Dedup | Against silver and the batch | Also against quarantine | A re-delivered bad row should not be quarantined twice |
 | In-batch key conflicts | Unspecified | Both versions quarantined | Order-independent (T-PROP-003) |
 | `sql` sandbox | Read-only connection to the warehouse | Throwaway in-memory copy, locked down | D-009 |
-| FK to snapshot tables | Latest snapshot | Any row in the target; latest snapshot in Stage 4 | Snapshot loads do not exist yet |
+| FK to snapshot tables | Latest snapshot | Stage 3: any row in the target. **Stage 4:** latest snapshot as of the batch date, in partitioned runs (§9a) | Snapshot loads arrived in Stage 4 |
+| Reruns and backfills | Partition replaced atomically | Partition scope (§9a): context from earlier batches only; delete and insert in one transaction | Same result whatever order partitions are run in (D-011) |
 | Missing FK target table | Unspecified | Compile error | Fail loudly rather than pass or quarantine everything |
 
 ## 11. Test hooks
 
-Each section above maps to tests in the [master test plan](../qa/master-test-plan.md): §3 → T-ENG-001…004, §4.1 → T-ENG-010…019, §4.2 → T-ENG-020…029, §4.3 → T-PROP-001…003, §6 → T-SEC-001…005, §7 → DQ-03/DQ-08, §8 → DQ-14. Implementation: `tests/unit/engine/`, `tests/property/`, `tests/data/`.
+Each section above maps to tests in the [master test plan](../qa/master-test-plan.md): §3 → T-ENG-001…004, §4.1 → T-ENG-010…019, §4.2 → T-ENG-020…029, §4.3 → T-PROP-001…003, §6 → T-SEC-001…005, §7 → DQ-03/DQ-08, §8 → DQ-14, §9a → T-PIPE-002/007 and `tests/unit/engine/test_scope.py`. Implementation: `tests/unit/engine/`, `tests/property/`, `tests/data/`, `tests/pipeline/`.

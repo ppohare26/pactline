@@ -32,7 +32,7 @@ def test_shipped_contracts_load_into_models() -> None:  # T-CON-001
     assert set(loaded) == {"engine_telemetry", "asset_registry", "work_orders", "weather_hourly"}
     tel = loaded["engine_telemetry"]
     obj = tel.object()
-    assert tel.version == "2.0.0" and obj.primary_key == ("engine_serial", "cycle")
+    assert tel.version == "2.1.0" and obj.primary_key == ("engine_serial", "cycle")
     assert obj.get_property("t2_fan_inlet_temp_r").varying_by_design is False
     assert tel.schema_failure_mode is SchemaFailureMode.BLOCK_BATCH
     assert {r.id for r in obj.quality if r.is_pactline} >= {"tel_cycle_monotonic", "tel_stuck_sensor"}

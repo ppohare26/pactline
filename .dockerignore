@@ -9,3 +9,7 @@ tests
 .mypy_cache
 .ruff_cache
 .pytest_cache
+transform/target
+transform/logs
+transform/dbt_packages
+dagster_home

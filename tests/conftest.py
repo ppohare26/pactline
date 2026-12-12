@@ -22,3 +22,11 @@ def clean_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
             monkeypatch.delenv(key)
     monkeypatch.chdir(tmp_path)
     return tmp_path
+
+
+@pytest.fixture(scope="session")
+def cmapss_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Synthetic C-MAPSS-shaped files shared by pipeline tests (generated, never committed)."""
+    from tests.pipeline_helpers import write_synthetic_cmapss
+
+    return write_synthetic_cmapss(tmp_path_factory.mktemp("cmapss"))

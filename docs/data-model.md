@@ -14,6 +14,8 @@
 
 Silver and quarantine keep contract columns with the contract's physical types; extra (drifted) source columns stay in bronze only.
 
+**Partitions (Stage 4).** `_batch_id` is the partition: `GW-YYYYMMDDTHH` (telemetry, hourly), `REG-YYYYMMDD`, `WOX-YYYYMMDD`, `WX-YYYYMMDD` (daily). Loading a partition deletes its earlier rows and inserts the new ones in one transaction, in bronze and in silver/quarantine ([spec §9a](specs/rule-compilation.md#9a-partition-scope-stage-4)). Bronze grows additively: a new source column is added (nullable); a changed type stops the load. Telemetry `_source_file` names the landed file, so a duplicate delivery (`….r1.parquet`) stays traceable.
+
 ### Gold (dbt star schema)
 
 | Table | Type | Grain | Key | Main sources |
@@ -22,7 +24,7 @@ Silver and quarantine keep contract columns with the contract's physical types; 
 | `dim_base` | Dimension | One row per maintenance base | `base_code` | Seed |
 | `dim_date` | Dimension | One row per day | `date_key` | Generated |
 | `fct_flight_cycle` | Fact | One row per engine per flight cycle | `(engine_serial, cycle)` | `silver.engine_telemetry` + `dim_asset` |
-| `fct_work_order` | Fact (accumulating snapshot) | One row per work order | `work_order_id` | `silver.work_orders` |
+| `fct_work_order` | Fact (accumulating snapshot) | One row per work order: latest state plus milestones (`started_at`, `ended_at`, `change_count`) | `work_order_id` | `silver.work_orders` (one row per change since contract v2.0.0) |
 | `agg_asset_health_daily` | Aggregate | One row per engine per day | `(engine_serial, date_key)` | `fct_flight_cycle`, `weather_hourly`, quarantine counts (data-quality coverage) |
 | `ml_rul_features` | Feature table | One row per engine per cycle | `(engine_serial, cycle)` | `fct_flight_cycle` (rolling means/slopes of varying sensors) |
 
@@ -37,6 +39,10 @@ erDiagram
     dim_date  ||--o{ agg_asset_health_daily : "date_key"
     fct_flight_cycle ||--|| ml_rul_features : "engine_serial, cycle"
 ```
+
+**`dim_asset` (SCD type 2).** Tracked attributes: base, status, model. A new version starts on the first daily snapshot where any of them changed. `valid_to` is the day before the next version, or `9999-12-31` for the current one. The first version is valid from the install date, so telemetry and work orders from before the first snapshot still find their engine. Facts join on `engine_serial` and event date between `valid_from` and `valid_to`.
+
+**Determinism.** Gold aggregates use exact `DECIMAL` arithmetic (`exact_avg` macro, DECIMAL regime statistics), so a rebuild gives byte-identical tables whatever the physical row order (T-PIPE-002 on gold). Floating-point sums depended on row order; this was found in Stage 4 QA (D-012).
 
 **Data-quality coverage** in `agg_asset_health_daily` = valid cycles / (valid + quarantined cycles) for that engine and day. It makes the cost of bad data visible to the consumer, not just to the platform.
 

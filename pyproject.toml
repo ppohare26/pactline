@@ -22,6 +22,13 @@ dependencies = [
   "jsonschema>=4.23",
   "psycopg[binary]>=3.2",
   "duckdb>=2.0.1",
+  "dagster>=1.13.32",
+  "dagster-dbt>=0.29.32",
+  "dbt-core>=1.12.8",
+  "dbt-duckdb>=1.11.1",
+  "httpx>=0.29.0",
+  "tenacity>=9.2.1",
+  "fsspec>=2026.9.0",
 ]
 
 [project.scripts]
@@ -39,6 +46,7 @@ dev = [
   "pre-commit>=4.0",
   "bandit>=1.8",
   "pip-audit>=2.7",
+  "dagster-webserver>=1.13.32",
 ]
 
 [build-system]
@@ -76,6 +84,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # allow typographic characters (â€¦, â†
 "src/pactline/engine/**" = ["S608"]
 "src/pactline/cli_contracts.py" = ["S608"]
 "src/pactline/sources/**" = ["S608"]
+"src/pactline/pipelines/**" = ["S608"]
 "benchmarks/**" = ["S608", "S101", "T201"]
 
 [tool.ruff.lint.pycodestyle]
@@ -95,6 +104,18 @@ mypy_path = "src"
 [[tool.mypy.overrides]]
 module = ["tests.*"]
 disallow_untyped_defs = false
+
+# Third-party packages without type information (fsspec ships no py.typed marker; dbt's runner
+# API is untyped). Our own code that calls them is still checked.
+[[tool.mypy.overrides]]
+module = ["fsspec", "fsspec.*", "dbt.*"]
+ignore_missing_imports = true
+
+# Dagster's decorators are typed through overloads that mypy cannot resolve when options are
+# passed as **kwargs; the decorated functions' own bodies are still checked.
+[[tool.mypy.overrides]]
+module = ["pactline.pipelines.definitions"]
+disable_error_code = ["untyped-decorator"]
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]

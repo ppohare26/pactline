@@ -76,6 +76,8 @@ sequenceDiagram
     end
 ```
 
+**As built in Stage 4.** Code: `src/pactline/pipelines/`. Each source has three Dagster assets: `landing/<source>` (files in the landing zone, fsspec), `bronze/<source>`, and one engine step that materializes `silver/<source>` and `quarantine/<source>` together. Gold is one asset per dbt model (`gold/<model>`), built by `dagster-dbt`. Partitions: hourly for telemetry, daily for the registry, work orders and weather; telemetry depends on the registry partition of the same day (foreign key to the latest snapshot). Jobs: `daily_sources`, `hourly_telemetry`, `gold_build`, with schedules built from the partitioned jobs (Dagster starts them stopped). Every warehouse step is in pool `warehouse` (limit 1 in `make dagster`), so only one process writes the DuckDB file at a time; steps run in-process and retry twice, backing off exponentially from 5 s. A backfill runs as **one** run per range. The same code runs without Dagster: `pactline pipeline run` (CLI) and `Pipeline.run_days` (tests). The Postgres steps above (`pipeline_run`, incidents, lineage edges) arrive in Stages 5–6; in Stage 4 run results go to JSON logs with `run_id` and `partition` (NFR-06) and to Dagster's materialization metadata.
+
 ### 3.2 Quarantine → fix → replay
 
 ```mermaid
@@ -116,7 +118,7 @@ flowchart LR
 
 | Schema | Written by | Mutability |
 |---|---|---|
-| `bronze` | Ingestion assets | Append-only; never updated |
+| `bronze` | Ingestion assets | Insert per partition; a reload replaces the partition atomically (rows are never updated in place); new source columns added, never removed |
 | `silver` | Engine | Insert-only per run; partition replaced atomically on rerun |
 | `quarantine` | Engine | Insert; `_replay_status` updated by replay |
 | `gold` | dbt | Rebuilt per model |

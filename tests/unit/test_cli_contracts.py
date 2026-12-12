@@ -161,3 +161,25 @@ def test_diff_non_breaking_exits_0_and_json(tmp_path: Path) -> None:  # T-CLI-00
 def test_diff_invalid_contract_exits_2(tmp_path: Path) -> None:
     old, _ = _versions(tmp_path, False)
     assert runner.invoke(app, ["diff", old, str(tmp_path / "missing.odcs.yaml")]).exit_code == EXIT_ERROR
+
+
+def test_diff_of_a_copy_outside_the_contracts_dir_resolves_relationships(tmp_path: Path) -> None:
+    """D-010: the CI gate diffs against a version checked out into a temporary directory."""
+    old = tmp_path / "old" / "work_orders.odcs.yaml"
+    old.parent.mkdir()
+    text = (ROOT / "contracts" / "work_orders.odcs.yaml").read_text()
+    old.write_text(text.replace("version: 2.0.0", "version: 1.9.0", 1))
+    res = runner.invoke(app, ["diff", str(old), str(ROOT / "contracts" / "work_orders.odcs.yaml")])
+    assert res.exit_code == 0, res.output  # loaded and compared; only the version differs
+    assert "NO CHANGES" in res.stdout
+    alone = runner.invoke(
+        app,
+        [
+            "diff",
+            str(old),
+            str(ROOT / "contracts" / "work_orders.odcs.yaml"),
+            "--contracts-dir",
+            str(tmp_path),
+        ],
+    )
+    assert alone.exit_code == 2 and "relationship target" in alone.stderr  # no registry contract anywhere

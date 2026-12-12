@@ -17,6 +17,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
 COPY contracts ./contracts
+COPY transform ./transform
 RUN uv sync --frozen --no-dev
 
 RUN useradd --create-home --uid 10001 pactline && chown -R pactline /app

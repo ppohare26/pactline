@@ -5,9 +5,12 @@ UV ?= uv
 COMPOSE ?= docker compose
 
 .PHONY: help setup env up down up-full logs ps lint format typecheck test test-integration test-all \
-        cov cov-gate design-check security check clean data test-data bench parity
+        cov cov-gate design-check security check clean data test-data bench parity \
+        pipeline dagster dbt-docs
 
 CMAPSS_DIR ?= data/landing/cmapss
+DAYS ?= 3
+DAGSTER_HOME ?= $(CURDIR)/dagster_home
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -82,6 +85,19 @@ parity: ## T-PAR-001: verdicts vs Data Contract CLI (isolated via uvx; needs net
 
 bench: ## NFR-03/04 benchmark: 5M telemetry rows, DuckDB capped at 1.5 GB (needs `make data`)
 	$(UV) run python benchmarks/bench_engine.py --data $(CMAPSS_DIR)
+
+# ---------------------------------------------------------------- pipelines (Stage 4)
+pipeline: ## Load DAYS simulated days (default 3) landing -> gold, then dbt build (needs `make data`)
+	$(UV) run pactline pipeline run --days $(DAYS)
+
+dagster: ## Open the Dagster UI on http://127.0.0.1:3000 (telemetry off, one warehouse writer)
+	@mkdir -p $(DAGSTER_HOME)
+	@printf 'telemetry:\n  enabled: false\nconcurrency:\n  pools:\n    default_limit: 1\n' > $(DAGSTER_HOME)/dagster.yaml
+	DAGSTER_HOME=$(DAGSTER_HOME) $(UV) run dagster dev -h 127.0.0.1 -m pactline.pipelines.definitions
+
+dbt-docs: ## Generate and serve the dbt docs for the gold layer on http://127.0.0.1:8081
+	cd transform && PACTLINE_WAREHOUSE_PATH=$(CURDIR)/data/warehouse/pactline.duckdb $(UV) run dbt docs generate --profiles-dir . \
+	  && PACTLINE_WAREHOUSE_PATH=$(CURDIR)/data/warehouse/pactline.duckdb $(UV) run dbt docs serve --profiles-dir . --host 127.0.0.1 --port 8081
 
 design-check: ## Contracts (pactline validate) + requirement traceability
 	$(UV) run pactline validate

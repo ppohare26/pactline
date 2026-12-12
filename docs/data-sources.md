@@ -52,27 +52,36 @@ The raw files are space-separated with no header. The gateway simulator maps col
 
 ## 2. Telemetry gateway simulator (our code, Stage 4)
 
-Turns static trajectories into a live-looking feed so ingestion has to deal with event time, arrival time and lateness.
+Turns static trajectories into a live-looking feed, so ingestion has to deal with event time, arrival time and lateness. Code: `src/pactline/sources/simulation.py`. Everything is computed in DuckDB SQL from md5-based uniforms seeded by `PACTLINE_SIM_SEED`, so the output does not depend on Python's random state, thread scheduling or row order.
 
-| Behaviour | Design |
+| Behaviour | As built |
 |---|---|
-| Fleet | The 709 training engines, each assigned to one of 3 bases and a start date (seeded) |
-| Schedule | Each engine flies 2–6 cycles per day at seeded times; `event_time` = simulated flight end |
-| Batches | One batch per hour (`gateway_batch_id = GW-YYYYMMDDTHH`) containing rows whose `gateway_received_at` falls in that hour |
-| Realism (default on, low rates) | small arrival delay; occasional late rows (beyond the hour); occasional duplicate delivery of a whole batch; out-of-order rows within a batch |
-| Chaos faults (off by default) | DQ-04 to DQ-19 injected on demand, each with a seed and an expected outcome |
-| Determinism | Same seed + same partition → byte-identical batch file (needed for DQ-01/DQ-02) |
+| Calendar | 60 days from go-live 2026-01-01 (`PACTLINE_SIM_START`, `PACTLINE_SIM_DAYS`); seed 7 |
+| Fleet | The 709 training engines. Each gets a fictional base (`BASE-DSRT`, `BASE-NRTH`, `BASE-CSTL`), a model (`TF-200A` for FD001/FD002, `TF-200B` for FD003/FD004) and a flight rate of 2–6 cycles per day |
+| Stationary fleet | The first flight is uniform in `[-life, days)` days from go-live, so engines that "started" before go-live are mid-life on day one. Roughly the same number of engines fly every day, instead of the whole fleet starting together |
+| Schedule | Flight `c` ends at `t0 + (c − 1 + 0.4u) × 24 h / k`: event times strictly increase per engine; `event_time` is the flight end |
+| Arrival | Event time plus a delay of a few minutes (capped at 40). About 0.4% of rows arrive 1–5 h late, inside the contract's 6 h lateness window (DQ-17, "within") |
+| Batches | One per UTC hour, `GW-YYYYMMDDTHH`: every row received in that hour, in a shuffled but deterministic order. Landed as zstd Parquet under `telemetry/` |
+| Duplicate delivery | About 1% of hours are delivered twice (a second file, `….r1.parquet`) with identical rows (DQ-08) |
+| Chaos faults | Off. DQ-04…DQ-19 injection on demand arrives with the Chaos Lab (Stages 5 and 8) |
+| Determinism | Same seed + same partition → byte-identical file (T-PIPE-010) |
+
+**Calibration on the real data** (seed 7, 60 days): 32–78 rows per hour, mean 54.5. The telemetry contract's `tel_batch_volume` rule was first written for a far busier feed; it is now `[20, 250]` (contract v2.1.0, non-breaking). On the 640-engine synthetic test fixture the range is 71–178.
 
 ## 3. Synthetic asset registry and work orders (our code, Stage 4)
 
-- **Asset registry:** one row per engine per daily snapshot; model `TF-200A` (FD001/FD002, one fault mode) or `TF-200B` (FD003/FD004, two fault modes); occasional seeded base transfers and status changes to exercise SCD type 2.
-- **Work orders:** generated from each trajectory: routine inspections at intervals, borescope inspections more likely late in life, an `engine_removal` near end of life. Daily incremental extracts.
+Both come from the same fleet plan as the telemetry, so they agree with it.
+
+- **Asset registry** (`REG-YYYYMMDD`, Parquet): one row per engine in every daily snapshot, `snapshot_date` = the day. Status follows the flight plan: `in_shop` before the first flight, `in_service`, then `removed` after the last. About 8% of engines are transferred to another base on a seeded day, which is what gives `dim_asset` its type 2 versions.
+- **Work orders** (`WOX-YYYYMMDD`, Parquet): routine inspections every 60 cycles, borescope inspections late in life, rare sensor and module replacements, and an `engine_removal` at the last cycle. About 3% are cancelled. Each work order emits **change records** (`open`, `in_progress`, `closed` or `cancelled`). A daily extract holds the records whose `updated_at` falls on that day. The contract grain is therefore one row per change, with primary key `(work_order_id, updated_at)` (contract v2.0.0); gold `fct_work_order` folds them into one row per work order.
 
 ## 4. Open-Meteo historical weather
 
-- **API:** Open-Meteo Historical Weather (archive) API, hourly `temperature_2m` and `relative_humidity_2m`. Free, **no API key**, non-commercial use, rate-limited.
-- **Locations:** three fictional bases placed at public airport coordinates (desert, northern and coastal climates). Coordinates live in configuration, not in the contract.
-- **Why it's here:** a real external API with rate limits and failures, to exercise retries with backoff (FR-12, DQ-13).
+- **API:** Open-Meteo Historical Weather (archive) API, hourly `temperature_2m` and `relative_humidity_2m`. Free, **no API key**, non-commercial use, rate-limited. HTTPS only; the client refuses plain `http` except to `localhost` (tests).
+- **Locations:** three fictional bases placed at public airport coordinates (desert 33.43, −112.01; northern 64.82, −147.86; coastal 38.77, −9.13). Coordinates live in code, not in the contract.
+- **Requests:** one request per day for all three bases, in UTC. The raw JSON response is landed as-is under `weather/` (`WX-YYYYMMDD`); a day that is already landed is not fetched again.
+- **Retries (FR-12, DQ-13):** HTTP 429, 500, 502, 503 and 504, timeouts and connection errors are retried with exponential backoff, up to 3 retries (tenacity). Then the run fails with nothing written. Other 4xx responses fail at once, without a retry.
+- **Why it's here:** a real external API with rate limits and failures, to exercise retries with backoff.
 
 ## 5. Scaled synthetic telemetry (performance only)
 

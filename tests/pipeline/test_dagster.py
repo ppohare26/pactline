@@ -1,0 +1,138 @@
+"""Dagster definitions: asset graph and lineage, partitions, pools and retries, and
+T-PIPE-007 / DQ-02 (a 3-day backfill gives exactly the result of 72 hourly runs)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import dagster as dg
+import pytest
+
+from pactline.pipelines import definitions
+from pactline.pipelines.core import Pipeline, layer_fingerprints
+from pactline.pipelines.definitions import WAREHOUSE_POOL, build_definitions
+from tests.pipeline_helpers import make_pipeline
+
+RANGE_START = "dagster/asset_partition_range_start"
+RANGE_END = "dagster/asset_partition_range_end"
+SOURCES = ("asset_registry", "work_orders", "weather_hourly", "engine_telemetry")
+
+
+def _defs(pipe: Pipeline) -> dg.Definitions:
+    return build_definitions(pipe.settings, pipe)
+
+
+def _graph(defs: dg.Definitions) -> dg.AssetGraph:  # type: ignore[name-defined]
+    return defs.resolve_asset_graph()
+
+
+def test_every_layer_is_an_asset(tmp_path: Path, cmapss_dir: Path) -> None:
+    graph = _graph(_defs(make_pipeline(tmp_path, cmapss_dir)))
+    keys = {"/".join(k.path) for k in graph.get_all_asset_keys()}
+    for src in SOURCES:
+        for layer in ("landing", "bronze", "silver", "quarantine"):
+            assert f"{layer}/{src}" in keys
+    gold_models = {
+        "dim_asset",
+        "dim_base",
+        "dim_date",
+        "fct_flight_cycle",
+        "fct_work_order",
+        "agg_asset_health_daily",
+        "ml_rul_features",
+    }
+    assert {f"gold/{m}" for m in gold_models} <= keys
+
+
+def test_lineage_runs_from_landing_to_gold(tmp_path: Path, cmapss_dir: Path) -> None:
+    graph = _graph(_defs(make_pipeline(tmp_path, cmapss_dir)))
+
+    def up(key: str) -> set[str]:
+        node = graph.get(dg.AssetKey(key.split("/")))
+        return {"/".join(k.path) for k in node.parent_keys}
+
+    assert up("bronze/engine_telemetry") == {"landing/engine_telemetry"}
+    assert up("silver/engine_telemetry") == {"bronze/engine_telemetry", "silver/asset_registry"}
+    assert "silver/engine_telemetry" in up("gold/fct_flight_cycle")
+    assert "quarantine/engine_telemetry" in up("gold/agg_asset_health_daily")
+    assert "silver/work_orders" in up("gold/fct_work_order")
+
+
+def test_partitions_pools_and_retries(tmp_path: Path, cmapss_dir: Path) -> None:
+    defs = _defs(make_pipeline(tmp_path, cmapss_dir))
+    graph = _graph(defs)
+    tel = graph.get(dg.AssetKey(["silver", "engine_telemetry"]))
+    reg = graph.get(dg.AssetKey(["silver", "asset_registry"]))
+    assert isinstance(tel.partitions_def, dg.HourlyPartitionsDefinition)
+    assert isinstance(reg.partitions_def, dg.DailyPartitionsDefinition)
+    assert len(tel.partitions_def.get_partition_keys()) == 72  # 3 simulated days
+    for key in (["bronze", "engine_telemetry"], ["silver", "engine_telemetry"], ["gold", "fct_flight_cycle"]):
+        node = graph.get(dg.AssetKey(key))
+        assert node.pools == {WAREHOUSE_POOL}
+    assert (
+        graph.get(dg.AssetKey(["silver", "engine_telemetry"])).backfill_policy
+        == dg.BackfillPolicy.single_run()
+    )
+    assert definitions.STEP_RETRY.max_retries == 2
+    assert defs.executor is not None and defs.executor.name == "in_process"
+
+
+def test_lazy_entry_point_builds_definitions(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, cmapss_dir: Path
+) -> None:
+    from pactline.config import get_settings
+
+    monkeypatch.setenv("PACTLINE_WAREHOUSE_PATH", str(tmp_path / "w.duckdb"))
+    monkeypatch.setenv("PACTLINE_CMAPSS_DIR", str(cmapss_dir))
+    get_settings.cache_clear()
+    try:
+        defs = definitions.defs()
+        assert defs.resolve_job_def("hourly_telemetry") is not None
+        assert {s.name for s in defs.schedules or []} == {
+            "daily_sources_schedule",
+            "hourly_telemetry_schedule",
+        }
+    finally:
+        get_settings.cache_clear()
+
+
+def test_backfill_equals_incremental_hourly_runs(tmp_path: Path, cmapss_dir: Path) -> None:
+    """T-PIPE-007 / DQ-02: 3 days as one backfill vs 3 daily + 72 hourly runs, then gold."""
+    incremental = make_pipeline(tmp_path / "incremental", cmapss_dir)
+    defs = _defs(incremental)
+    instance = dg.DagsterInstance.ephemeral()
+    daily, hourly = defs.resolve_job_def("daily_sources"), defs.resolve_job_def("hourly_telemetry")
+    runs = 0
+    for day in ("2026-01-01", "2026-01-02", "2026-01-03"):
+        assert daily.execute_in_process(partition_key=day, instance=instance).success
+        runs += 1
+        for h in range(24):
+            assert hourly.execute_in_process(partition_key=f"{day}-{h:02d}:00", instance=instance).success
+            runs += 1
+    assert runs == 75
+    assert defs.resolve_job_def("gold_build").execute_in_process(instance=instance).success
+
+    backfill = make_pipeline(tmp_path / "backfill", cmapss_dir)
+    bdefs = _defs(backfill)
+    binstance = dg.DagsterInstance.ephemeral()
+    assert (
+        bdefs.resolve_job_def("daily_sources")
+        .execute_in_process(instance=binstance, tags={RANGE_START: "2026-01-01", RANGE_END: "2026-01-03"})
+        .success
+    )
+    assert (
+        bdefs.resolve_job_def("hourly_telemetry")
+        .execute_in_process(
+            instance=binstance, tags={RANGE_START: "2026-01-01-00:00", RANGE_END: "2026-01-03-23:00"}
+        )
+        .success
+    )
+    assert bdefs.resolve_job_def("gold_build").execute_in_process(instance=binstance).success
+
+    with incremental.connect() as con:
+        a = layer_fingerprints(con, ("silver", "quarantine", "gold"))
+    with backfill.connect() as con:
+        b = layer_fingerprints(con, ("silver", "quarantine", "gold"))
+    assert len(a) >= 15
+    assert a == b
+    assert int(a["silver.engine_telemetry"].split(":")[0]) > 5000

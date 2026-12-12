@@ -8,11 +8,13 @@
 # (FD001-FD004, 160,359 + 104,897 rows). Every range below contains all profiled values with
 # a margin; the evidence is in docs/qa/profiling-cmapss.md. v1.0.0 ranges were design-time
 # guesses (calibrationStatus: provisional).
+# v2.1.0 (Stage 4) lowers the hourly batch-volume floor to the gateway simulator's measured
+# volume (docs/qa/stage-4-qa-report.md); loosening only, so non-breaking.
 apiVersion: v3.2.0
 kind: DataContract
 id: pactline-engine-telemetry
 name: Engine telemetry (gateway feed)
-version: 2.0.0
+version: 2.1.0
 status: active
 domain: engine-health
 tags: [telemetry, turbofan, c-mapss, demo]
@@ -343,12 +345,14 @@ schema:
         name: Hourly batch volume
         type: library
         metric: rowCount
-        mustBeBetween: [60, 250]
+        mustBeBetween: [20, 250]
         dimension: completeness
         severity: error
         description: >-
-          Expected rows per hourly gateway batch. Provisional; calibrated in Stage 4 from the
-          simulator's flight schedule.
+          Rows per hourly gateway batch, counted as received (a batch delivered twice counts
+          twice). Calibrated in Stage 4 on the 60-day simulation (seed 7): clean hours carry
+          32-78 rows (mean 54.5), so 20 leaves a margin while an 80% drop from the busiest hour
+          (78 -> 16) still fails (DQ-10).
       - id: tel_no_duplicate_keys
         name: No duplicate engine/cycle keys
         type: library

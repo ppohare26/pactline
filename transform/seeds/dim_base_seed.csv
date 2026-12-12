@@ -1,0 +1,4 @@
+base_code,base_name,climate,latitude,longitude
+BASE-CSTL,Coastal maintenance base,coastal,38.7742,-9.1342
+BASE-DSRT,Desert maintenance base,desert,33.4343,-112.0116
+BASE-NRTH,Northern maintenance base,northern,64.8151,-147.8564

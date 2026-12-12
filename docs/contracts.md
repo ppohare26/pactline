@@ -107,9 +107,9 @@ The diff output lists each change with its class and BC number, and the overall 
 
 | Contract | Object | Columns | Explicit rules | Notes |
 |---|---|---|---|---|
-| [`engine_telemetry`](../contracts/engine_telemetry.odcs.yaml) | `engine_telemetry` | 30 | 8 | v2.0.0. Sequence rules, regime-conditional T2 range, lateness. Ranges **profiled** on the real data in Stage 3 ([results](qa/profiling-cmapss.md)). |
+| [`engine_telemetry`](../contracts/engine_telemetry.odcs.yaml) | `engine_telemetry` | 30 | 8 | v2.1.0. Sequence rules, regime-conditional T2 range, lateness. Ranges **profiled** on the real data in Stage 3 ([results](qa/profiling-cmapss.md)). 2.1.0 (Stage 4): hourly volume rule recalibrated to the simulated feed, `[20, 250]` rows ([data sources §2](data-sources.md#2-telemetry-gateway-simulator-our-code-stage-4)); non-breaking |
 | [`asset_registry`](../contracts/asset_registry.odcs.yaml) | `asset_registry` | 8 | 2 | Master data; FK target |
-| [`work_orders`](../contracts/work_orders.odcs.yaml) | `work_orders` | 11 | 3 | `sql` cross-column checks |
+| [`work_orders`](../contracts/work_orders.odcs.yaml) | `work_orders` | 11 | 3 | v2.0.0. `sql` cross-column checks. 2.0.0 (Stage 4): one row per **change**, primary key `(work_order_id, updated_at)`; `work_order_id` is no longer unique. Breaking (BC-09), hence the major version |
 | [`weather_hourly`](../contracts/weather_hourly.odcs.yaml) | `weather_hourly` | 5 | 2 | External API source |
 
-Consumer-side contracts for two gold tables (`fct_flight_cycle`, `ml_rul_features`) are written in Stage 4, once the gold models exist.
+Consumer-side contracts for two gold tables (`fct_flight_cycle`, `ml_rul_features`) move to Stage 5, where contracts are enforced at runtime on every layer. In Stage 4 the gold tables are guarded by dbt tests (grain, keys, relationships, reconciliation with silver).

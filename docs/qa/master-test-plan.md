@@ -1,6 +1,6 @@
 # Master test plan
 
-**Status:** Stage 1 design. Test IDs are fixed here so requirements, code and results can be traced. Most tests are implemented in the stage noted; until then their status is **not executed**.
+**Status:** Stage 1 design, kept current. Test IDs are fixed here so requirements, code and results can be traced. Each test is implemented in the stage noted; until then its status is **not executed**. Executed results are in the stage QA reports (latest: [Stage 4](stage-4-qa-report.md)).
 
 ## 1. Scope and approach
 
@@ -98,7 +98,7 @@ Columns: **ID · what is checked · expected result · requirement · stage impl
 | T-PIPE-004 | Transient API errors | Retries with backoff then succeeds (DQ-13) | FR-12 | 4 |
 | T-PIPE-005 | Permanent source failure | Run failed; no partial writes | FR-12, NFR-05 | 4 |
 | T-PIPE-006 | Process killed mid-write | No partial partition visible; rerun succeeds (DQ-12) | FR-12, NFR-05 | 4 |
-| T-PIPE-007 | Backfill 3 days vs 72 hourly runs | Identical hashes (DQ-02) | FR-13 | 4 |
+| T-PIPE-007 | Backfill 3 days as one range run per job vs the incremental runs (72 hourly telemetry + 3 daily runs per daily source) | Identical hashes (DQ-02) on silver, quarantine and gold | FR-13 | 4 |
 | T-PIPE-008 | dbt build | All models build; dbt tests pass; grain tests (unique key per table) | FR-14 | 4 |
 | T-PIPE-009 | `dim_asset` | Base transfer creates a new SCD2 version with correct validity | FR-14 | 4 |
 | T-PIPE-010 | Gateway simulator determinism | Same seed + partition → identical file | FR-11 | 4 |
@@ -176,7 +176,7 @@ Chaos mode (FR-24) reuses these, so the demo and the tests run the same code.
 | DQ-05 | Gateway drops a required sensor column | Batch blocked; critical incident | T-ENG-001 |
 | DQ-06 | Temperature switches units (°R → °C) | Range rules quarantine rows; anomaly fires | T-ENG-027, T-MON-003 |
 | DQ-07 | Stuck varying sensor (30+ cycles) | Quarantined; constant-by-design channels not flagged | T-ENG-025, T-ENG-026 |
-| DQ-08 | Duplicate gateway batch | Deduplicated by `_row_hash`; counted | T-ENG-034 |
+| DQ-08 | Duplicate gateway batch | Deduplicated by `_row_hash`; counted | T-ENG-034, T-PIPE-002 |
 | DQ-09 | Gateway outage 6 h | Freshness SLA incident | T-MON-001 |
 | DQ-10 | Batch volume drops 80% | Volume SLA + anomaly | T-MON-002, T-MON-003 |
 | DQ-11 | Engine missing from asset registry | FK rule quarantines rows | T-ENG-018 |

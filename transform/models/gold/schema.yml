@@ -1,0 +1,131 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: One row per calendar day referenced by any fact.
+    columns:
+      - name: date_key
+        description: yyyymmdd integer key.
+        data_tests: [unique, not_null]
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: dim_base
+    description: One row per fictional maintenance base (coordinates are public airports).
+    columns:
+      - name: base_code
+        data_tests: [unique, not_null]
+      - name: climate
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [desert, northern, coastal]
+
+  - name: dim_asset
+    description: >-
+      SCD type 2 engine dimension. One row per engine per version of (base, status, model);
+      valid_from/valid_to are inclusive dates and versions of an engine never overlap.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [engine_serial, valid_from]
+    columns:
+      - name: asset_sk
+        description: Surrogate key (md5 of serial and the snapshot that opened the version).
+        data_tests: [unique, not_null]
+      - name: engine_serial
+        data_tests: [not_null]
+      - name: base_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_base')
+                field: base_code
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [in_service, in_shop, removed, retired]
+      - name: engine_model
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [TF-200A, TF-200B]
+
+  - name: fct_flight_cycle
+    description: One row per engine per flight cycle (validated telemetry only).
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [engine_serial, cycle]
+    columns:
+      - name: asset_sk
+        description: Engine version valid on the flight date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_asset')
+                field: asset_sk
+      - name: date_key
+        description: Event (flight) date, not arrival date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: arrival_delay_s
+        description: Seconds between the flight and its arrival at the gateway.
+
+  - name: fct_work_order
+    description: Accumulating snapshot, one row per work order (latest state and milestones).
+    columns:
+      - name: work_order_id
+        data_tests: [unique, not_null]
+      - name: asset_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_asset')
+                field: asset_sk
+      - name: opened_date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: current_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [open, in_progress, closed, cancelled]
+
+  - name: agg_asset_health_daily
+    description: >-
+      One row per engine per day with flights. dq_coverage = valid / (valid + quarantined)
+      cycles; weather is the daily mean at the engine's base that day.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [engine_serial, date_key]
+    columns:
+      - name: asset_sk
+        data_tests: [not_null]
+      - name: dq_coverage
+        description: Share of the day's cycles that passed the contract (0-1).
+        data_tests: [not_null]
+
+  - name: ml_rul_features
+    description: >-
+      One row per engine per cycle: regime-normalised rolling means (10 cycles) and slopes
+      (20 cycles) of eight degrading sensors; rul_cycles is set when the removal is known.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [engine_serial, cycle]
+    columns:
+      - name: rul_cycles
+        description: Cycles until the recorded engine removal (null when not yet removed).

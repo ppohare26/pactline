@@ -21,6 +21,7 @@ from pactline.engine import datasets, query
 from pactline.engine.datasets import DatasetResult
 from pactline.engine.rules import CarryIn, CompileContext, RowRule, compile_implicit
 from pactline.engine.schema import SchemaFinding, check_schema, describe
+from pactline.engine.scope import Scope, own_rows, replace_sql
 from pactline.engine.sequence import compile_extension
 from pactline.engine.sql import Params, q, qualified
 from pactline.engine.warehouse import contract_columns, ensure_layers, existing_tables
@@ -100,7 +101,7 @@ def _scalar(con: duckdb.DuckDBPyConnection, sql: str, params: dict[str, object] 
     return int(row[0]) if row and row[0] is not None else 0
 
 
-def _watermark(con: duckdb.DuckDBPyConnection, obj: SchemaObject) -> datetime | None:
+def _watermark(con: duckdb.DuckDBPyConnection, obj: SchemaObject, silver: str) -> datetime | None:
     """Event-time watermark = newest event time already published in silver (spec §4.2)."""
     late = [
         r for r in obj.quality if r.is_pactline and (r.implementation or {}).get("ruleType") == "lateArrival"
@@ -108,7 +109,7 @@ def _watermark(con: duckdb.DuckDBPyConnection, obj: SchemaObject) -> datetime | 
     if not late:
         return None
     col = (late[0].implementation or {})["eventTimeColumn"]
-    row = con.execute(f"SELECT max({q(col)}) FROM {qualified('silver', obj.name)}").fetchone()
+    row = con.execute(f"SELECT max({q(col)}) FROM {silver}").fetchone()
     value = row[0] if row else None
     return value if isinstance(value, datetime) else None
 
@@ -152,8 +153,12 @@ class Engine:
         batch_id: str | None = None,
         run_id: str | None = None,
         watermark: datetime | None = None,
+        scope: Scope | None = None,
     ) -> RunResult:
+        """Validate `batch_relation` and route it. With `scope=Scope(prior_only=True)` the run is a
+        partition load: it sees only earlier batches and replaces its own batch atomically."""
         started = time.perf_counter()
+        scope = scope or Scope()
         con = self.con
         obj = contract.object(object_name)
         run_id = run_id or uuid.uuid4().hex
@@ -188,21 +193,36 @@ class Engine:
             )
             result.phase_seconds["stage"] = round(time.perf_counter() - stage_started, 3)
             if blocking:  # schemaFailureMode = quarantineAll
-                self._quarantine_all(obj, stage, run_id, [s.key for s in blocking], result)
+                self._quarantine_all(obj, stage, run_id, [s.key for s in blocking], result, scope)
             else:
-                self._evaluate_and_route(contract, obj, stage, rows, evaluated, run_id, watermark, result)
+                self._evaluate_and_route(
+                    contract, obj, stage, rows, evaluated, run_id, watermark, result, scope
+                )
         finally:
             for t in (stage, rows, evaluated):
                 con.execute(f"DROP TABLE IF EXISTS {q(t)}")
         result.duration_s = time.perf_counter() - started
         return result
 
+    def _replace_own_batch(self, obj: SchemaObject, batch_id: str, scope: Scope) -> None:
+        """Inside the routing transaction: drop the batch's rows from an earlier run (rerun)."""
+        if scope.prior_only:
+            for layer in ("silver", "quarantine"):
+                self.con.execute(replace_sql(layer, obj.name, batch_id))
+
     def _quarantine_all(
-        self, obj: SchemaObject, stage: str, run_id: str, keys: list[str], result: RunResult
+        self,
+        obj: SchemaObject,
+        stage: str,
+        run_id: str,
+        keys: list[str],
+        result: RunResult,
+        scope: Scope,
     ) -> None:
         cols = ", ".join(q(c) for c in obj.column_names)
         self.con.begin()
         try:
+            self._replace_own_batch(obj, result.batch_id, scope)
             self.con.execute(
                 f'INSERT INTO {qualified("quarantine", obj.name)} BY NAME SELECT {cols}, "_batch_id", '
                 f'$run AS "_run_id", "_row_hash", $keys AS "_failed_rules", CAST([] AS VARCHAR[]) AS "_warned_rules", '
@@ -229,17 +249,23 @@ class Engine:
         run_id: str,
         watermark: datetime | None,
         result: RunResult,
+        scope: Scope,
     ) -> None:
         con = self.con
         timer = _Timer(result.phase_seconds)
-        con.execute(f"CREATE TEMP TABLE {q(rows)} AS {query.dedup_flag_sql(obj, stage)}")
+        silver = own_rows("silver", obj.name, result.batch_id, scope)
+        con.execute(
+            f"CREATE TEMP TABLE {q(rows)} AS {query.dedup_flag_sql(obj, stage, result.batch_id, scope)}"
+        )
         result.counts.rows_deduplicated = _scalar(con, f'SELECT count(*) FROM {q(rows)} WHERE "_dup"')
 
-        result.watermark = watermark if watermark is not None else _watermark(con, obj)
+        result.watermark = watermark if watermark is not None else _watermark(con, obj, silver)
         params = Params()
-        ctx = CompileContext(obj, params, existing_tables(con, "silver"), result.watermark)
+        ctx = CompileContext(
+            obj, params, existing_tables(con, "silver"), result.watermark, result.batch_id, scope
+        )
         compiled, carry = compile_rules(ctx)
-        sql = query.eval_sql(obj, rows, compiled, carry, params)
+        sql = query.eval_sql(obj, rows, compiled, carry, params, silver)
         timer.lap("dedup")
         con.execute(f"CREATE TEMP TABLE {q(evaluated)} AS {sql}", params.values)
         timer.lap("evaluate")
@@ -248,7 +274,7 @@ class Engine:
             f'CREATE OR REPLACE TEMP VIEW {q(rows + "_new")} AS SELECT * FROM {q(rows)} WHERE NOT "_dup"'
         )
         result.dataset_results = datasets.evaluate(
-            con, obj, rows + "_new", result.counts.rows_in, self.sql_timeout_s
+            con, obj, rows + "_new", result.counts.rows_in, self.sql_timeout_s, silver
         )
         con.execute(f"DROP VIEW IF EXISTS {q(rows + '_new')}")
         timer.lap("dataset_checks")
@@ -257,6 +283,7 @@ class Engine:
         batch_only = f'FROM {q(evaluated)} WHERE NOT "_is_context"'
         con.begin()
         try:
+            self._replace_own_batch(obj, result.batch_id, scope)
             con.execute(
                 f'INSERT INTO {qualified("silver", obj.name)} BY NAME SELECT {cols}, "_batch_id", '
                 f'$run AS "_run_id", "_row_hash", "_warned_rules" {batch_only} AND len("_failed_rules") = 0',

@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: silver
+    description: Rows that passed their data contract (written only by the Pactline engine).
+    schema: silver
+    tables:
+      - name: engine_telemetry
+        description: One row per engine per flight cycle (contract pactline-engine-telemetry).
+      - name: asset_registry
+        description: One row per engine per daily snapshot (contract pactline-asset-registry).
+      - name: work_orders
+        description: One row per work-order change (contract pactline-work-orders v2).
+      - name: weather_hourly
+        description: One row per base per hour (contract pactline-weather-hourly).
+  - name: quarantine
+    description: Rows that failed an error-severity rule, with the rule ids (FR-07).
+    schema: quarantine
+    tables:
+      - name: engine_telemetry
+        description: Quarantined telemetry rows; `_replay_status = 'open'` until replayed or discarded.

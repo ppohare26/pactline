@@ -4,9 +4,9 @@ shape of the `engine_telemetry` contract.
 Citation: A. Saxena and K. Goebel (2008). Turbofan Engine Degradation Simulation Data Set. NASA
 Prognostics Data Repository, NASA Ames Research Center, Moffett Field, CA.
 
-Stage 3 uses this for profiling and engine tests on real data. The event-time assignment here is a
-fixed, simple schedule (`cycle_hours` apart); the realistic gateway simulator (flight schedules,
-lateness, duplicates) is Stage 4.
+`load_telemetry` puts the files on a fixed, simple schedule for profiling and engine tests. The
+realistic feed (flight schedules, lateness, duplicate deliveries) is the gateway simulator in
+`pactline.sources.simulation`.
 """
 
 from __future__ import annotations
@@ -114,6 +114,28 @@ def download(
     return dest_dir
 
 
+def raw_select_sql(data_dir: Path, subsets: tuple[str, ...] = SUBSETS, split: str = "train") -> str:
+    """SELECT over the raw space-separated files: `engine_serial`, `fd` and the named raw columns."""
+    if split not in {"train", "test"}:
+        raise ValueError("split must be 'train' or 'test'")
+    raw_types = (
+        "{" + ", ".join(f"'c{i:02d}': 'DOUBLE'" for i in range(26)) + ", 'c26': 'VARCHAR', 'c27': 'VARCHAR'}"
+    )
+    named = ", ".join(f"c{i:02d} AS {n}" for i, n in enumerate(RAW_COLUMNS))
+    selects = []
+    for fd in subsets:
+        if fd not in SUBSETS:
+            raise ValueError(f"unknown subset {fd!r}")
+        path = (data_dir / f"{split}_{fd}.txt").as_posix().replace("'", "''")
+        selects.append(
+            f"SELECT '{fd}' AS fd, {named} FROM read_csv('{path}', delim=' ', header=false, columns={raw_types})"
+        )
+    return (
+        "SELECT 'ESN-' || fd || '-' || lpad(CAST(CAST(unit AS INTEGER) AS VARCHAR), 3, '0') AS engine_serial, * "
+        f"FROM ({' UNION ALL '.join(selects)})"
+    )
+
+
 def load_telemetry(
     con: duckdb.DuckDBPyConnection,
     data_dir: Path,
@@ -123,26 +145,14 @@ def load_telemetry(
     start: datetime = datetime(2026, 1, 1),
     cycle_hours: int = 8,
 ) -> int:
-    """Create `table` with the engine_telemetry contract columns from the raw files. Returns rows."""
-    if split not in {"train", "test"}:
-        raise ValueError("split must be 'train' or 'test'")
-    raw_types = (
-        "{" + ", ".join(f"'c{i:02d}': 'DOUBLE'" for i in range(26)) + ", 'c26': 'VARCHAR', 'c27': 'VARCHAR'}"
-    )
-    selects = []
-    for fd in subsets:
-        if fd not in SUBSETS:
-            raise ValueError(f"unknown subset {fd!r}")
-        path = (data_dir / f"{split}_{fd}.txt").as_posix().replace("'", "''")
-        named = ", ".join(f"c{i:02d} AS {n}" for i, n in enumerate(RAW_COLUMNS))
-        selects.append(
-            f"SELECT '{fd}' AS fd, {named} FROM read_csv('{path}', delim=' ', header=false, columns={raw_types})"
-        )
+    """Create `table` with the engine_telemetry contract columns from the raw files, on a fixed
+    simple schedule (`cycle_hours` apart). Returns rows. The gateway simulator is in
+    `pactline.sources.simulation`."""
     sensors = ", ".join(SENSOR_COLUMNS)
     con.execute(
         f"""CREATE OR REPLACE TABLE {q(table)} AS
-        WITH raw AS ({" UNION ALL ".join(selects)})
-        SELECT 'ESN-' || fd || '-' || lpad(CAST(CAST(unit AS INTEGER) AS VARCHAR), 3, '0') AS engine_serial,
+        WITH raw AS ({raw_select_sql(data_dir, subsets, split)})
+        SELECT engine_serial,
                CAST(cycle AS INTEGER) AS cycle,
                $start + to_hours(CAST(cycle AS BIGINT) * $h) AS event_time,
                'GW-' || strftime($start + to_hours(CAST(cycle AS BIGINT) * $h), '%Y%m%dT%H') AS gateway_batch_id,

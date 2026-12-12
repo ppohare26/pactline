@@ -4,6 +4,9 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Security
+- orjson 3.13.0 advisories (PYSEC-2026-4403…4406) have no fix yet; accepted until 2027-01-11 after an exposure review (D-017). The dependency audit now runs through `scripts/audit_dependencies.py`, which fails again as soon as a fix is published or the exception expires.
+
 ### Added
 - Stage 4: ingestion pipelines for four sources through landing (fsspec) → bronze → silver/quarantine → gold, on Dagster (hourly and daily partitions, single-run backfills, one warehouse writer, retries) and without it (`pactline pipeline run`, `pactline pipeline fingerprint`).
 - Seeded fleet simulation from C-MAPSS: hourly gateway batches with late rows and duplicate deliveries, daily asset-registry snapshots with base transfers, work-order change records. Open-Meteo client with retries and backoff.

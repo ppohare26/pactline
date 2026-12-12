@@ -136,8 +136,8 @@ jobs:
       - run: uv sync
       - name: bandit (unsafe Python patterns)
         run: uv run bandit -q -c pyproject.toml -r src scripts
-      - name: pip-audit (vulnerable dependencies)
-        run: uv run pip-audit --skip-editable --progress-spinner off
+      - name: pip-audit (vulnerable dependencies; time-limited exceptions in security/accepted-vulnerabilities.toml)
+        run: uv run python scripts/audit_dependencies.py
 
   compose:
     name: Full Compose profile smoke test

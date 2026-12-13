@@ -106,7 +106,7 @@ design-check: ## Contracts (pactline validate) + requirement traceability
 security: ## Secret scan, static analysis, dependency audit
 	gitleaks git --redact --no-banner .
 	$(UV) run bandit -q -c pyproject.toml -r src scripts
-	$(UV) run pip-audit --skip-editable --progress-spinner off
+	$(UV) run python scripts/audit_dependencies.py
 
 check: lint typecheck test design-check ## Everything CI runs that needs no services
 

@@ -1,0 +1,25 @@
+# Known vulnerabilities accepted for a limited time. Read by scripts/audit_dependencies.py.
+#
+# An entry is accepted only while ALL of these hold; otherwise the audit fails again:
+#   * pip-audit reports no fixed version (once a fix exists, upgrade instead),
+#   * today is on or before `review_by`,
+#   * the installed version equals `version`.
+# Every entry needs a reason that explains why Pactline is not exposed. See SECURITY.md.
+
+[[accepted]]
+package = "orjson"
+version = "3.13.0"
+ids = ["PYSEC-2026-4403", "PYSEC-2026-4404", "PYSEC-2026-4405", "PYSEC-2026-4406"]
+aliases = [
+  "GHSA-8w9h-qcf8-jg86", "GHSA-gxwc-9pfr-x84p", "GHSA-xx49-6mph-j9xm", "GHSA-x24x-6cph-g679",
+]
+added = 2026-12-11
+review_by = 2027-01-11
+reason = """
+No fixed release exists (3.13.0 is the latest on PyPI; the advisories list no patched version).
+orjson is only a transitive dependency of dagster-dbt, which calls orjson.loads on dbt's own
+manifest.json, run_results.json and event log, all generated locally from this repository's
+transform/ project. The advisories need attacker-controlled input to loads (hash-collision key
+confusion; released memoryview) or to dumps (buffer overflow on crafted lists). Pactline never
+passes untrusted JSON to orjson and does not call dumps. Upgrade as soon as a fix is released.
+"""

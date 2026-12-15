@@ -1,6 +1,6 @@
 # Stage 5 QA report: runtime enforcement, quarantine/replay, SLAs → `v0.1.0`
 
-**Date:** 2026-12-15 · **Branch:** `stage-5-runtime-enforcement` · **Recommendation:** ready for owner review: local gates green, CI pending ([PR #7](https://github.com/ppohare26/pactline/pull/7))
+**Date:** 2026-12-15 · **Branch:** `stage-5-runtime-enforcement` · **Recommendation:** ready for owner review: local and CI gates green ([PR #10](https://github.com/ppohare26/pactline/pull/10))
 
 Scope: FR-09 (replay), FR-15 (SLAs: freshness and volume), FR-21 (`pactline replay`, `pactline quarantine`), contract checks as Dagster asset checks, consumer contracts on gold, fault injection for DQ-04…DQ-11 and DQ-19, and `make demo`. Approved decisions: **A**, run, check and SLA records live in a DuckDB `ops` schema until the Stage 6 metadata store; **B**, incidents are logged as `incident_candidate` events with a fingerprint per (asset, rule) until Stage 6 opens real incidents.
 
@@ -48,7 +48,18 @@ Scope: FR-09 (replay), FR-15 (SLAs: freshness and volume), FR-21 (`pactline repl
 
 **Warnings:** 454 in the Dagster tests, all from `dagster-dbt` and Dagster internals (`AssetExecutionContext.op`, `utcfromtimestamp`); none from Pactline.
 
-**CI:** pending; filled in after the PR's CI run.
+**CI** ([run 49523590855](https://github.com/ppohare26/pactline/actions/runs/49523590855), commit `533580e`): all 7 jobs pass.
+
+| Job | Result |
+|---|---|
+| Lint and type-check | Pass |
+| Unit and design tests, Python 3.12 / 3.13 | 369 passed, 12 skipped, 3 deselected (each). The 12 skipped are the real-data tests: no C-MAPSS files on that runner, by design. Coverage 94% |
+| Real-data tests (NASA C-MAPSS) | 12 passed, including the live Open-Meteo calls |
+| Integration tests (PostgreSQL 16) | 3 passed |
+| Security scans | Pass |
+| Full Compose profile smoke test | Pass (`pactline doctor` in the image: 4/4 checks against PostgreSQL 16) |
+
+Across the jobs, every one of the 384 tests ran and passed at least once in CI, including the 3 integration tests and the Compose smoke test that could not run locally.
 
 ## 3. End-to-end runs (real C-MAPSS data unless stated)
 
@@ -113,7 +124,7 @@ Details are in the [defect log](defect-log.md). **Open Critical: 0 · Open High:
 
 ## 8. Actions for you
 
-1. **Review [PR #7](https://github.com/ppohare26/pactline/pull/7)**; the QA verdict is posted on it as a comment (GitHub does not let me approve my own PR). Merging is yours.
+1. **Review [PR #10](https://github.com/ppohare26/pactline/pull/10)**; the QA verdict is posted on it as a comment (GitHub does not let me approve my own PR). Merging is yours.
 2. **After merging, tag `v0.1.0`**; I will ask before creating the tag or a GitHub release.
 3. **Try it:** `make demo`; then `make dagster` and open a silver asset's **Checks** tab.
 4. **Docker Desktop** showed an error dialog on start; please look at it so local integration and Compose runs work again.
@@ -124,7 +135,7 @@ Details are in the [defect log](defect-log.md). **Open Critical: 0 · Open High:
 | Gate criterion | Met? |
 |---|---|
 | All Stage 5 tests pass locally | Yes (381 / 0 / 0; 3 integration not executed locally, Docker) |
-| … and in CI | Pending |
+| … and in CI | Yes (all 7 jobs, §2; integration and Compose included) |
 | Replay publishes once, is idempotent and reconciles | Yes (T-ENG-040…042, T-PIPE-011, demo) |
 | SLAs and every DQ fault scenario behave as specified | Yes (T-MON-001/002, T-PIPE-011/012) |
 | Coverage ≥ 90% on engine and contracts | Yes (94%) |

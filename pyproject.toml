@@ -1,6 +1,6 @@
 [project]
 name = "pactline"
-version = "0.0.1"
+version = "0.1.0"
 description = "Contract-driven data reliability: ODCS data contracts enforced in CI, at ingestion and in production."
 readme = "README.md"
 license = "MIT"
@@ -85,6 +85,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # allow typographic characters (â€¦, â†
 "src/pactline/cli_contracts.py" = ["S608"]
 "src/pactline/sources/**" = ["S608"]
 "src/pactline/pipelines/**" = ["S608"]
+"src/pactline/monitoring/**" = ["S608"]
 "benchmarks/**" = ["S608", "S101", "T201"]
 
 [tool.ruff.lint.pycodestyle]

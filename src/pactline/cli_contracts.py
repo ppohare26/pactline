@@ -13,11 +13,19 @@ import typer
 
 from pactline.config import Settings
 from pactline.contracts.diff import diff_contracts
-from pactline.contracts.loader import ContractError, known_objects, load_contract, read_yaml, validate_paths
+from pactline.contracts.loader import (
+    GOLD_CONTRACTS,
+    ContractError,
+    known_objects,
+    load_contract,
+    read_yaml,
+    validate_paths,
+)
 from pactline.contracts.models import Contract
 from pactline.engine.rules import CompileError
 from pactline.engine.runner import Engine, EngineError, RunResult
 from pactline.engine.warehouse import WarehouseError, contract_columns
+from pactline.monitoring import runlog
 
 EXIT_OK, EXIT_VIOLATIONS, EXIT_ERROR = 0, 1, 2
 INPUT_TABLE = "_pl_input"
@@ -153,6 +161,7 @@ def check(
             result = Engine(con).run(
                 c, INPUT_TABLE, object_name=object_name, batch_id=batch_id, watermark=watermark
             )
+            runlog.record(con, result, "check")
     except ContractError as exc:
         typer.echo(f"error: invalid contract {exc.source}", err=True)
         for p in exc.problems:
@@ -206,13 +215,20 @@ def diff(
     raise typer.Exit(EXIT_VIOLATIONS if report.breaking else EXIT_OK)
 
 
+def default_paths(settings: Settings) -> list[Path]:
+    """The source contracts folder and, when present, its consumer (gold) contracts."""
+    root = Path(settings.contracts_dir)
+    gold = root / GOLD_CONTRACTS
+    return [root, gold] if gold.is_dir() else [root]
+
+
 def register(app: typer.Typer) -> None:
     @app.command()
     def validate(
         paths: Annotated[list[Path] | None, typer.Argument(help="Contract files or directories.")] = None,
     ) -> None:
         """Validate contracts against ODCS v3.2.0, the Pactline extension schema and lint rules."""
-        raise typer.Exit(run_validate(paths or [Settings().contracts_dir]))
+        raise typer.Exit(run_validate(paths or default_paths(Settings())))
 
     app.command()(check)
     app.command()(diff)

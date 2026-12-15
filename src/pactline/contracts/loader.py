@@ -30,6 +30,7 @@ from pactline.contracts.models import Contract
 
 MAX_CONTRACT_BYTES = 1024 * 1024
 CONTRACT_GLOB = "*.odcs.yaml"
+GOLD_CONTRACTS = "gold"  # subfolder of the contracts folder: consumer contracts on gold tables
 
 
 class ContractError(Exception):

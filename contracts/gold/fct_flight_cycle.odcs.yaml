@@ -1,0 +1,204 @@
+# Pactline consumer-side contract on a gold table (Stage 5). Gold is rebuilt by dbt, so a
+# violation fails the gold contract check; it never quarantines rows (docs/contracts.md).
+apiVersion: v3.2.0
+kind: DataContract
+id: pactline-gold-fct-flight-cycle
+name: Flight-cycle fact (consumer contract)
+version: 1.0.0
+status: active
+domain: engine-health
+tags: [gold, consumer, demo]
+contractCreatedTs: "2026-12-14T00:00:00Z"
+description:
+  purpose: >-
+    One row per engine per flight cycle with its asset version, date and sensor readings: the
+    table analysts and the RUL feature model read.
+  usage: Read by analysts, agg_asset_health_daily and ml_rul_features.
+  limitations: >-
+    Only cycles that passed the telemetry contract reach this table; quarantined cycles are
+    counted in agg_asset_health_daily.dq_coverage instead.
+team:
+  name: fleet-analytics
+  description: Fictional team that consumes this gold table.
+  members:
+    - username: fleet-analytics-owner
+      role: owner
+servers:
+  - server: local-gold
+    type: duckdb
+    environment: dev
+    database: ./data/warehouse/pactline.duckdb
+    schema: gold
+customProperties:
+  - property: pactlineContractKey
+    value: fct_flight_cycle
+  - property: dataProduct
+    value: engine-health-gold
+  - property: schemaFailureMode
+    value: blockBatch
+schema:
+  - name: fct_flight_cycle
+    physicalName: fct_flight_cycle
+    physicalType: table
+    logicalType: object
+    description: Flight-cycle fact table of the gold star schema.
+    dataGranularityDescription: engine_serial x cycle
+    properties:
+      - name: engine_serial
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+      - name: cycle
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        logicalTypeOptions: { minimum: 1 }
+      - name: asset_sk
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+        description: Every cycle resolves to the asset version valid on its date (SCD type 2 join).
+      - name: date_key
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        logicalTypeOptions: { minimum: 20200101, maximum: 20991231 }
+      - name: event_time
+        logicalType: timestamp
+        physicalType: TIMESTAMP
+        required: true
+      - name: gateway_received_at
+        logicalType: timestamp
+        physicalType: TIMESTAMP
+        required: true
+      - name: gateway_batch_id
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+        logicalTypeOptions: { pattern: "^GW-[0-9]{8}T[0-9]{2}$" }
+      - name: arrival_delay_s
+        logicalType: integer
+        physicalType: BIGINT
+        required: true
+        logicalTypeOptions: { minimum: 0 }
+        description: Seconds between the flight's end and its arrival at the gateway; never negative.
+      - name: operating_regime
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+        enum:
+          - { value: sea_level }
+          - { value: alt_10k }
+          - { value: alt_20k }
+          - { value: alt_25k }
+          - { value: alt_35k }
+          - { value: alt_42k }
+      - name: op_setting_1
+        logicalType: number
+        physicalType: DOUBLE
+      - name: op_setting_2
+        logicalType: number
+        physicalType: DOUBLE
+      - name: op_setting_3
+        logicalType: number
+        physicalType: DOUBLE
+      - name: t2_fan_inlet_temp_r
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: t24_lpc_outlet_temp_r
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: t30_hpc_outlet_temp_r
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: t50_lpt_outlet_temp_r
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: p2_fan_inlet_pressure_psia
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: p15_bypass_duct_pressure_psia
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: p30_hpc_outlet_pressure_psia
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: nf_fan_speed_rpm
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: nc_core_speed_rpm
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: epr_engine_pressure_ratio
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: ps30_hpc_static_pressure_psia
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: phi_fuel_flow_ratio
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: nrf_corrected_fan_speed_rpm
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: nrc_corrected_core_speed_rpm
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: bpr_bypass_ratio
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: farb_burner_fuel_air_ratio
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: htbleed_bleed_enthalpy
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: nf_dmd_demanded_fan_speed_rpm
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: pcnfr_dmd_demanded_corrected_fan_speed
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: w31_hpt_coolant_bleed_lbms
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: w32_lpt_coolant_bleed_lbms
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: has_warnings
+        logicalType: boolean
+        physicalType: BOOLEAN
+        required: true
+    quality:
+      - id: ffc_rows_present
+        name: The fact table is not empty
+        type: library
+        metric: rowCount
+        mustBeGreaterThan: 0
+        dimension: completeness
+        severity: error

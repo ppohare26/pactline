@@ -46,6 +46,12 @@ class Landing:
         self.fs.pipe_file(tmp, data)
         self.fs.mv(tmp, target)
 
+    def remove(self, rel: str) -> None:
+        """Delete one landed file if it exists (a rerun of a partition that was not delivered)."""
+        target = self.path(rel)
+        if self.fs.exists(target):
+            self.fs.rm_file(target)
+
     def read_bytes(self, rel: str) -> bytes:
         data = self.fs.cat_file(self.path(rel))
         return bytes(data)

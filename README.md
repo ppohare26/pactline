@@ -2,7 +2,7 @@
 
 **Contract-driven data reliability for a laptop budget.** Pactline turns data contracts from documents into enforced guarantees: [ODCS](https://bitol-io.github.io/open-data-contract-standard/) contracts checked in CI, at ingestion and in production, with row-level quarantine and replay, SLA monitoring, lineage-aware incidents and evaluated AI summaries. It runs entirely on a laptop for $0.
 
-> **Status: Stage 4 of 11 (pipelines).** Contracts are validated, versioned and diffed, and the engine enforces them on batches. Four sources now flow through landing → bronze → silver/quarantine → gold on Dagster, with reruns and backfills that reproduce the original result, and a dbt star schema on top. Runtime incidents, SLAs and replay arrive in Stage 5. See the [roadmap](docs/roadmap.md).
+> **Status: `v0.1.0`, Stage 5 of 11 (runtime enforcement).** Contracts are validated, versioned and diffed, and enforced on four sources flowing through landing → bronze → silver/quarantine → gold on Dagster. Quarantined rows are replayed after a contract fix, freshness and volume SLAs are checked on every batch, gold tables are checked against consumer contracts, and every DQ scenario can be injected as a fault. Incidents, the metadata store and the API arrive in Stage 6. See the [roadmap](docs/roadmap.md).
 
 [![CI](https://github.com/ppohare26/pactline/actions/workflows/ci.yml/badge.svg)](https://github.com/ppohare26/pactline/actions/workflows/ci.yml)
 
@@ -23,7 +23,7 @@ A fictional engine-maintenance organisation monitors a turbofan fleet. Telemetry
 
 | Path | Contents |
 |---|---|
-| [`contracts/`](contracts/) | ODCS v3.2.0 contracts for the four sources |
+| [`contracts/`](contracts/) | ODCS v3.2.0 contracts for the four sources; [`contracts/gold/`](contracts/gold/) consumer contracts for two gold tables |
 | [`docs/requirements.md`](docs/requirements.md) | Frozen v1 functional and non-functional requirements |
 | [`docs/architecture.md`](docs/architecture.md) | Components, flows (Mermaid), API |
 | [`docs/data-model.md`](docs/data-model.md) | Warehouse layers, gold star schema, metadata ER diagram |
@@ -32,11 +32,11 @@ A fictional engine-maintenance organisation monitors a turbofan fleet. Telemetry
 | [`docs/adr/`](docs/adr/README.md) | Architecture decision records |
 | [`docs/qa/`](docs/qa/) | Master test plan, traceability matrix, defect log, stage QA reports |
 | [`schemas/`](schemas/README.md) | Vendored official ODCS schema + Pactline rule extension schema |
-| [`src/pactline/`](src/pactline/) | Python package: `contracts` (load, lint, version, diff), `engine` (compile, route, reconcile), `sources` (C-MAPSS, gateway simulator, Open-Meteo, landing zone), `pipelines` (layers, Dagster assets, dbt), `cli` |
+| [`src/pactline/`](src/pactline/) | Python package: `contracts` (load, lint, version, diff), `engine` (compile, route, reconcile), `sources` (C-MAPSS, gateway simulator, fault injection, Open-Meteo, landing zone), `pipelines` (layers, Dagster assets and checks, dbt, replay), `monitoring` (SLAs, run records, incident candidates), `cli` |
 | [`transform/`](transform/) | dbt project: the gold star schema and its tests |
 | [`tests/`](tests/) | Unit, property (Hypothesis), pipeline (reruns, backfill, crash, Dagster), real-data, design and integration tests |
 | [`benchmarks/`](benchmarks/) | NFR-03/04 engine benchmark |
-| [`scripts/`](scripts/) | Design checks (contracts, traceability) |
+| [`scripts/`](scripts/) | Design checks (contracts, traceability), dependency audit, `demo.sh` |
 
 ## Quickstart
 
@@ -76,7 +76,28 @@ make dagster                  # Dagster UI on http://127.0.0.1:3000: assets, par
 make dbt-docs                 # gold-layer docs and lineage on http://127.0.0.1:8081
 ```
 
-`pactline pipeline run` exits 0 when every batch loaded and gold passed, 1 when a batch was blocked or a dbt model or test failed, and 2 for a day outside the simulated calendar. Logs are JSON lines on stderr, each with `run_id` and `partition`. Re-running any day, or backfilling a range in one go, gives the same tables as the original hour-by-hour runs.
+`pactline pipeline run` exits 0 when every batch loaded cleanly and gold passed; 1 when a batch was blocked, rows were quarantined, an SLA was breached, or a dbt model, dbt test or gold contract failed; and 2 for a day outside the simulated calendar or an unknown fault. Logs are JSON lines on stderr, each with `run_id` and `partition`. Re-running any day, or backfilling a range in one go, gives the same tables as the original hour-by-hour runs.
+
+### See it handle a bad batch: `make demo`
+
+```bash
+make data && make demo   # about 20 s, in an isolated workspace (data/demo)
+```
+
+The demo loads two clean days, then a day where the maintenance system starts sending a new work-order type. Those rows are quarantined (nothing bad reaches silver or gold). The contract owner accepts the new type as a non-breaking minor version, `pactline replay` moves the rows to silver exactly once, gold is rebuilt and checked, and a second replay has nothing to do. Every step's exit code is asserted.
+
+### Quarantine, replay and faults
+
+```bash
+uv run pactline quarantine                     # open quarantined batches and the rules they fail
+uv run pactline replay work_orders --gold      # replay against the current contract, rebuild + check gold
+uv run pactline replay work_orders --batch WOX-20260103 --contract fixed.odcs.yaml
+uv run pactline pipeline faults                # the DQ scenarios you can inject
+uv run pactline pipeline run --days 2 --fault dq09-outage@2026-01-02T12   # freshness + volume SLAs fire
+uv run pactline pipeline gold                  # dbt build + gold consumer contracts
+```
+
+`pactline replay` exits 0 when every replayed row now passes (or nothing was open) and 1 when rows are still quarantined or gold failed. Run and check results are recorded in the warehouse's `ops` schema; problems that will open incidents in Stage 6 are logged as `incident_candidate` events with a stable fingerprint. In the Dagster UI the same results appear as asset checks (`contract_schema`, `contract_rules`, `reconciliation`, `freshness`, `volume`, and `contract` on the gold tables).
 
 ## Stack ($0)
 

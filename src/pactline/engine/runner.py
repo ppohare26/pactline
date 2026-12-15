@@ -230,7 +230,7 @@ class Engine:
                 {"run": run_id, "keys": keys, "now": datetime.now(UTC).replace(tzinfo=None)},
             )
             result.counts.rows_quarantined = result.counts.rows_in
-            self._check_reconciliation(result)
+            self.check_reconciliation(result)
             self.con.commit()
         except BaseException:
             self.con.rollback()
@@ -254,21 +254,8 @@ class Engine:
         con = self.con
         timer = _Timer(result.phase_seconds)
         silver = own_rows("silver", obj.name, result.batch_id, scope)
-        con.execute(
-            f"CREATE TEMP TABLE {q(rows)} AS {query.dedup_flag_sql(obj, stage, result.batch_id, scope)}"
-        )
+        compiled = self.evaluate_batch(obj, stage, rows, evaluated, watermark, result, scope, timer)
         result.counts.rows_deduplicated = _scalar(con, f'SELECT count(*) FROM {q(rows)} WHERE "_dup"')
-
-        result.watermark = watermark if watermark is not None else _watermark(con, obj, silver)
-        params = Params()
-        ctx = CompileContext(
-            obj, params, existing_tables(con, "silver"), result.watermark, result.batch_id, scope
-        )
-        compiled, carry = compile_rules(ctx)
-        sql = query.eval_sql(obj, rows, compiled, carry, params, silver)
-        timer.lap("dedup")
-        con.execute(f"CREATE TEMP TABLE {q(evaluated)} AS {sql}", params.values)
-        timer.lap("evaluate")
 
         con.execute(
             f'CREATE OR REPLACE TEMP VIEW {q(rows + "_new")} AS SELECT * FROM {q(rows)} WHERE NOT "_dup"'
@@ -305,7 +292,7 @@ class Engine:
             result.counts.rows_valid, result.counts.rows_quarantined, result.counts.rows_warned = map(
                 int, counts
             )
-            self._check_reconciliation(result)
+            self.check_reconciliation(result)
             con.commit()
         except BaseException:
             con.rollback()
@@ -324,7 +311,38 @@ class Engine:
         ]
         timer.lap("rule_counts")
 
-    def _check_reconciliation(self, result: RunResult) -> None:
+    def evaluate_batch(
+        self,
+        obj: SchemaObject,
+        stage: str,
+        rows: str,
+        evaluated: str,
+        watermark: datetime | None,
+        result: RunResult,
+        scope: Scope,
+        timer: _Timer | None = None,
+    ) -> list[RowRule]:
+        """Phases 2-3 on a staged batch: flag duplicates into `rows`, then write every rule's verdict
+        per row into `evaluated` (`_failed_rules`, `_warned_rules`, `_info_rules`). Routes nothing."""
+        con = self.con
+        timer = timer or _Timer({})
+        silver = own_rows("silver", obj.name, result.batch_id, scope)
+        con.execute(
+            f"CREATE TEMP TABLE {q(rows)} AS {query.dedup_flag_sql(obj, stage, result.batch_id, scope)}"
+        )
+        result.watermark = watermark if watermark is not None else _watermark(con, obj, silver)
+        params = Params()
+        ctx = CompileContext(
+            obj, params, existing_tables(con, "silver"), result.watermark, result.batch_id, scope
+        )
+        compiled, carry = compile_rules(ctx)
+        sql = query.eval_sql(obj, rows, compiled, carry, params, silver)
+        timer.lap("dedup")
+        con.execute(f"CREATE TEMP TABLE {q(evaluated)} AS {sql}", params.values)
+        timer.lap("evaluate")
+        return compiled
+
+    def check_reconciliation(self, result: RunResult) -> None:
         if not result.counts.reconciled:
             c = result.counts
             raise ReconciliationError(

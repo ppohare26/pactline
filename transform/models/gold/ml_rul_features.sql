@@ -46,7 +46,9 @@ select
     z.operating_regime,
     {%- for s in sensors %}
     round(avg(z_{{ s }}) over w10, 6) as {{ s }}_mean_10,
-    round(regr_slope(z_{{ s }}, z.cycle) over w20, 6) as {{ s }}_slope_20,
+    -- A slope needs two points; regr_slope over one returns NaN, which would poison training (D-018).
+    case when count(z_{{ s }}) over w20 >= 2
+         then round(regr_slope(z_{{ s }}, z.cycle) over w20, 6) end as {{ s }}_slope_20,
     {%- endfor %}
     count(*) over w20 as window_cycles,
     r.removal_cycle - z.cycle as rul_cycles

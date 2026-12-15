@@ -85,7 +85,11 @@ def run_pip_audit() -> dict[str, Any]:
     if proc.returncode not in (0, 1):  # 1 = vulnerabilities found
         sys.stderr.write(proc.stderr)
         raise SystemExit(f"pip-audit failed to run (exit {proc.returncode})")
-    report: dict[str, Any] = json.loads(proc.stdout)
+    try:
+        report: dict[str, Any] = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:  # pip-audit exits 1 on errors too (e.g. the advisory service)
+        sys.stderr.write(proc.stderr)
+        raise SystemExit(f"pip-audit gave no report (exit {proc.returncode}); the audit cannot pass") from exc
     return report
 
 

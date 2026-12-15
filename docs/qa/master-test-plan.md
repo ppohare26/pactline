@@ -102,6 +102,8 @@ Columns: **ID · what is checked · expected result · requirement · stage impl
 | T-PIPE-008 | dbt build | All models build; dbt tests pass; grain tests (unique key per table) | FR-14 | 4 |
 | T-PIPE-009 | `dim_asset` | Base transfer creates a new SCD2 version with correct validity | FR-14 | 4 |
 | T-PIPE-010 | Gateway simulator determinism | Same seed + partition → identical file | FR-11 | 4 |
+| T-PIPE-011 | Fault scenarios through the whole pipeline (`--fault`) | Each scenario gives the outcome its definition states (DQ-04…DQ-11, DQ-19); replay after a fix releases rows once | FR-09, FR-11, FR-15 | 5 |
+| T-PIPE-012 | Contract checks as Dagster asset checks | Faults surface as failed silver checks while steps succeed; gold consumer contracts checked in `gold_build` | FR-06, FR-15 | 5 |
 
 ### 2.4 Monitoring, incidents, AI (FR-15 to FR-20, FR-25)
 
@@ -172,22 +174,22 @@ Chaos mode (FR-24) reuses these, so the demo and the tests run the same code.
 | DQ-01 | Re-run the same partition twice | Silver/gold identical (hash compare); no duplicates | T-PIPE-002 |
 | DQ-02 | Backfill vs incremental | Identical outputs | T-PIPE-007 |
 | DQ-03 | Reconciliation | Invariant holds on every run | T-ENG-034, T-PROP-002 |
-| DQ-04 | Gateway adds an optional sensor column | Non-breaking; drift event logged | T-ENG-004 |
-| DQ-05 | Gateway drops a required sensor column | Batch blocked; critical incident | T-ENG-001 |
-| DQ-06 | Temperature switches units (°R → °C) | Range rules quarantine rows; anomaly fires | T-ENG-027, T-MON-003 |
-| DQ-07 | Stuck varying sensor (30+ cycles) | Quarantined; constant-by-design channels not flagged | T-ENG-025, T-ENG-026 |
-| DQ-08 | Duplicate gateway batch | Deduplicated by `_row_hash`; counted | T-ENG-034, T-PIPE-002 |
-| DQ-09 | Gateway outage 6 h | Freshness SLA incident | T-MON-001 |
-| DQ-10 | Batch volume drops 80% | Volume SLA + anomaly | T-MON-002, T-MON-003 |
-| DQ-11 | Engine missing from asset registry | FK rule quarantines rows | T-ENG-018 |
+| DQ-04 | Gateway adds an optional sensor column | Non-breaking; drift event logged | T-ENG-004, T-PIPE-011 |
+| DQ-05 | Gateway drops a required sensor column | Batch blocked; critical incident (candidate until Stage 6) | T-ENG-001, T-PIPE-011, T-PIPE-012 |
+| DQ-06 | Temperature switches units (°R → °C) | Range rules quarantine rows; anomaly fires | T-ENG-027, T-MON-003, T-PIPE-011 |
+| DQ-07 | Stuck varying sensor (30+ cycles) | Quarantined; constant-by-design channels not flagged | T-ENG-025, T-ENG-026, T-PIPE-011 |
+| DQ-08 | Duplicate gateway batch | Deduplicated by `_row_hash`; counted | T-ENG-034, T-PIPE-002, T-PIPE-011 |
+| DQ-09 | Gateway outage 6 h | Freshness SLA incident | T-MON-001, T-PIPE-011, T-PIPE-012 |
+| DQ-10 | Batch volume drops 80% | Volume SLA + anomaly | T-MON-002, T-MON-003, T-PIPE-011 |
+| DQ-11 | Engine missing from asset registry | FK rule quarantines rows | T-ENG-018, T-PIPE-011 |
 | DQ-12 | Process killed mid-write | No partial partition; rerun succeeds | T-PIPE-006 |
 | DQ-13 | Transient API failure (429/503) | Retries with backoff, then succeeds | T-PIPE-004 |
-| DQ-14 | Replay after contract fix | Rows move to silver exactly once; idempotent | T-ENG-040, T-ENG-041 |
+| DQ-14 | Replay after contract fix | Rows move to silver exactly once; idempotent | T-ENG-040, T-ENG-041, T-CLI-004, T-PIPE-011 |
 | DQ-15 | Custom SQL rule attempts a write | Rejected by read-only sandbox | T-SEC-003 |
 | DQ-16 | Cycle counter resets mid-life | Monotonic rule flags rows; incident names the engine | T-ENG-020 |
 | DQ-17 | Late arrivals within / beyond lateness window | Within: merged; beyond: quarantined as late | T-PIPE-003, T-ENG-028 |
 | DQ-18 | Single-cycle T50 spike of +150 °R (≈ 40× the median cycle-to-cycle change; redefined in Stage 3, see [profiling](profiling-cmapss.md#3-spike-rule-calibration-t50-tel_t50_spike)) | Rate-of-change rule quarantines that row only | T-ENG-024 |
-| DQ-19 | A sensor column changes type (DOUBLE → VARCHAR) | Schema check blocks the batch | T-ENG-003 |
+| DQ-19 | A sensor column changes type (DOUBLE → VARCHAR) | Schema check blocks the batch | T-ENG-003, T-PIPE-011, T-PIPE-012 |
 
 DQ-19 restores the type-change scenario that Revision 1's renumbering dropped (see [defect log](defect-log.md) D-002).
 

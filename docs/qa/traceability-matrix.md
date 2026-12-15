@@ -14,19 +14,19 @@ Status values: **designed** (test case written, not implemented) · **executed**
 | FR-06 | T-ENG-010, T-ENG-011, T-ENG-012, T-ENG-013, T-ENG-014, T-ENG-015, T-ENG-016, T-ENG-017, T-ENG-018, T-ENG-019, T-ENG-020, T-ENG-021, T-ENG-022, T-ENG-023, T-ENG-024, T-ENG-025, T-ENG-026, T-ENG-027, T-ENG-028, T-ENG-029, T-ENG-030, T-ENG-036, T-PROP-001, T-PROP-003, T-PAR-001 | 3 | executed (Stage 3); T-ENG-026 runs on real data (`make test-data`, CI job `real-data`) |
 | FR-07 | T-ENG-031, T-ENG-032, T-PROP-002 | 3 | executed (Stage 3) |
 | FR-08 | T-ENG-033 | 3 | executed (Stage 3) |
-| FR-09 | T-ENG-040, T-ENG-041, T-ENG-042, T-CLI-004 | 5 | designed |
+| FR-09 | T-ENG-040, T-ENG-041, T-ENG-042, T-CLI-004, T-PIPE-011 | 5 | executed (Stage 5): `tests/unit/engine/test_replay.py`, `tests/unit/test_cli_replay.py`, pipeline-level replay in `tests/pipeline/test_faults.py`, `make demo` |
 | FR-10 | T-ENG-034, T-ENG-035, T-PROP-002 | 3, 6 | T-ENG-034, T-PROP-002 executed (Stage 3); T-ENG-035 rollback half executed, incident half designed (Stage 6) |
 | FR-11 | T-PIPE-001, T-PIPE-002, T-PIPE-003, T-PIPE-010, T-ENG-028 | 3, 4 | executed (Stages 3–4): T-PIPE-001/002/003/010 in `tests/pipeline/`, `tests/unit/sources/` |
 | FR-12 | T-PIPE-004, T-PIPE-005, T-PIPE-006 | 4 | executed (Stage 4); T-PIPE-006 kills a real process (SIGKILL) |
 | FR-13 | T-PIPE-007 | 4 | executed (Stage 4): a 3-day backfill as one range run per job (daily, hourly) vs 75 incremental runs; identical fingerprints |
 | FR-14 | T-PIPE-008, T-PIPE-009 | 4 | executed (Stage 4): 42 dbt nodes pass, synthetic and real data |
-| FR-15 | T-MON-001, T-MON-002, T-ENG-036 | 3, 5 | T-ENG-036 executed (Stage 3); T-MON designed (Stage 5) |
+| FR-15 | T-MON-001, T-MON-002, T-ENG-036, T-PIPE-011, T-PIPE-012 | 3, 5 | executed (Stages 3, 5): T-MON-001/002 in `tests/unit/monitoring/test_sla.py`, DQ-09/DQ-10 in `tests/pipeline/test_faults.py`; Dagster `freshness`/`volume` asset checks |
 | FR-16 | T-MON-003, T-MON-004, T-MON-005 | 9 | designed |
 | FR-17 | T-MON-006, T-MON-007 | 6 | designed |
 | FR-18 | T-MON-008 | 6 | designed |
 | FR-19 | T-MON-009, T-MON-010 | 8 | designed |
 | FR-20 | T-AI-001, T-AI-002, T-AI-003, T-AI-004 | 9 | designed |
-| FR-21 | T-CLI-001, T-CLI-002, T-CLI-003, T-CLI-004, T-CLI-005 | 3, 5, 9 | T-CLI-001…003 executed (Stage 3); rest designed |
+| FR-21 | T-CLI-001, T-CLI-002, T-CLI-003, T-CLI-004, T-CLI-005 | 3, 5, 9 | T-CLI-001…004 executed (Stages 3, 5); T-CLI-005 designed (Stage 9) |
 | FR-22 | T-API-001, T-API-002, T-API-003, T-API-004, T-API-005, T-API-006 | 6, 10 | designed |
 | FR-23 | T-UI-001…005, T-UI-006, T-API-005 | 8, 10 | designed |
 | FR-24 | T-CHAOS-001 | 8 | designed |

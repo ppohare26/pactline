@@ -63,10 +63,36 @@ Turns static trajectories into a live-looking feed, so ingestion has to deal wit
 | Arrival | Event time plus a delay of a few minutes (capped at 40). About 0.4% of rows arrive 1–5 h late, inside the contract's 6 h lateness window (DQ-17, "within") |
 | Batches | One per UTC hour, `GW-YYYYMMDDTHH`: every row received in that hour, in a shuffled but deterministic order. Landed as zstd Parquet under `telemetry/` |
 | Duplicate delivery | About 1% of hours are delivered twice (a second file, `….r1.parquet`) with identical rows (DQ-08) |
-| Chaos faults | Off. DQ-04…DQ-19 injection on demand arrives with the Chaos Lab (Stages 5 and 8) |
+| Chaos faults | Off by default; injected on demand with `--fault` (Stage 5, §2a). The Chaos Lab (Stage 8) drives the same scenarios |
 | Determinism | Same seed + same partition → byte-identical file (T-PIPE-010) |
 
 **Calibration on the real data** (seed 7, 60 days): 32–78 rows per hour, mean 54.5. The telemetry contract's `tel_batch_volume` rule was first written for a far busier feed; it is now `[20, 250]` (contract v2.1.0, non-breaking). On the 640-engine synthetic test fixture the range is 71–178.
+
+### 2a. Fault injection (Stage 5)
+
+A fault changes what a source **delivers** for a window of partitions; bronze, the engine, the SLAs and gold then run unchanged, so a scenario exercises exactly the code a real incident would (`src/pactline/sources/faults.py`). Engine choices are deterministic (the busiest engine of the window in the seeded fleet plan), so the same fault on the same partition always hits the same rows.
+
+```bash
+uv run pactline pipeline faults                                  # the list below
+uv run pactline pipeline run --days 3 --fault dq06-unit-switch@2026-01-02T10 --fault dq09-outage@2026-01-03
+```
+
+`START` is a day or, for hourly sources, an hour (`YYYY-MM-DDTHH`); a day alone means 10:00 for hourly sources.
+
+| Fault | DQ | Source | Window | What is delivered | Outcome (asserted in `tests/pipeline/test_faults.py`) |
+|---|---|---|---|---|---|
+| `dq04-new-column` | DQ-04 | telemetry | 1 h | An extra optional column `t99_vibration_ips` | Bronze gains the column; drift recorded (non-blocking); rows load |
+| `dq05-missing-column` | DQ-05 | telemetry | 1 h | No T50 column | Batch blocked by the schema check; critical incident candidate |
+| `dq06-unit-switch` | DQ-06 | telemetry | 1 h | T50 in °C instead of °R | Every row quarantined by the T50 range rule |
+| `dq07-stuck-sensor` | DQ-07 | telemetry | 144 h | One engine's bleed enthalpy frozen at its last value | From the 30th repeat on, that engine's rows are quarantined as stuck |
+| `dq08-duplicate-batch` | DQ-08 | telemetry | 1 h | The hour twice | Second copy deduplicated and counted; nothing quarantined |
+| `dq09-outage` | DQ-09 | telemetry | 6 h | Nothing; the backlog arrives in the next hour | `no_delivery` runs fail volume; freshness breached from the 2nd outage hour; the backlog loads |
+| `dq10-volume-drop` | DQ-10 | telemetry | 1 h | About 20% of the rows | Volume (`rowCount`) fails; what arrived loads |
+| `dq11-missing-engine` | DQ-11 | registry | 1 day | One engine missing from the snapshot | That engine's telemetry and work orders for the day are quarantined by the foreign key; rerun the registry and `pactline replay` releases them |
+| `dq19-type-change` | DQ-19 | telemetry | 1 h | T50 as text | Batch blocked before bronze (type change); critical incident candidate |
+| `cmms-new-type` | demo | work orders | 1 day | `routine_inspection` renamed `oil_analysis` | Quarantined by the enum rule until the contract allows the type (`make demo`) |
+
+**Freshness on a simulated clock.** The SLA is judged as of the end of each partition's window (an hourly batch: the end of that hour), not today's date, so a replay of January data is not "stale" in December.
 
 ## 3. Synthetic asset registry and work orders (our code, Stage 4)
 

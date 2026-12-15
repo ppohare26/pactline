@@ -186,14 +186,20 @@ rows_warned ⊆ rows_valid   (a warned row is still valid)
 
 A mismatch is a critical incident (FR-10). This refines the proposal's original invariant (`rows_in = rows_valid + rows_quarantined`), which did not account for deduplication; see the [defect log](../qa/defect-log.md) entry D-001.
 
-## 8. Replay (FR-09)
+## 8. Replay (FR-09, Stage 5)
 
-Replay re-evaluates the rows of one `quarantine_batch` against the **current** active contract:
+Replay re-evaluates the **open** quarantined rows of one batch against the **current** contract (or a contract given on the command line), so rows that a contract fix now accepts reach silver (`src/pactline/engine/replay.py`, `pactline replay`).
 
-1. Select rows from `quarantine.<object>` with `_replay_status = 'open'` for that batch.
-2. Run phases 2–3 with those rows as the batch (carry-in still comes from silver).
-3. In one transaction: insert passing rows into silver, set their `_replay_status = 'replayed'` and `_replay_run_id`; update `_failed_rules` on rows that still fail.
-4. Replay takes an idempotency key (`quarantine_batch_id + contract_version`). Repeating it is a no-op, so a row reaches silver exactly once (DQ-14).
+1. **Frame.** The batch is rebuilt as the engine first saw it: its rows already in silver plus its open rows in quarantine. Re-evaluating the whole batch, not only the quarantined rows, keeps in-batch rules (`unique`, `pk_conflict`, sequence rules over the batch) as they were. Context comes from the same scope as the original run: earlier batches for a pipeline partition (`Scope(prior_only=True)` plus the registry snapshot), every other batch otherwise (`Scope(others_only=True)`).
+2. **Candidates.** Each open quarantine row is identified by its `rowid` and its row hash, recomputed exactly as the stage computes it, so it can be matched to its verdict.
+3. **Routing, in one transaction:**
+   * an open row that now passes is inserted into silver **once**, keeps its original `_batch_id` and gets the replay `_run_id`; its quarantine row becomes `replayed` with `_replay_run_id`;
+   * an open row whose key and content are already published (dedup, §7) is marked `replayed` and counted in `rows_deduplicated`, and nothing is inserted;
+   * an open row that still fails stays `open`, with `_failed_rules` and `_warned_rules` updated to the current verdict and `_replay_run_id` set.
+4. **Reconciliation.** `rows_in` (open rows) = `rows_valid` (now in silver) + `rows_quarantined` (still open) + `rows_deduplicated`. A mismatch raises and the transaction rolls back (FR-10).
+5. **Idempotent by state.** Only `open` rows are candidates, so a repeat finds nothing to do (`nothing_to_replay`) and a row reaches silver exactly once (DQ-14). No separate idempotency key is stored; the Stage 1 key (`batch + contract_version`) would wrongly refuse a second replay after a second fix.
+
+**Replay and partition reruns (closes the §9a open point).** Replayed rows keep their batch id, so a later rerun of that partition replaces them along with the rest of the batch and re-derives them from bronze under the then-current contract. With the fixed contract the rerun reaches the same silver as replay did (`test_a_rerun_after_replay_reaches_the_same_silver`). With the old contract the rows return to quarantine, which is the correct verdict for that contract.
 
 ## 9. Schema-failure modes and routing transaction
 
@@ -219,9 +225,10 @@ Consequences:
 * **Batch ids must sort in time order.** They do: `GW-YYYYMMDDTHH`, `REG-YYYYMMDD`, `WOX-YYYYMMDD`, `WX-YYYYMMDD`. In a scoped run a batch id must match `^[A-Za-z0-9_.:-]{1,128}$`; it is the only value formatted into SQL, and only after that check.
 * **A rerun replaces, never appends.** Rerunning a partition gives the same silver and quarantine rows. Rerunning an *earlier* partition after later ones does not see the later ones, so its result is the one the original run produced (T-PIPE-002, T-PIPE-007).
 * **A blocked rerun** (schema failure) routes nothing, so the previous result for that batch stays published.
-* **Replay (§8) together with partition replace** is not built yet. A rerun of a batch whose quarantined rows were replayed would delete them again. Replay arrives in Stage 5 and must deal with this; it is recorded there.
+* **Replay (§8) together with partition replace.** Replayed rows keep their batch id; a rerun re-derives them from bronze (§8).
+* **A dropped column is missing, not NULL.** Bronze is the union of every delivery's columns, so the loader records which columns each batch actually sent (`bronze._pl_delivery`) and gives the engine only those. A batch that drops a required column is blocked by the schema check (DQ-05) instead of quarantining every row for `required` (D-019). A batch whose column *type* changed (DQ-19) never reaches bronze; its delivery record keeps the reason, so the silver step reports the block.
 
-## 10. Changes from the Stage 1 design (Stages 3–4)
+## 10. Changes from the Stage 1 design (Stages 3–5)
 
 | Area | Stage 1 design | Implemented | Why |
 |---|---|---|---|
@@ -233,7 +240,10 @@ Consequences:
 | FK to snapshot tables | Latest snapshot | Stage 3: any row in the target. **Stage 4:** latest snapshot as of the batch date, in partitioned runs (§9a) | Snapshot loads arrived in Stage 4 |
 | Reruns and backfills | Partition replaced atomically | Partition scope (§9a): context from earlier batches only; delete and insert in one transaction | Same result whatever order partitions are run in (D-011) |
 | Missing FK target table | Unspecified | Compile error | Fail loudly rather than pass or quarantine everything |
+| Replay frame | The quarantined rows as the batch | The batch's silver rows plus its open quarantine rows, original scope (§8) | In-batch rules see the same batch as the first run |
+| Replay idempotency | Key `batch + contract_version` | By state: only `open` rows are candidates | A second fix must be able to replay what the first left open |
+| Others-only scope | — | `Scope(others_only=True)`: context from every other batch | Replay outside a partitioned pipeline (`pactline check` batches) |
 
 ## 11. Test hooks
 
-Each section above maps to tests in the [master test plan](../qa/master-test-plan.md): §3 → T-ENG-001…004, §4.1 → T-ENG-010…019, §4.2 → T-ENG-020…029, §4.3 → T-PROP-001…003, §6 → T-SEC-001…005, §7 → DQ-03/DQ-08, §8 → DQ-14, §9a → T-PIPE-002/007 and `tests/unit/engine/test_scope.py`. Implementation: `tests/unit/engine/`, `tests/property/`, `tests/data/`, `tests/pipeline/`.
+Each section above maps to tests in the [master test plan](../qa/master-test-plan.md): §3 → T-ENG-001…004, §4.1 → T-ENG-010…019, §4.2 → T-ENG-020…029, §4.3 → T-PROP-001…003, §6 → T-SEC-001…005, §7 → DQ-03/DQ-08, §8 → T-ENG-040…042 and DQ-14 (`tests/unit/engine/test_replay.py`, `tests/pipeline/test_faults.py`), §9a → T-PIPE-002/007 and `tests/unit/engine/test_scope.py`. Implementation: `tests/unit/engine/`, `tests/property/`, `tests/data/`, `tests/pipeline/`.

@@ -112,4 +112,11 @@ The diff output lists each change with its class and BC number, and the overall 
 | [`work_orders`](../contracts/work_orders.odcs.yaml) | `work_orders` | 11 | 3 | v2.0.0. `sql` cross-column checks. 2.0.0 (Stage 4): one row per **change**, primary key `(work_order_id, updated_at)`; `work_order_id` is no longer unique. Breaking (BC-09), hence the major version |
 | [`weather_hourly`](../contracts/weather_hourly.odcs.yaml) | `weather_hourly` | 5 | 2 | External API source |
 
-Consumer-side contracts for two gold tables (`fct_flight_cycle`, `ml_rul_features`) move to Stage 5, where contracts are enforced at runtime on every layer. In Stage 4 the gold tables are guarded by dbt tests (grain, keys, relationships, reconciliation with silver).
+### Consumer contracts on gold (Stage 5)
+
+| Contract | Object | Columns | Explicit rules | Notes |
+|---|---|---|---|---|
+| [`fct_flight_cycle`](../contracts/gold/fct_flight_cycle.odcs.yaml) | `fct_flight_cycle` | 34 | 1 | v1.0.0. Key `(engine_serial, cycle)`; every sensor required; regime enum; non-negative arrival delay; the table must not be empty |
+| [`ml_rul_features`](../contracts/gold/ml_rul_features.odcs.yaml) | `ml_rul_features` | 22 | 1 | v1.0.0. Rolling means required and bounded; slopes bounded and nullable (a one-cycle window has none, D-018); `window_cycles` 1–20; `rul_cycles` ≥ 0 |
+
+A consumer contract states what a downstream user (here the RUL model) relies on. It lives in `contracts/gold/` and is checked after every gold build (`pactline pipeline run`, `pactline pipeline gold`, `pactline replay --gold`, the Dagster `gold_build` job as asset checks). The check never changes gold: a violation fails the run (exit 1), is recorded in `ops` and raises an incident candidate. Unlike a source batch, an exact duplicate row is a violation, because it breaks the grain. dbt tests (grain, keys, relationships, reconciliation with silver) still run as part of the build. `pactline validate` with no argument checks both folders.

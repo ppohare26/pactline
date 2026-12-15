@@ -4,33 +4,51 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
-### Security
-- orjson 3.13.0 advisories (PYSEC-2026-4403…4406) have no fix yet; accepted until 2027-01-11 after an exposure review (D-017). The dependency audit now runs through `scripts/audit_dependencies.py`, which fails again as soon as a fix is published or the exception expires.
+## [0.1.0] - 2026-12-14
+
+The MVP milestone (Stages 1–5): contracts are designed, validated, diffed and enforced at runtime on four sources, from landing to gold, with quarantine, replay and SLAs.
 
 ### Added
-- Stage 4: ingestion pipelines for four sources through landing (fsspec) → bronze → silver/quarantine → gold, on Dagster (hourly and daily partitions, single-run backfills, one warehouse writer, retries) and without it (`pactline pipeline run`, `pactline pipeline fingerprint`).
-- Seeded fleet simulation from C-MAPSS: hourly gateway batches with late rows and duplicate deliveries, daily asset-registry snapshots with base transfers, work-order change records. Open-Meteo client with retries and backoff.
-- Engine partition scope: reruns and backfills see only earlier batches and replace their own batch atomically; foreign keys check the latest registry snapshot as of the batch date.
-- dbt project `transform/`: `dim_date`, `dim_base`, `dim_asset` (SCD type 2), `fct_flight_cycle`, `fct_work_order`, `agg_asset_health_daily`, `ml_rul_features`, with 34 dbt tests (30 generic, 4 singular) including reconciliation with silver.
-- JSON logs with `run_id` and `partition` on every pipeline line (NFR-06).
-- `make pipeline`, `make dagster`, `make dbt-docs`; pipeline, crash (SIGKILL) and Dagster test suites.
+- **Stage 5: runtime enforcement, quarantine/replay, SLAs.**
+  - `pactline replay TABLE [--batch …] [--contract FILE] [--gold]` and `pactline quarantine`: open quarantined rows are re-evaluated against the current (or a given) contract in their original batch and scope; rows that now pass reach silver exactly once, rows that still fail stay open with their current rules, and a repeat is a no-op (FR-09, DQ-14). Reconciliation holds for every replay, in one transaction.
+  - SLA checks from the contract on every batch: freshness (`latency`, judged at the end of the partition's window) and volume (`rowCount` rules); an undelivered partition is recorded as `no_delivery` and fails its volume rule (FR-15, DQ-09, DQ-10).
+  - Run and check records in the warehouse's `ops` schema (`ops.run_log`, `ops.check_result`) for pipeline loads, replays, gold checks and `pactline check`, until the Stage 6 metadata store. Incident candidates logged as `incident_candidate` events with a fingerprint per asset and rule.
+  - Consumer contracts for `gold.fct_flight_cycle` and `gold.ml_rul_features` (`contracts/gold/`), checked after every gold build without changing gold; `pactline pipeline gold`. `pactline validate` checks both folders by default.
+  - Dagster asset checks: `contract_schema`, `contract_rules`, `reconciliation`, `freshness`, `volume` on every silver asset, and `contract` on the two gold tables. The CLI and Dagster share one enforcement path (`Pipeline.enforce`).
+  - Fault injection for DQ-04…DQ-11, DQ-19 and a demo scenario: `pactline pipeline run --fault ID[@START]`, `pactline pipeline faults`.
+  - `make demo` (`scripts/demo.sh`): a new work-order type is quarantined, the contract gets a non-breaking minor version, the rows are replayed and gold is rebuilt and checked, in an isolated workspace with every exit code asserted.
+  - Engine: `Scope(others_only=True)` for replaying batches outside a partitioned pipeline; `Engine.evaluate_batch` shared by runs and replays.
+- **Stage 4: pipelines.** Ingestion for four sources through landing (fsspec) → bronze → silver/quarantine → gold, on Dagster (hourly and daily partitions, single-run backfills, one warehouse writer, retries) and without it (`pactline pipeline run`, `pactline pipeline fingerprint`).
+  - Seeded fleet simulation from C-MAPSS: hourly gateway batches with late rows and duplicate deliveries, daily asset-registry snapshots with base transfers, work-order change records. Open-Meteo client with retries and backoff.
+  - Engine partition scope: reruns and backfills see only earlier batches and replace their own batch atomically; foreign keys check the latest registry snapshot as of the batch date.
+  - dbt project `transform/`: `dim_date`, `dim_base`, `dim_asset` (SCD type 2), `fct_flight_cycle`, `fct_work_order`, `agg_asset_health_daily`, `ml_rul_features`, with 34 dbt tests (30 generic, 4 singular) including reconciliation with silver.
+  - JSON logs with `run_id` and `partition` on every pipeline line (NFR-06).
+  - `make pipeline`, `make dagster`, `make dbt-docs`; pipeline, crash (SIGKILL) and Dagster test suites.
+- **Stage 3: contract engine.** `pactline.contracts` (safe loading, ODCS + extension schema validation, semantic lint, SHA-256 checksums, file-backed version registry, breaking-change diff BC-01…BC-17) and `pactline.engine` (schema phase, dedup, single-pass rule compilation incl. monotonic, maxGap, stuckValue, rateOfChange, conditionalRange, lateArrival, carry-in context, quarantine routing in one transaction, reconciliation, dataset checks, locked-down `sql` sandbox).
+  - CLI: `pactline validate`, `check`, `diff`.
+  - NASA C-MAPSS download (`make data`, SHA-256 verified), real-data tests, Hypothesis property tests, 5M-row benchmark (`make bench`), coverage gate (NFR-09).
+- **Stage 2: development environment.** `uv` project (Python 3.12), package skeleton, settings from environment, `pactline` CLI (`--version`, `version`, `doctor`).
+  - Docker Compose with PostgreSQL 16 (512 MB cap) and a `full` profile; application Dockerfile.
+  - Makefile, pre-commit hooks (ruff, mypy, gitleaks, contract validation), GitHub Actions CI (lint, tests on 3.12/3.13, integration on Postgres, security scans, Compose smoke test), Dependabot.
+  - CONTRIBUTING, SECURITY, PR template and defect issue form.
+- **Stage 1: design.** Requirements, architecture, ADRs, ODCS contracts, compilation spec, test plan and traceability.
 
 ### Changed
+- `pactline pipeline run` also exits 1 when rows were quarantined, an SLA was breached or a gold contract failed, and reports missing batches, SLA breaches and incident candidates (Stage 5).
+- Bronze records which columns each batch delivered (`bronze._pl_delivery`), so a dropped column is missing rather than NULL (Stage 5).
 - `engine_telemetry` contract 2.1.0: hourly volume rule calibrated to the simulated feed (D-015). `work_orders` contract 2.0.0: one row per change, primary key `(work_order_id, updated_at)` (D-014, breaking).
 - `pactline diff` resolves relationships for contract files outside `contracts/` and gains `--contracts-dir` (D-010).
 - The app image includes the dbt project.
-
-- Stage 3: `pactline.contracts` (safe loading, ODCS + extension schema validation, semantic lint, SHA-256 checksums, file-backed version registry, breaking-change diff BC-01…BC-17) and `pactline.engine` (schema phase, dedup, single-pass rule compilation incl. monotonic, maxGap, stuckValue, rateOfChange, conditionalRange, lateArrival, carry-in context, quarantine routing in one transaction, reconciliation, dataset checks, locked-down `sql` sandbox).
-- CLI: `pactline validate`, `check`, `diff`.
-- NASA C-MAPSS download (`make data`, SHA-256 verified), real-data tests, Hypothesis property tests, 5M-row benchmark (`make bench`), coverage gate (NFR-09).
-
-### Changed
 - `engine_telemetry` contract 2.0.0: profiled against the real data; T2 regime ranges fixed (D-004), new required `operating_regime` column, spike rule recalibrated (D-006). Breaking by BC-08/BC-17, hence the major version.
 - Breaking-change table gains BC-17 (add a required column).
 - Dependabot only proposes patch updates of the Python base image.
 
-- Stage 2: `uv` project (Python 3.12), package skeleton, settings from environment, `pactline` CLI (`--version`, `version`, `doctor`).
-- Docker Compose with PostgreSQL 16 (512 MB cap) and a `full` profile; application Dockerfile.
-- Makefile, pre-commit hooks (ruff, mypy, gitleaks, contract validation), GitHub Actions CI (lint, tests on 3.12/3.13, integration on Postgres, security scans, Compose smoke test), Dependabot.
-- CONTRIBUTING, SECURITY, PR template and defect issue form.
-- Stage 1: requirements, architecture, ADRs, ODCS contracts, compilation spec, test plan and traceability.
+### Fixed
+- `ml_rul_features` slopes are NULL, not NaN, when the window holds one cycle (D-018).
+- A batch that drops a required column is blocked by the schema check instead of having every row quarantined (D-019).
+
+### Security
+- orjson 3.13.0 advisories (PYSEC-2026-4403…4406) have no fix yet; accepted until 2027-01-11 after an exposure review (D-017). The dependency audit now runs through `scripts/audit_dependencies.py`, which fails again as soon as a fix is published or the exception expires.
+
+[Unreleased]: https://github.com/ppohare26/pactline/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ppohare26/pactline/releases/tag/v0.1.0

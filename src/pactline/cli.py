@@ -1,8 +1,8 @@
 """Pactline command-line interface.
 
 Exit codes (FR-21): 0 = pass, 1 = violations / failed checks, 2 = usage or environment error.
-`validate`, `check` and `diff` are in `pactline.cli_contracts` (Stage 3); `replay` and `draft`
-arrive in Stages 5 and 9.
+`validate`, `check` and `diff` are in `pactline.cli_contracts` (Stage 3), `quarantine` and
+`replay` in `pactline.cli_replay` (Stage 5); `draft` arrives in Stage 9.
 """
 
 from __future__ import annotations
@@ -114,6 +114,10 @@ def doctor(
 from pactline import cli_contracts  # noqa: E402 - registers the contract commands on `app`
 
 cli_contracts.register(app)
+
+from pactline import cli_replay  # noqa: E402 - registers `pactline quarantine` and `replay`
+
+cli_replay.register(app)
 
 from pactline.cli_pipeline import pipeline_app  # noqa: E402 - registers `pactline pipeline ...`
 

@@ -8,7 +8,7 @@ never committed (the project never commits raw data, real or not).
 from __future__ import annotations
 
 import random
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -19,6 +19,7 @@ from pactline.config import Settings
 from pactline.contracts.loader import load_contracts
 from pactline.pipelines.core import Pipeline
 from pactline.sources.cmapss import SENSOR_COLUMNS, SUBSETS
+from pactline.sources.faults import Fault
 from pactline.sources.weather import OpenMeteoClient, day_hours
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -124,7 +125,8 @@ def make_pipeline(
     days: int = 3,
     transport: httpx.BaseTransport | None = None,
     clock: Callable[[], datetime] = fixed_clock,
+    faults: Sequence[Fault] = (),
     **extra: Any,
 ) -> Pipeline:
     client = OpenMeteoClient(transport=transport or weather_transport(), backoff_s=0, clock=clock)
-    return Pipeline(make_settings(root, cmapss, days, **extra), client)
+    return Pipeline(make_settings(root, cmapss, days, **extra), client, faults)

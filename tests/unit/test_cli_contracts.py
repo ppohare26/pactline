@@ -38,7 +38,9 @@ def test_validate_invalid_and_missing(tmp_path: Path) -> None:  # T-CLI-001
 
 def test_validate_defaults_to_settings_dir(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PACTLINE_CONTRACTS_DIR", str(ROOT / "contracts"))
-    assert runner.invoke(app, ["validate"]).exit_code == EXIT_OK
+    r = runner.invoke(app, ["validate"])
+    assert r.exit_code == EXIT_OK
+    assert "6 passed, 0 failed" in r.output and "ml_rul_features.odcs.yaml" in r.output  # gold included
 
 
 @pytest.fixture
@@ -72,6 +74,31 @@ def test_check_routes_and_exits_1_when_quarantined(workdir: Path) -> None:  # T-
     with duckdb.connect(str(wh)) as con:
         assert con.execute("SELECT count(*) FROM silver.readings").fetchone() == (1,)
         assert con.execute("SELECT _batch_id FROM quarantine.readings").fetchone() == ("B1",)
+        assert con.execute("SELECT kind, rows_quarantined FROM ops.run_log").fetchall() == [("check", 1)]
+
+
+def test_replay_a_checked_batch_after_widening_the_range(workdir: Path) -> None:  # T-CLI-004
+    """A table loaded with `pactline check` (no pipeline) replays with every other batch as context."""
+    data = _parquet(workdir / "b.parquet", "(1, 1.0), (2, 99.0)")
+    wh = workdir / "wh.duckdb"
+    contract = workdir / "readings.odcs.yaml"
+    args = ["check", str(contract), str(data), "--warehouse", str(wh), "--batch-id", "B1"]
+    assert runner.invoke(app, args).exit_code == EXIT_VIOLATIONS
+    wide = yaml.safe_load(contract.read_text())
+    wide["schema"][0]["properties"][1]["logicalTypeOptions"]["maximum"] = 100
+    wide["version"] = "1.1.0"
+    fixed = workdir / "fixed" / "readings.odcs.yaml"
+    fixed.parent.mkdir()
+    fixed.write_text(yaml.safe_dump(wide))
+    r = runner.invoke(app, ["replay", "readings", "--contract", str(fixed), "--warehouse", str(wh)])
+    assert r.exit_code == EXIT_OK, r.output
+    assert "B1: contract v1.1.0  in=1 replayed=1 still_quarantined=0" in r.output
+    with duckdb.connect(str(wh)) as con:
+        assert con.execute("SELECT count(*) FROM silver.readings").fetchone() == (2,)
+        assert con.execute("SELECT kind FROM ops.run_log ORDER BY recorded_at").fetchall() == [
+            ("check",),
+            ("replay",),
+        ]
 
 
 def test_check_clean_batch_exits_0_and_json(workdir: Path) -> None:  # T-CLI-002

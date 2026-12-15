@@ -76,7 +76,9 @@ sequenceDiagram
     end
 ```
 
-**As built in Stage 4.** Code: `src/pactline/pipelines/`. Each source has three Dagster assets: `landing/<source>` (files in the landing zone, fsspec), `bronze/<source>`, and one engine step that materializes `silver/<source>` and `quarantine/<source>` together. Gold is one asset per dbt model (`gold/<model>`), built by `dagster-dbt`. Partitions: hourly for telemetry, daily for the registry, work orders and weather; telemetry depends on the registry partition of the same day (foreign key to the latest snapshot). Jobs: `daily_sources`, `hourly_telemetry`, `gold_build`, with schedules built from the partitioned jobs (Dagster starts them stopped). Every warehouse step is in pool `warehouse` (limit 1 in `make dagster`), so only one process writes the DuckDB file at a time; steps run in-process and retry twice, backing off exponentially from 5 s. A backfill runs as **one** run per range. The same code runs without Dagster: `pactline pipeline run` (CLI) and `Pipeline.run_days` (tests). The Postgres steps above (`pipeline_run`, incidents, lineage edges) arrive in Stages 5–6; in Stage 4 run results go to JSON logs with `run_id` and `partition` (NFR-06) and to Dagster's materialization metadata.
+**As built in Stage 4.** Code: `src/pactline/pipelines/`. Each source has three Dagster assets: `landing/<source>` (files in the landing zone, fsspec), `bronze/<source>`, and one engine step that materializes `silver/<source>` and `quarantine/<source>` together. Gold is one asset per dbt model (`gold/<model>`), built by `dagster-dbt`. Partitions: hourly for telemetry, daily for the registry, work orders and weather; telemetry depends on the registry partition of the same day (foreign key to the latest snapshot). Jobs: `daily_sources`, `hourly_telemetry`, `gold_build`, with schedules built from the partitioned jobs (Dagster starts them stopped). Every warehouse step is in pool `warehouse` (limit 1 in `make dagster`), so only one process writes the DuckDB file at a time; steps run in-process and retry twice, backing off exponentially from 5 s. A backfill runs as **one** run per range. The same code runs without Dagster: `pactline pipeline run` (CLI) and `Pipeline.run_days` (tests). The Postgres steps above (`pipeline_run`, incidents, lineage edges) arrive in Stage 6; until then run results go to JSON logs with `run_id` and `partition` (NFR-06), to Dagster's materialization metadata and, from Stage 5, to the warehouse's `ops` schema.
+
+**As built in Stage 5.** After the engine step, `Pipeline.enforce` (shared by the CLI and Dagster) evaluates the contract's SLAs (freshness from `slaProperties` latency, judged at the end of the partition's window; volume from the `rowCount` rules), writes the run and every check to `ops.run_log` / `ops.check_result` in one transaction, and logs **incident candidates** (`event=incident_candidate`, fingerprint per asset and rule) for Stage 6 to turn into incidents ([data model](data-model.md#run-records-the-ops-schema-stage-5-until-stage-6)). A partition that never arrived is recorded as `no_delivery` and fails its volume rule; a batch whose column type changed is kept out of bronze and recorded as `blocked`. In Dagster the engine step reports five **asset checks** on `silver/<source>`: `contract_schema` and `reconciliation` (severity ERROR), `contract_rules`, `freshness` and `volume` (WARN: the pipeline handled the problem, the step still succeeds). Each result covers every partition of the run. After `gold_build`, the multi-asset check `gold_contracts` checks `gold/fct_flight_cycle` and `gold/ml_rul_features` against their consumer contracts. Faults for every DQ scenario can be injected with `--fault` ([data sources §2a](data-sources.md#2a-fault-injection-stage-5)).
 
 ### 3.2 Quarantine → fix → replay
 
@@ -91,14 +93,16 @@ sequenceDiagram
     participant S as silver
     U->>UI: inspect quarantine batch (rows grouped by failed rule)
     U->>U: fix contract (e.g. widen a provisional range) → PR → merge
-    U->>UI: pactline replay <batch> (idempotency key = batch + contract version)
+    U->>UI: pactline replay <table> [--batch B] (idempotent: only open rows are candidates)
     UI->>E: replay
     E->>Q: read rows with _replay_status = open
-    E->>E: re-evaluate against current contract
+    E->>E: re-evaluate the batch (silver rows + open rows) against the current contract, original scope
     E->>S: insert rows that now pass (once)
     E->>Q: mark replayed / update _failed_rules for rows still failing
     E->>M: replay run + reconciliation; resolve incident if nothing remains
 ```
+
+**As built in Stage 5.** `pactline quarantine` lists open batches with the rules their rows fail; `pactline replay TABLE` replays every open batch (or `--batch`), against the contracts folder or `--contract FILE`, and `--gold` rebuilds and checks gold. Replay runs are recorded in `ops.run_log` (kind `replay`); incidents are resolved in Stage 6. `make demo` walks the whole flow. Details: [spec §8](specs/rule-compilation.md#8-replay-fr-09-stage-5).
 
 ### 3.3 CI breaking-change gate (Stage 7)
 
@@ -118,10 +122,11 @@ flowchart LR
 
 | Schema | Written by | Mutability |
 |---|---|---|
-| `bronze` | Ingestion assets | Insert per partition; a reload replaces the partition atomically (rows are never updated in place); new source columns added, never removed |
+| `bronze` | Ingestion assets | Insert per partition; a reload replaces the partition atomically (rows are never updated in place); new source columns added, never removed. `_pl_delivery`: the columns each batch delivered |
 | `silver` | Engine | Insert-only per run; partition replaced atomically on rerun |
 | `quarantine` | Engine | Insert; `_replay_status` updated by replay |
-| `gold` | dbt | Rebuilt per model |
+| `gold` | dbt | Rebuilt per model; checked (never changed) against consumer contracts |
+| `ops` | Pipelines, replay, gold checks (Stage 5) | Append-only run and check records; moves to PostgreSQL in Stage 6 |
 
 Details and grain in [data-model.md](data-model.md).
 

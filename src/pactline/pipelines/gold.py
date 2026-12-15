@@ -3,6 +3,10 @@
 `build()` runs `dbt build` (seeds, models and every dbt test) in a subprocess against the
 warehouse configured in settings. Dagster runs the same project through dagster-dbt,
 which also turns each model into an asset for lineage (`pipelines.definitions`).
+
+`check_contracts()` enforces the consumer-side contracts in `contracts/gold/` (Stage 5). Gold is
+rebuilt, never loaded row by row, so a violation fails the check instead of quarantining rows:
+each table is copied out and checked by the engine in a throwaway in-memory database.
 """
 
 from __future__ import annotations
@@ -12,12 +16,20 @@ import logging
 import os
 import subprocess  # nosec B404
 import sys
+import tempfile
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import duckdb
+
 from pactline.config import Settings, get_settings
+from pactline.contracts.loader import GOLD_CONTRACTS, load_contracts
+from pactline.engine.runner import Engine, RunResult
+from pactline.engine.sql import qualified
+from pactline.monitoring import runlog
 
 log = logging.getLogger(__name__)
 
@@ -105,3 +117,52 @@ def parse(settings: Settings | None = None) -> Path:
     settings = settings or get_settings()
     _run(settings, ["parse"])
     return Path(settings.dbt_project_dir).resolve() / "target" / "manifest.json"
+
+
+def gold_passed(result: RunResult) -> bool:
+    """A gold table passes when no row breaks its contract. Unlike a source batch, an exact
+    duplicate row is a violation too: it breaks the table's grain."""
+    return not result.has_violations and result.counts.rows_deduplicated == 0
+
+
+def gold_contracts_dir(settings: Settings) -> Path:
+    return Path(settings.contracts_dir) / GOLD_CONTRACTS
+
+
+def check_contracts(settings: Settings | None = None) -> list[RunResult]:
+    """Check every gold table that has a consumer contract. Results are recorded in `ops` (kind
+    `gold_check`) and violations are logged as incident candidates. Nothing in gold changes."""
+    settings = settings or get_settings()
+    folder = gold_contracts_dir(settings)
+    contracts = load_contracts(folder) if folder.is_dir() else {}
+    results: list[RunResult] = []
+    with duckdb.connect(str(settings.warehouse_path)) as con, tempfile.TemporaryDirectory() as tmp:
+        for name, contract in sorted(contracts.items()):
+            snapshot = Path(tmp) / f"{name}.parquet"
+            con.execute(f"COPY (SELECT * FROM {qualified('gold', name)}) TO '{snapshot}' (FORMAT parquet)")
+            with duckdb.connect() as mem:
+                mem.execute(f"CREATE TABLE gold_in AS SELECT * FROM read_parquet('{snapshot}')")
+                result = Engine(mem).run(
+                    contract, "gold_in", object_name=name, batch_id=f"GOLD-{name}", run_id=uuid.uuid4().hex
+                )
+            runlog.record(con, result, "gold_check")
+            candidates = runlog.incident_candidates(result, asset=f"gold/{name}")
+            if result.counts.rows_deduplicated:
+                candidates.append(
+                    runlog.IncidentCandidate(
+                        f"gold/{name}", f"{name}:duplicate_rows", "high", result.batch_id, result.run_id,
+                        f"{result.counts.rows_deduplicated} exact duplicate rows break the table's grain",
+                    )
+                )  # fmt: skip
+            runlog.emit(candidates)
+            results.append(result)
+            log.info(
+                "gold contract checked",
+                extra={
+                    "table": name,
+                    "contract_version": contract.version,
+                    "violating_rows": result.counts.rows_quarantined,
+                    "passed": gold_passed(result),
+                },
+            )
+    return results

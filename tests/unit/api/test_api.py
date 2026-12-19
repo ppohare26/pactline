@@ -294,8 +294,9 @@ def test_a_locked_warehouse_is_503_not_500(client: TestClient, settings: Setting
     [batch] = client.get(f"{V1}/quarantine").json()["items"]
     import multiprocessing as mp
 
-    ready, stop = mp.Event(), mp.Event()
-    proc = mp.get_context("spawn").Process(target=_hold, args=(str(settings.warehouse_path), ready, stop))
+    ctx = mp.get_context("spawn")  # one context for the events and the process (Linux defaults to fork)
+    ready, stop = ctx.Event(), ctx.Event()
+    proc = ctx.Process(target=_hold, args=(str(settings.warehouse_path), ready, stop))
     proc.start()
     try:
         assert ready.wait(30)

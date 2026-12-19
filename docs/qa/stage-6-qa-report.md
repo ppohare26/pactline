@@ -118,6 +118,7 @@ The engine did not change, so the 5M-row benchmark (NFR-03) was not rerun. The p
 | D-023 | SQLite timestamps came back without a time zone (Schemathesis) | Low | Fixed before commit |
 | D-024 | `check_kind` `VARCHAR(10)` too short for `reconciliation`: recording failed on PostgreSQL only | High | Fixed before commit; a unit test now catches it on SQLite |
 | D-025 | Publishing one contract could not resolve its relationship to an already-registered contract (`make demo`) | Medium | Fixed before commit |
+| D-026 | The locked-warehouse test mixed multiprocessing contexts and failed on Linux CI only (test defect) | Low | Fixed |
 
 Details are in the [defect log](defect-log.md). **Open Critical: 0 · Open High: 0.**
 

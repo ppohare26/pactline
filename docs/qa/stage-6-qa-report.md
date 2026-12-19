@@ -1,6 +1,6 @@
 # Stage 6 QA report: metadata store and API
 
-**Date:** 2026-12-19 · **Branch:** `stage-6-metadata-api` · **Recommendation:** ready for owner review once CI is green (results in §2 and on the PR)
+**Date:** 2026-12-19 · **Branch:** `stage-6-metadata-api` · **Recommendation:** ready for owner review: local and CI gates green ([PR #12](https://github.com/ppohare26/pactline/pull/12))
 
 Scope: FR-02 (contract registry in the store), FR-10 (reconciliation enforced by the database; T-ENG-035), FR-17 (incidents), FR-18 (lineage and blast radius), FR-22 (REST API), NFR-07 (least-privilege database roles, API key for writes). The owner approved decisions A–D before the work started:
 
@@ -50,11 +50,22 @@ Scope: FR-02 (contract registry in the store), FR-10 (reconciliation enforced by
 | Design checks | `make design-check` | 6 contracts valid; traceability OK | | | |
 | Contract parity | `make parity` | 56/56 verdicts agree | | | |
 | Wheel | `uv build`, install in a clean venv, `pactline db upgrade`, `/ready` | migrations ship in the wheel; ready | | | |
-| Container smoke test | `make up-full` | **Not executed locally** (Docker, §6); run in CI | | | |
+| Container smoke test | `make up-full` | **Not executed locally** (Docker, §6); passed in CI (§2) | | | |
 
 **Coverage (NFR-09):** `contracts` + `engine` 94% (gate ≥ 90%); whole project **94%** (gate ≥ 75%). New modules: `store/models.py` 100%, `api/schemas.py` 100%, `store/runs.py` 98%, `store/lineage.py` 98%, `store/registry.py` 96%, `api/app.py` 95%, `store/incidents.py` 95%, `store/db.py` 94%, `cli_store.py` 84% (the uncovered lines are the PostgreSQL role-password path, covered by the integration suite).
 
-**CI:** see the PR; every job (including integration on PostgreSQL and the Compose smoke test) is reported in the QA verdict comment.
+**CI** ([run 50554603382](https://github.com/ppohare26/pactline/actions/runs/50554603382), commit `f397294`): all 7 jobs pass. The first run (`d6db4cb`) failed both unit jobs on one test, a Linux-only test defect (D-026), fixed in `f397294`.
+
+| Job | Result |
+|---|---|
+| Lint and type-check | Pass |
+| Unit and design tests, Python 3.12 / 3.13 | 429 passed, 12 skipped, 16 deselected (each). The 12 skipped are the real-data tests (no C-MAPSS files on that runner, by design). Coverage 94% |
+| Real-data tests (NASA C-MAPSS) | 12 passed |
+| Integration tests (PostgreSQL 16) | 16 passed (T-SEC-008, constraints, trigger, registry, lineage, API) |
+| Security scans | Pass |
+| Full Compose profile smoke test | Pass: `migrate` ran `pactline db upgrade`; `api` became healthy; `pactline doctor --api-url http://api:8000` passed 6/6 (python, settings, contracts, postgres 16.16, metadata as the app role at revision 0001, api `/ready` 200) |
+
+Across local and CI runs, every one of the 457 tests ran and passed at least once.
 
 ## 3. End-to-end runs
 
@@ -124,7 +135,7 @@ Details are in the [defect log](defect-log.md). **Open Critical: 0 · Open High:
 
 ## 8. Actions for you
 
-1. **Review the PR**; the QA verdict is posted on it as a comment (GitHub does not let me approve my own PR). Merging is yours.
+1. **Review [PR #12](https://github.com/ppohare26/pactline/pull/12)**; the QA verdict is posted on it as a comment (GitHub does not let me approve my own PR). Merging is yours.
 2. **Run `make env`** once after pulling: it adds `PACTLINE_PG_APP_PASSWORD`, `PACTLINE_PG_READONLY_PASSWORD` and `PACTLINE_API_KEY` to your existing `.env`. Then `make up` migrates the store.
 3. **Try it:** `make demo`, or `make up && make api` and open http://127.0.0.1:8000/docs.
 4. **Docker Desktop** still shows its error dialog; please look at it so local integration and Compose runs work again.
@@ -134,7 +145,7 @@ Details are in the [defect log](defect-log.md). **Open Critical: 0 · Open High:
 | Gate criterion | Met? |
 |---|---|
 | All Stage 6 tests pass locally | Yes (441 / 0 / 0, Python 3.12 and 3.13; 16 integration on PostgreSQL 16) |
-| … and in CI | See the PR verdict comment |
+| … and in CI | Yes (all 7 jobs, §2; integration and Compose included) |
 | Store enforces reconciliation, one open incident per fingerprint, immutable active contracts | Yes (T-ENG-035, T-MON-006, T-CON-008, on both databases) |
 | Least privilege (NFR-07) | Yes (T-SEC-008, T-API-003) |
 | API: documented, consistent errors, no 5xx under fuzzing | Yes (T-API-001…004, 006) |

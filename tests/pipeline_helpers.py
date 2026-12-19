@@ -115,8 +115,20 @@ def make_settings(root: Path, cmapss: Path, days: int = 3, **extra: Any) -> Sett
         "contracts_dir": ROOT / "contracts",
         "dbt_project_dir": ROOT / "transform",
         "sim_days": days,
+        # Module-scoped pipelines outlive the per-test store: give each its own.
+        "metadata_url": f"sqlite:///{root / 'metadata.sqlite'}",
     }
     return Settings(**(values | extra))
+
+
+def store_rows(settings: Settings, sql: str, params: dict[str, Any] | None = None) -> list[tuple[Any, ...]]:
+    """Rows of a query on the metadata store (run records, checks, incidents)."""
+    from sqlalchemy import text
+
+    from pactline.store.db import ready_engine
+
+    with ready_engine(settings).connect() as con:
+        return [tuple(r) for r in con.execute(text(sql), params or {})]
 
 
 def make_pipeline(

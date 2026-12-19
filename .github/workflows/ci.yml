@@ -110,6 +110,8 @@ jobs:
     env:
       PACTLINE_PG_HOST: localhost
       PACTLINE_PG_PASSWORD: ci-only-password   # gitleaks:allow
+      PACTLINE_PG_APP_PASSWORD: ci-only-app-password   # gitleaks:allow
+      PACTLINE_PG_READONLY_PASSWORD: ci-only-readonly-password   # gitleaks:allow
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -148,12 +150,17 @@ jobs:
       - name: Create .env for CI
         run: |
           cp .env.example .env
-          sed -i "s/^PACTLINE_PG_PASSWORD=.*/PACTLINE_PG_PASSWORD=$(openssl rand -hex 16)/" .env
+          for v in PG_PASSWORD PG_APP_PASSWORD PG_READONLY_PASSWORD API_KEY; do
+            sed -i "s/^PACTLINE_${v}=.*/PACTLINE_${v}=$(openssl rand -hex 16)/" .env
+          done
       - name: make up-full
         run: make up-full
       - name: Container memory snapshot
         if: always()
         run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' || true
+      - name: Service logs
+        if: failure()
+        run: docker compose --profile full logs --no-color --tail 200 || true
       - name: Tear down
         if: always()
         run: docker compose --profile full down -v

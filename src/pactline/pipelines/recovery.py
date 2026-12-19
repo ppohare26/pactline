@@ -21,9 +21,12 @@ from pactline.engine.scope import Scope, Snapshot
 from pactline.engine.sql import qualified
 from pactline.engine.warehouse import existing_tables
 from pactline.logs import log_context
-from pactline.monitoring import runlog
 from pactline.pipelines.core import PartitionError, Pipeline
 from pactline.pipelines.specs import SNAPSHOT_COLUMN, SOURCES
+from pactline.store import db as store_db
+from pactline.store import incidents
+from pactline.store.db import session
+from pactline.store.runs import mark_discarded, record
 
 log = logging.getLogger(__name__)
 
@@ -61,6 +64,36 @@ def quarantine_summary(con: duckdb.DuckDBPyConnection, table: str | None = None)
     return out
 
 
+def open_rows_failing(con: duckdb.DuckDBPyConnection, table: str, rule: str) -> int:
+    """Open quarantined rows of `table` (any batch) that fail `rule`."""
+    if table not in existing_tables(con, "quarantine"):
+        return 0
+    row = con.execute(
+        f"SELECT count(*) FROM {qualified('quarantine', table)} "
+        'WHERE "_replay_status" = \'open\' AND list_contains("_failed_rules", $rule)',
+        {"rule": rule},
+    ).fetchone()
+    return int(row[0]) if row else 0
+
+
+def discard_batch(pipe: Pipeline, table: str, batch: str) -> int:
+    """Mark a batch's open quarantined rows `discarded` (kept for audit, never replayed).
+    Returns the number of rows discarded."""
+    with pipe.connect() as con:
+        if table not in existing_tables(con, "quarantine"):
+            raise PartitionError(f"no quarantine table {table!r}")
+        rel = qualified("quarantine", table)
+        row = con.execute(
+            f"UPDATE {rel} SET \"_replay_status\" = 'discarded' "
+            'WHERE "_batch_id" = $b AND "_replay_status" = \'open\' RETURNING 1',
+            {"b": batch},
+        ).fetchall()
+    with session(pipe.settings) as s:
+        mark_discarded(s, table, batch)
+    log.info("batch discarded", extra={"table": table, "partition": batch, "rows": len(row)})
+    return len(row)
+
+
 def replay_batches(
     pipe: Pipeline,
     table: str,
@@ -70,8 +103,10 @@ def replay_batches(
 ) -> list[RunResult]:
     """Replay `batches` of `table` (default: every batch with open rows) against the current
     contract (`contract`, or the table's contract in the contracts folder). Each replay is
-    recorded in `ops` (kind `replay`)."""
+    recorded in the metadata store (kind `replay`); an incident whose rule no quarantined row of
+    the table fails any more is resolved (`auto_resolved`)."""
     run_id = run_id or uuid.uuid4().hex
+    store_db.ready_engine(pipe.settings)
     spec = SOURCES.get(table)
     if contract is None:
         if spec is None:
@@ -91,7 +126,14 @@ def replay_batches(
                 scope = Scope(prior_only=True, snapshots=snaps)
             with log_context(partition=batch):
                 result = replay(Engine(con), contract, batch, object_name=table, run_id=run_id, scope=scope)
-                runlog.record(con, result, "replay")
+                with session(pipe.settings) as s:
+                    run = record(s, result, "replay")
+                    rules = [r.key for r in result.rule_results]
+                    resolved = incidents.auto_resolve(
+                        s, f"silver/{table}", rules, lambda rule: open_rows_failing(con, table, rule), run.id
+                    )
+                    if resolved:
+                        log.info("incidents auto-resolved", extra={"incidents": [i.id for i in resolved]})
                 c = result.counts
                 log.info(
                     "batch replayed",

@@ -129,7 +129,7 @@ def test_a_blocked_batch_and_sla_breaches_exit_1(env: Path) -> None:
     text = runner.invoke(
         app, ["pipeline", "run", "--no-gold", "--fault", "dq05-missing-column@2026-01-01T03"]
     )
-    assert "blocked: GW-20260101T03" in text.stdout and "incident candidates" in text.stdout
+    assert "blocked: GW-20260101T03" in text.stdout and "incidents raised" in text.stdout
 
 
 def test_pipeline_gold_builds_and_checks_gold_contracts(env: Path) -> None:

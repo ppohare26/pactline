@@ -18,18 +18,11 @@ Silver and quarantine keep contract columns with the contract's physical types; 
 
 **Delivery record (Stage 5).** `bronze._pl_delivery` (`table_name`, `_batch_id`, `columns VARCHAR[]`, `blocked` JSON, `_ingested_at`) holds one row per batch: the columns its latest delivery actually had, and, when a column's type changed, why it was kept out of bronze. Because bronze is the union of every delivery's columns, silver reads only the delivered ones, so a dropped column is *missing* (DQ-05 blocks) rather than NULL (D-019).
 
-**Replay (Stage 5).** A replayed quarantine row becomes `_replay_status = 'replayed'` with `_replay_run_id`; its silver copy keeps the original `_batch_id` and carries the replay's `_run_id` ([spec §8](specs/rule-compilation.md#8-replay-fr-09-stage-5)). Rows that still fail stay `open` with their current `_failed_rules`. `discarded` is reserved for Stage 6.
+**Replay (Stage 5).** A replayed quarantine row becomes `_replay_status = 'replayed'` with `_replay_run_id`; its silver copy keeps the original `_batch_id` and carries the replay's `_run_id` ([spec §8](specs/rule-compilation.md#8-replay-fr-09-stage-5)). Rows that still fail stay `open` with their current `_failed_rules`. A discarded batch's rows become `discarded` (Stage 6, `POST /quarantine/{id}/discard`).
 
-### Run records: the `ops` schema (Stage 5, until Stage 6)
+### Run records
 
-Decision A of the Stage 5 plan: run, check and SLA results are written to DuckDB until the metadata store exists. Stage 6 moves them to `pipeline_run`, `check_result` and `sla_status` in PostgreSQL (§2).
-
-| Table | Grain | Columns |
-|---|---|---|
-| `ops.run_log` | One row per engine run and batch | `run_id`, `kind` (`load`, `replay`, `gold_check`), `object`, `batch_id`, `contract_id`, `contract_version`, `status` (`succeeded`, `blocked`, `no_delivery`), `rows_in`, `rows_valid`, `rows_quarantined`, `rows_deduplicated`, `rows_warned`, `reconciled`, `duration_s`, `recorded_at` |
-| `ops.check_result` | One row per check of a run | `run_id`, `object`, `batch_id`, `check_kind` (`schema`, `rule`, `dataset`, `sla`), `check_id`, `severity`, `passed` (NULL = not evaluated), `failed_rows`, `observed`, `threshold` (JSON), `detail`, `recorded_at` |
-
-A run and its checks are written in one transaction. **Incident candidates** (decision B) are not stored: each is a JSON log event `incident_candidate` with `fingerprint = sha256(asset|rule)[:16]`, `severity` (`critical` for a blocked batch or a reconciliation mismatch, `high` for quarantined error rows, failed error dataset rules and SLA breaches), `asset`, `rule`, `batch_id`, `run_id` and `detail`. Stage 6 opens and deduplicates incidents on the same fingerprint.
+Stage 5 kept run and check records in a DuckDB `ops` schema; Stage 6 replaced it with the metadata store (§2, [ADR-0003](adr/0003-separate-metadata-store.md)). The warehouse now holds data only. The rows behind a quarantined batch stay in `quarantine.<object>`; the store keeps one `quarantine_batch` row per batch. Discarding a batch marks its rows `_replay_status = 'discarded'` (kept for audit, never replayed).
 
 ### Gold (dbt star schema)
 
@@ -153,7 +146,7 @@ erDiagram
         bigint run_id FK
         text table_ref
         bigint row_count
-        text status "open|replayed|discarded"
+        text status "open|replayed|discarded|cleared"
         bigint replay_run_id FK
         timestamptz updated_at
     }
@@ -204,24 +197,41 @@ erDiagram
     }
 ```
 
+### As built in Stage 6
+
+The tables above, with these additions:
+
+* `pipeline_run`: `kind` (`load`, `replay`, `gold_check`, `check`), `object_name`, `duration_s`, `contract_odcs_id`, `contract_version` (kept even when the contract is not registered; `contract_id` is set when it is). `orchestrator_run_id` is the engine run id (Dagster's run id under Dagster). `asset_key` is `silver/<object>` or `gold/<table>`, `partition_key` the batch id. `status`: `succeeded`, `blocked`, `no_delivery`, `nothing_to_replay`, `failed`.
+* `check_result`: `check_kind` (`schema`, `rule`, `dataset`, `sla`, `reconciliation`), `check_key` (the rule key), `severity`, `detail`; `rule_id` is set when the contract is registered. `passed` NULL = not evaluated.
+* `quarantine_batch`: `batch_id`, unique per `(table_ref, batch_id)`; `status` adds `cleared` (a later load of the partition quarantined nothing). `row_count` is the rows still open.
+* `incident`: `asset_key`, `rule_key`, `last_seen_at`, `occurrences`. `incident_event.event_type`: `opened`, `recurred`, `passed_again`, `acknowledged`, `resolved`, `auto_resolved`, `note`; `actor` says who.
+* `metric_observation`: per run, `rows_*`, `quarantine_rate`, `duration_s` and every numeric dataset and SLA observation (for Stage 9 baselines).
+* `alert` exists; sending arrives in Stage 8.
+
+Incident rules (FR-17, Stage 6 decision B): a failure's fingerprint is `sha256(asset|rule)[:16]`; severity is `critical` for a blocked batch or a reconciliation mismatch and `high` for quarantined error rows, failed error dataset rules, gold duplicate rows and SLA breaches. A repeat updates the open incident; a later passing run adds `passed_again`; a replay that leaves no open quarantined row failing the rule resolves it (`auto_resolved`); otherwise a person acknowledges and resolves it (`open -> acknowledged -> resolved`, or `open -> resolved`).
+
 ### Constraints and indexes
 
 | Table | Constraint / index | Purpose |
 |---|---|---|
 | `contract` | `UNIQUE (odcs_id, version)` | FR-02 |
-| `contract` | trigger or service rule: no `UPDATE` of `yaml`/`checksum` when `status = 'active'` | Active versions immutable |
+| `contract` | trigger `contract_immutable` (PL/pgSQL on PostgreSQL, `RAISE(ABORT)` on SQLite): no change to `odcs_id`, `version`, `yaml` or `checksum`, and no `DELETE`, while `status = 'active'` | Active versions immutable (FR-02); the status itself may change |
 | `pipeline_run` | `CHECK (status <> 'succeeded' OR rows_in = rows_valid + rows_quarantined + rows_deduplicated)` | FR-10 enforced by the database, not only by code |
-| `pipeline_run` | `CHECK (rows_warned <= rows_valid)` | A warned row is still valid |
+| `pipeline_run` | `CHECK (status <> 'succeeded' OR rows_warned <= rows_valid)` | A warned row is still valid. A run whose counts do not add up is stored as `failed` with a critical incident (T-ENG-035) |
+| every status-like column | `CHECK (column IN (...))` | Only the values the code knows |
+| `incident` | `CHECK (status <> 'resolved' OR resolved_at IS NOT NULL)` | A resolved incident says when |
 | `incident` | partial unique index `ON (fingerprint) WHERE status <> 'resolved'` | One open incident per `(asset, rule)` (FR-17) |
 | `metric_observation` | `INDEX (asset_key, metric, observed_at)` | Anomaly baselines |
 | `contract_rule` | `UNIQUE (contract_id, rule_key)` | Stable rule keys |
 
-SQLite (demo mode) has partial indexes but no `JSONB`; JSON is stored as `TEXT` there through a SQLAlchemy type variant.
+SQLite (unit tests, `make demo`) has partial indexes but no `JSONB` and no time zones: JSON is stored as text through a SQLAlchemy type variant, and timestamps are stored in UTC and read back as UTC. One Alembic migration (`src/pactline/store/migrations`) builds both; a test checks that it matches the models exactly. SQLite does not enforce `VARCHAR` lengths, so a test checks that every allowed value fits its column (PostgreSQL caught one in Stage 6 QA).
 
 ### Database roles (NFR-07)
 
 | Role | Rights |
 |---|---|
-| `pactline_migrator` | DDL; used only by Alembic |
-| `pactline_app` | `SELECT/INSERT/UPDATE` on application tables; no DDL; no `DELETE` on `contract`, `pipeline_run`, `check_result` |
-| `pactline_readonly` | `SELECT` only; used by the UI |
+| `pactline_migrator` | DDL; used only by `pactline db upgrade` (Alembic). In Compose this is the database owner `PACTLINE_PG_USER` |
+| `pactline_app` | `SELECT/INSERT/UPDATE` on application tables; `DELETE` only on `lineage_edge` (rebuilt on refresh); no DDL, no `TRUNCATE`, read-only on `alembic_version`. The CLI, pipelines and API connect as this role once `PACTLINE_PG_APP_PASSWORD` is set |
+| `pactline_readonly` | `SELECT` only; for the UI (Stage 8) |
+
+The migration creates both roles without a login and grants their rights (plus `ALTER DEFAULT PRIVILEGES` for later tables); `pactline db upgrade` then gives them `LOGIN` with the passwords from `.env` (`make env` generates them). T-SEC-008 checks every refusal on PostgreSQL.

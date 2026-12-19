@@ -25,7 +25,8 @@ from pactline.contracts.models import Contract
 from pactline.engine.rules import CompileError
 from pactline.engine.runner import Engine, EngineError, RunResult
 from pactline.engine.warehouse import WarehouseError, contract_columns
-from pactline.monitoring import runlog
+from pactline.store.db import StoreError, ready_engine
+from pactline.store.runs import record_run
 
 EXIT_OK, EXIT_VIOLATIONS, EXIT_ERROR = 0, 1, 2
 INPUT_TABLE = "_pl_input"
@@ -153,6 +154,7 @@ def check(
         if not data.is_file():
             raise EngineError(f"data file not found: {data}")
         settings = Settings()
+        ready_engine(settings)  # the run must be recordable before any row moves
         db = warehouse or settings.warehouse_path
         db.parent.mkdir(parents=True, exist_ok=True)
         with duckdb.connect(str(db)) as con:
@@ -161,13 +163,13 @@ def check(
             result = Engine(con).run(
                 c, INPUT_TABLE, object_name=object_name, batch_id=batch_id, watermark=watermark
             )
-            runlog.record(con, result, "check")
+        record_run(settings, result, "check")
     except ContractError as exc:
         typer.echo(f"error: invalid contract {exc.source}", err=True)
         for p in exc.problems:
             typer.echo(f"  {p}", err=True)
         raise typer.Exit(EXIT_ERROR) from exc
-    except (EngineError, CompileError, WarehouseError, KeyError, duckdb.Error) as exc:
+    except (EngineError, CompileError, WarehouseError, StoreError, KeyError, duckdb.Error) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(EXIT_ERROR) from exc
     if as_json:

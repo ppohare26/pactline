@@ -29,7 +29,8 @@ from pactline.config import Settings, get_settings
 from pactline.contracts.loader import GOLD_CONTRACTS, load_contracts
 from pactline.engine.runner import Engine, RunResult
 from pactline.engine.sql import qualified
-from pactline.monitoring import runlog
+from pactline.monitoring.signals import IncidentCandidate
+from pactline.store.runs import record_run
 
 log = logging.getLogger(__name__)
 
@@ -131,7 +132,7 @@ def gold_contracts_dir(settings: Settings) -> Path:
 
 def check_contracts(settings: Settings | None = None) -> list[RunResult]:
     """Check every gold table that has a consumer contract. Results are recorded in `ops` (kind
-    `gold_check`) and violations are logged as incident candidates. Nothing in gold changes."""
+    `gold_check`) and violations open or update incidents. Nothing in gold changes."""
     settings = settings or get_settings()
     folder = gold_contracts_dir(settings)
     contracts = load_contracts(folder) if folder.is_dir() else {}
@@ -145,16 +146,15 @@ def check_contracts(settings: Settings | None = None) -> list[RunResult]:
                 result = Engine(mem).run(
                     contract, "gold_in", object_name=name, batch_id=f"GOLD-{name}", run_id=uuid.uuid4().hex
                 )
-            runlog.record(con, result, "gold_check")
-            candidates = runlog.incident_candidates(result, asset=f"gold/{name}")
+            extra = []
             if result.counts.rows_deduplicated:
-                candidates.append(
-                    runlog.IncidentCandidate(
+                extra.append(
+                    IncidentCandidate(
                         f"gold/{name}", f"{name}:duplicate_rows", "high", result.batch_id, result.run_id,
                         f"{result.counts.rows_deduplicated} exact duplicate rows break the table's grain",
                     )
                 )  # fmt: skip
-            runlog.emit(candidates)
+            record_run(settings, result, "gold_check", asset=f"gold/{name}", extra=extra)
             results.append(result)
             log.info(
                 "gold contract checked",
@@ -165,4 +165,21 @@ def check_contracts(settings: Settings | None = None) -> list[RunResult]:
                     "passed": gold_passed(result),
                 },
             )
+    refresh_lineage(settings)
     return results
+
+
+def refresh_lineage(settings: Settings) -> int | None:
+    """Store the asset graph's edges (FR-18). Lineage is metadata: a failure is logged, not raised."""
+    from pactline.store import lineage
+    from pactline.store.db import session
+
+    try:
+        edges = lineage.graph_edges(settings)
+        with session(settings) as s:
+            n = lineage.replace_edges(s, edges)
+    except Exception:
+        log.warning("lineage refresh failed", exc_info=True)
+        return None
+    log.info("lineage refreshed", extra={"edges": n})
+    return n

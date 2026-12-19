@@ -1,10 +1,43 @@
 from __future__ import annotations
 
+import shutil
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture(scope="session")
+def _metadata_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """An empty, migrated SQLite metadata store, migrated once and copied for each test."""
+    from sqlalchemy import make_url
+
+    from pactline.store import db
+
+    path = tmp_path_factory.mktemp("metadata") / "template.sqlite"
+    db.upgrade(make_url(f"sqlite:///{path}"))
+    db.dispose_all()
+    return path
+
+
+@pytest.fixture(autouse=True)
+def metadata_store(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, _metadata_template: Path
+) -> Iterator[str]:
+    """Every test gets its own metadata store (SQLite, ADR-0003), set in PACTLINE_METADATA_URL."""
+    from pactline.config import get_settings
+    from pactline.store import db
+
+    path = tmp_path / "metadata.sqlite"
+    shutil.copyfile(_metadata_template, path)
+    url = f"sqlite:///{path}"
+    monkeypatch.setenv("PACTLINE_METADATA_URL", url)
+    get_settings.cache_clear()
+    yield url
+    get_settings.cache_clear()
+    db.dispose_all()
 
 
 @pytest.fixture

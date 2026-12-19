@@ -1,1 +1,1 @@
-"""FastAPI service. Built in Stage 6."""
+"""REST API (Stage 6): FastAPI over the metadata store, under `/api/v1`."""

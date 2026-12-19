@@ -103,6 +103,17 @@ Comparing version *A* (old) with *B* (new). A change is **breaking** if data val
 
 The diff output lists each change with its class and BC number, and the overall verdict is the most severe change found. `pactline diff old new` prints it and exits 1 when any change is breaking; it also says when the version bump does not match (a breaking change needs a new major version). A change the engine cannot prove safe (for example an edited error-severity `sql` or `custom` rule, or a changed `pattern`) is classified as **breaking** with the reason stated. Fields outside the table are reported as `UNCLASSIFIED` (non-breaking, flagged) so nothing is silently ignored.
 
+## Registry (Stage 6)
+
+`pactline contracts publish [PATHS]` (or `POST /api/v1/contracts`) registers contract versions in the metadata store with their YAML, checksum, data product (`dataProduct`, else the contract id; owner from `team.name`), compiled rules and the classified diff from the previous version. The rules (FR-02):
+
+* the same id and version with the same checksum is a no-op; with other content it is **refused**: publish a new version (T-CON-008);
+* a new version must be greater than every registered one, and a breaking change needs a major bump (the same rule as `pactline diff`);
+* publishing an `active` version deprecates the earlier active ones; an active version cannot be edited or deleted in the database (trigger);
+* relationships resolve against the files published together and every contract already registered.
+
+The Stage 3 file-backed registry (`pactline.contracts.registry`) is kept for its version rules and tests.
+
 ## Shipped contracts
 
 | Contract | Object | Columns | Explicit rules | Notes |

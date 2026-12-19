@@ -27,6 +27,7 @@ from pactline.engine.runner import EngineError
 from pactline.pipelines import gold
 from pactline.pipelines.core import PartitionError, Pipeline
 from pactline.pipelines.recovery import quarantine_summary, replay_batches
+from pactline.store.db import StoreError
 
 EXIT_OK, EXIT_VIOLATIONS, EXIT_ERROR = 0, 1, 2
 
@@ -91,7 +92,7 @@ def replay(
     except ContractError as exc:
         typer.echo(f"error: invalid contract {exc.source}", err=True)
         raise typer.Exit(EXIT_ERROR) from exc
-    except (PartitionError, EngineError, gold.GoldBuildError, duckdb.Error, KeyError) as exc:
+    except (PartitionError, EngineError, StoreError, gold.GoldBuildError, duckdb.Error, KeyError) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(EXIT_ERROR) from exc
     still = sum(r.counts.rows_quarantined for r in results)

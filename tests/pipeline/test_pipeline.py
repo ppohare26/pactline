@@ -27,7 +27,7 @@ from pactline.pipelines.core import (
 )
 from pactline.pipelines.specs import REGISTRY, TELEMETRY, WEATHER, WORK_ORDERS
 from pactline.sources.weather import WeatherError
-from tests.pipeline_helpers import make_pipeline, weather_transport
+from tests.pipeline_helpers import make_pipeline, store_rows, weather_transport
 
 START = date(2026, 1, 1)
 
@@ -283,11 +283,12 @@ def test_gold_contracts_pass_and_slopes_need_two_cycles(reference: Reference) ->
             "SELECT count(*), count(t24_slope_20), count(*) FILTER (WHERE isnan(t24_slope_20)) "
             "FROM gold.ml_rul_features WHERE window_cycles = 1"
         ).fetchone()
-        recorded = con.execute(
-            "SELECT count(DISTINCT object) FROM ops.run_log WHERE kind = 'gold_check'"
-        ).fetchone()
+    recorded = store_rows(
+        reference.pipe.settings,
+        "SELECT count(DISTINCT object_name) FROM pipeline_run WHERE kind = 'gold_check'",
+    )
     assert first is not None and first[0] > 0 and first[1:] == (0, 0)
-    assert recorded == (2,)
+    assert recorded == [(2,)]
 
 
 def test_gold_contracts_catch_nan_and_duplicate_rows(reference: Reference, tmp_path: Path) -> None:

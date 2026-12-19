@@ -2,7 +2,7 @@
 
 **Contract-driven data reliability for a laptop budget.** Pactline turns data contracts from documents into enforced guarantees: [ODCS](https://bitol-io.github.io/open-data-contract-standard/) contracts checked in CI, at ingestion and in production, with row-level quarantine and replay, SLA monitoring, lineage-aware incidents and evaluated AI summaries. It runs entirely on a laptop for $0.
 
-> **Status: `v0.1.0`, Stage 5 of 11 (runtime enforcement).** Contracts are validated, versioned and diffed, and enforced on four sources flowing through landing → bronze → silver/quarantine → gold on Dagster. Quarantined rows are replayed after a contract fix, freshness and volume SLAs are checked on every batch, gold tables are checked against consumer contracts, and every DQ scenario can be injected as a fault. Incidents, the metadata store and the API arrive in Stage 6. See the [roadmap](docs/roadmap.md).
+> **Status: Stage 6 of 11 (metadata store and API), after `v0.1.0`.** Contracts are validated, versioned and diffed, and enforced on four sources flowing through landing → bronze → silver/quarantine → gold on Dagster. Quarantined rows are replayed after a contract fix, freshness and volume SLAs are checked on every batch, and gold tables are checked against consumer contracts. Every run, check, incident and lineage edge is recorded in PostgreSQL, and a REST API serves them. See the [roadmap](docs/roadmap.md).
 
 [![CI](https://github.com/ppohare26/pactline/actions/workflows/ci.yml/badge.svg)](https://github.com/ppohare26/pactline/actions/workflows/ci.yml)
 
@@ -44,8 +44,8 @@ Prerequisites: [uv](https://docs.astral.sh/uv/), Docker Desktop, `make`. uv inst
 
 ```bash
 git clone https://github.com/ppohare26/pactline.git && cd pactline
-make setup              # dependencies, git hooks, .env with a random local DB password
-make up                 # PostgreSQL 16 in Docker, then `pactline doctor`
+make setup              # dependencies, git hooks, .env with random local passwords and an API key
+make up                 # PostgreSQL 16 in Docker, `pactline db upgrade`, then `pactline doctor`
 make check              # lint, strict types, unit + design tests
 make test-integration   # tests against the running database
 ```
@@ -84,7 +84,7 @@ make dbt-docs                 # gold-layer docs and lineage on http://127.0.0.1:
 make data && make demo   # about 20 s, in an isolated workspace (data/demo)
 ```
 
-The demo loads two clean days, then a day where the maintenance system starts sending a new work-order type. Those rows are quarantined (nothing bad reaches silver or gold). The contract owner accepts the new type as a non-breaking minor version, `pactline replay` moves the rows to silver exactly once, gold is rebuilt and checked, and a second replay has nothing to do. Every step's exit code is asserted.
+The demo registers the contracts, loads two clean days, then a day where the maintenance system starts sending a new work-order type. Those rows are quarantined (nothing bad reaches silver or gold) and an incident opens. The contract owner publishes the new type as a non-breaking minor version, `pactline replay` moves the rows to silver exactly once, the incident resolves itself, gold is rebuilt and checked, and a second replay has nothing to do. Every step's exit code is asserted. The demo uses its own SQLite metadata store, so it needs no database.
 
 ### Quarantine, replay and faults
 
@@ -97,7 +97,19 @@ uv run pactline pipeline run --days 2 --fault dq09-outage@2026-01-02T12   # fres
 uv run pactline pipeline gold                  # dbt build + gold consumer contracts
 ```
 
-`pactline replay` exits 0 when every replayed row now passes (or nothing was open) and 1 when rows are still quarantined or gold failed. Run and check results are recorded in the warehouse's `ops` schema; problems that will open incidents in Stage 6 are logged as `incident_candidate` events with a stable fingerprint. In the Dagster UI the same results appear as asset checks (`contract_schema`, `contract_rules`, `reconciliation`, `freshness`, `volume`, and `contract` on the gold tables).
+`pactline replay` exits 0 when every replayed row now passes (or nothing was open) and 1 when rows are still quarantined or gold failed. Runs and checks are recorded in the metadata store, where failures open incidents (one per asset and rule). In the Dagster UI the same results appear as asset checks (`contract_schema`, `contract_rules`, `reconciliation`, `freshness`, `volume`, and `contract` on the gold tables).
+
+### Metadata store, incidents and the API
+
+```bash
+uv run pactline db upgrade                     # migrate PostgreSQL (make up does this)
+uv run pactline contracts publish              # register every contract version (refuses a changed version)
+uv run pactline incidents list                 # open incidents; then: incidents ack ID / resolve ID --root-cause ...
+uv run pactline lineage show silver/engine_telemetry   # upstream and downstream assets
+make api                                       # REST API on http://127.0.0.1:8000, docs at /docs
+```
+
+Read routes need no key; write routes (`POST /contracts`, replay, discard, `PATCH /incidents/{id}`) need the `X-API-Key` from `.env`. Routes and rules: [architecture §5](docs/architecture.md#5-rest-api); tables: [data model §2](docs/data-model.md#2-metadata-store-postgresql).
 
 ## Stack ($0)
 

@@ -80,9 +80,33 @@ def _check_postgres(settings: Settings, timeout_s: int = 3) -> Check:
     return Check("postgres", True, f"{settings.pg_host}:{settings.pg_port}/{settings.pg_db}, server {server}")
 
 
+def _check_metadata(settings: Settings) -> Check:
+    from pactline.store import db
+
+    try:
+        engine = db.ready_engine(settings)
+    except db.StoreError as exc:
+        return Check("metadata", False, str(exc).splitlines()[0])
+    return Check("metadata", True, f"{db.describe(engine.url)} at revision {db.head_revision()}")
+
+
+def _check_api(url: str, timeout_s: int = 5) -> Check:
+    import httpx
+
+    target = url.rstrip("/") + "/api/v1/ready"
+    try:
+        r = httpx.get(target, timeout=timeout_s)
+    except httpx.HTTPError as exc:
+        return Check("api", False, f"{target}: {type(exc).__name__}")
+    return Check("api", r.status_code == 200, f"{target}: HTTP {r.status_code}")
+
+
 @app.command()
 def doctor(
     skip_db: Annotated[bool, typer.Option("--skip-db", help="Do not try to reach PostgreSQL.")] = False,
+    api_url: Annotated[
+        str | None, typer.Option("--api-url", help="Also check a running API, e.g. http://127.0.0.1:8000.")
+    ] = None,
 ) -> None:
     """Check that the local environment is ready."""
     try:
@@ -103,6 +127,9 @@ def doctor(
     ]
     if not skip_db:
         checks.append(_check_postgres(settings))
+        checks.append(_check_metadata(settings))
+    if api_url:
+        checks.append(_check_api(api_url))
 
     for c in checks:
         typer.echo(f"{'PASS' if c.ok else 'FAIL'}  {c.name:<10} {c.detail}")
@@ -122,3 +149,7 @@ cli_replay.register(app)
 from pactline.cli_pipeline import pipeline_app  # noqa: E402 - registers `pactline pipeline ...`
 
 app.add_typer(pipeline_app, name="pipeline")
+
+from pactline import cli_store  # noqa: E402 - registers `db`, `contracts`, `incidents`, `lineage`, `serve`
+
+cli_store.register(app)

@@ -91,3 +91,19 @@ def test_shipped_exceptions_are_complete(tmp_path: Path) -> None:
     )
     with pytest.raises(SystemExit, match="needs a reason"):
         audit.load_accepted(bad)
+
+
+@pytest.mark.parametrize(("code", "stdout"), [(1, ""), (0, "not json"), (2, "{}")])
+def test_an_audit_without_a_report_fails_closed(
+    monkeypatch: pytest.MonkeyPatch, code: int, stdout: str
+) -> None:
+    """pip-audit can exit 1 with no report (e.g. the advisory service is unreachable)."""
+    import subprocess
+
+    def fake_run(*_: object, **__: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess([], code, stdout=stdout, stderr="boom")
+
+    monkeypatch.setattr(audit.subprocess, "run", fake_run)
+    with pytest.raises(SystemExit) as exc:
+        audit.run_pip_audit()
+    assert "pip-audit" in str(exc.value)

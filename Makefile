@@ -6,7 +6,7 @@ COMPOSE ?= docker compose
 
 .PHONY: help setup env up down up-full logs ps lint format typecheck test test-integration test-all \
         cov cov-gate design-check security check clean data test-data bench parity \
-        pipeline dagster dbt-docs
+        pipeline dagster dbt-docs demo
 
 CMAPSS_DIR ?= data/landing/cmapss
 DAYS ?= 3
@@ -89,6 +89,9 @@ bench: ## NFR-03/04 benchmark: 5M telemetry rows, DuckDB capped at 1.5 GB (needs
 # ---------------------------------------------------------------- pipelines (Stage 4)
 pipeline: ## Load DAYS simulated days (default 3) landing -> gold, then dbt build (needs `make data`)
 	$(UV) run pactline pipeline run --days $(DAYS)
+
+demo: ## The v0.1.0 demo: quarantine -> fix the contract -> replay -> gold (isolated in data/demo; needs `make data`)
+	PACTLINE_CMAPSS_DIR=$(CMAPSS_DIR) ./scripts/demo.sh
 
 dagster: ## Open the Dagster UI on http://127.0.0.1:3000 (telemetry off, one warehouse writer)
 	@mkdir -p $(DAGSTER_HOME)

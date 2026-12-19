@@ -3,6 +3,7 @@ T-PIPE-007 / DQ-02 (a 3-day backfill gives exactly the result of 72 hourly runs)
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import dagster as dg
@@ -15,6 +16,7 @@ from tests.pipeline_helpers import make_pipeline
 
 RANGE_START = "dagster/asset_partition_range_start"
 RANGE_END = "dagster/asset_partition_range_end"
+START_DAY = date(2026, 1, 1)
 SOURCES = ("asset_registry", "work_orders", "weather_hourly", "engine_telemetry")
 
 
@@ -136,3 +138,68 @@ def test_backfill_equals_incremental_hourly_runs(tmp_path: Path, cmapss_dir: Pat
     assert len(a) >= 15
     assert a == b
     assert int(a["silver.engine_telemetry"].split(":")[0]) > 5000
+
+
+# ---------------------------------------------------------------- Stage 5: asset checks
+def test_contract_checks_are_asset_checks(tmp_path: Path, cmapss_dir: Path) -> None:
+    graph = _graph(_defs(make_pipeline(tmp_path, cmapss_dir)))
+    checks = {(("/".join(k.asset_key.path)), k.name) for k in graph.asset_check_keys}
+    for src in SOURCES:
+        for name in definitions.SILVER_CHECKS:
+            assert (f"silver/{src}", name) in checks
+    assert {("gold/fct_flight_cycle", "contract"), ("gold/ml_rul_features", "contract")} <= checks
+
+
+def _evaluations(result: dg.ExecuteInProcessResult) -> dict[tuple[str, str], dg.AssetCheckEvaluation]:
+    return {("/".join(e.asset_key.path), e.check_name): e for e in result.get_asset_check_evaluations()}
+
+
+def test_faults_surface_as_failed_checks_without_failing_the_run(tmp_path: Path, cmapss_dir: Path) -> None:
+    """DQ-05, DQ-19 and DQ-09 through Dagster: the steps succeed (the pipeline handled the
+    problem); the checks fail; ops records the same outcomes as the CLI path."""
+    from pactline.sources import faults
+
+    chosen = [
+        "dq05-missing-column@2026-01-01T03",
+        "dq19-type-change@2026-01-01T04",
+        "dq09-outage@2026-01-01T06",
+    ]
+    pipe = make_pipeline(tmp_path, cmapss_dir, faults=[faults.parse(f, START_DAY) for f in chosen])
+    defs = _defs(pipe)
+    instance = dg.DagsterInstance.ephemeral()
+    assert (
+        defs.resolve_job_def("daily_sources")
+        .execute_in_process(partition_key="2026-01-01", instance=instance)
+        .success
+    )
+    hourly = defs.resolve_job_def("hourly_telemetry")
+    res = hourly.execute_in_process(
+        instance=instance, tags={RANGE_START: "2026-01-01-00:00", RANGE_END: "2026-01-01-12:00"}
+    )
+    assert res.success
+    ev = _evaluations(res)
+    schema = ev[("silver/engine_telemetry", "contract_schema")]
+    assert not schema.passed and schema.severity == dg.AssetCheckSeverity.ERROR
+    assert "GW-20260101T03" in str(schema.metadata["batches"].value)
+    assert "GW-20260101T04" in str(schema.metadata["batches"].value)
+    assert not ev[("silver/engine_telemetry", "volume")].passed  # outage hours
+    assert not ev[("silver/engine_telemetry", "freshness")].passed
+    assert ev[("silver/engine_telemetry", "reconciliation")].passed
+    with pipe.connect() as con:
+        rows = con.execute(
+            "SELECT batch_id, status FROM ops.run_log WHERE status <> 'succeeded' ORDER BY 1"
+        ).fetchall()
+    assert rows[:2] == [("GW-20260101T03", "blocked"), ("GW-20260101T04", "blocked")]
+    assert [s for _, s in rows[2:]] == ["no_delivery"] * 6
+
+
+def test_gold_contracts_run_as_asset_checks(tmp_path: Path, cmapss_dir: Path) -> None:
+    pipe = make_pipeline(tmp_path, cmapss_dir)
+    pipe.run_days(date(2026, 1, 1), 1)
+    res = (
+        _defs(pipe).resolve_job_def("gold_build").execute_in_process(instance=dg.DagsterInstance.ephemeral())
+    )
+    assert res.success
+    ev = _evaluations(res)
+    for table in ("fct_flight_cycle", "ml_rul_features"):
+        assert ev[(f"gold/{table}", "contract")].passed

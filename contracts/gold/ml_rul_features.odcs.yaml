@@ -1,0 +1,182 @@
+# Pactline consumer-side contract on a gold table (Stage 5). Gold is rebuilt by dbt, so a
+# violation fails the gold contract check; it never quarantines rows (docs/contracts.md).
+apiVersion: v3.2.0
+kind: DataContract
+id: pactline-gold-ml-rul-features
+name: RUL features (consumer contract)
+version: 1.0.0
+status: active
+domain: engine-health
+tags: [gold, consumer, demo]
+contractCreatedTs: "2026-12-14T00:00:00Z"
+description:
+  purpose: >-
+    One row per engine per cycle of model-ready features for the remaining-useful-life
+    experiment (FR-25). The model trains on it directly, so a NaN or an out-of-range value would
+    silently corrupt training.
+  usage: Training and evaluation data for the baseline RUL model (Stage 9).
+  limitations: >-
+    Features are z-scores within each operating regime; slopes need two cycles in the window.
+    Labels exist only for engines whose removal is recorded.
+team:
+  name: ml-reliability
+  description: Fictional team that consumes this gold table.
+  members:
+    - username: ml-reliability-owner
+      role: owner
+servers:
+  - server: local-gold
+    type: duckdb
+    environment: dev
+    database: ./data/warehouse/pactline.duckdb
+    schema: gold
+customProperties:
+  - property: pactlineContractKey
+    value: ml_rul_features
+  - property: dataProduct
+    value: rul-features
+  - property: schemaFailureMode
+    value: blockBatch
+schema:
+  - name: ml_rul_features
+    physicalName: ml_rul_features
+    physicalType: table
+    logicalType: object
+    description: Feature table for the RUL experiment.
+    dataGranularityDescription: engine_serial x cycle
+    properties:
+      - name: engine_serial
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+      - name: cycle
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        logicalTypeOptions: { minimum: 1 }
+      - name: date_key
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        logicalTypeOptions: { minimum: 20200101, maximum: 20991231 }
+      - name: operating_regime
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+        enum:
+          - { value: sea_level }
+          - { value: alt_10k }
+          - { value: alt_20k }
+          - { value: alt_25k }
+          - { value: alt_35k }
+          - { value: alt_42k }
+      - name: t24_mean_10
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 10-cycle rolling mean of the regime-standardised sensor (a z-score); NaN fails the range.
+      - name: t24_slope_20
+        logicalType: number
+        physicalType: DOUBLE
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 20-cycle slope of the regime-standardised sensor; NULL (not NaN) below two cycles.
+      - name: t30_mean_10
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 10-cycle rolling mean of the regime-standardised sensor (a z-score); NaN fails the range.
+      - name: t30_slope_20
+        logicalType: number
+        physicalType: DOUBLE
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 20-cycle slope of the regime-standardised sensor; NULL (not NaN) below two cycles.
+      - name: t50_mean_10
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 10-cycle rolling mean of the regime-standardised sensor (a z-score); NaN fails the range.
+      - name: t50_slope_20
+        logicalType: number
+        physicalType: DOUBLE
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 20-cycle slope of the regime-standardised sensor; NULL (not NaN) below two cycles.
+      - name: p30_mean_10
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 10-cycle rolling mean of the regime-standardised sensor (a z-score); NaN fails the range.
+      - name: p30_slope_20
+        logicalType: number
+        physicalType: DOUBLE
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 20-cycle slope of the regime-standardised sensor; NULL (not NaN) below two cycles.
+      - name: ps30_mean_10
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 10-cycle rolling mean of the regime-standardised sensor (a z-score); NaN fails the range.
+      - name: ps30_slope_20
+        logicalType: number
+        physicalType: DOUBLE
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 20-cycle slope of the regime-standardised sensor; NULL (not NaN) below two cycles.
+      - name: phi_mean_10
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 10-cycle rolling mean of the regime-standardised sensor (a z-score); NaN fails the range.
+      - name: phi_slope_20
+        logicalType: number
+        physicalType: DOUBLE
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 20-cycle slope of the regime-standardised sensor; NULL (not NaN) below two cycles.
+      - name: bpr_mean_10
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 10-cycle rolling mean of the regime-standardised sensor (a z-score); NaN fails the range.
+      - name: bpr_slope_20
+        logicalType: number
+        physicalType: DOUBLE
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 20-cycle slope of the regime-standardised sensor; NULL (not NaN) below two cycles.
+      - name: htbleed_mean_10
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 10-cycle rolling mean of the regime-standardised sensor (a z-score); NaN fails the range.
+      - name: htbleed_slope_20
+        logicalType: number
+        physicalType: DOUBLE
+        logicalTypeOptions: { minimum: -50, maximum: 50 }
+        description: 20-cycle slope of the regime-standardised sensor; NULL (not NaN) below two cycles.
+      - name: window_cycles
+        logicalType: integer
+        physicalType: BIGINT
+        required: true
+        logicalTypeOptions: { minimum: 1, maximum: 20 }
+      - name: rul_cycles
+        logicalType: integer
+        physicalType: INTEGER
+        logicalTypeOptions: { minimum: 0 }
+        description: Remaining useful life in cycles; NULL until the engine's removal is recorded. Never negative.
+    quality:
+      - id: rul_rows_present
+        name: The feature table is not empty
+        type: library
+        metric: rowCount
+        mustBeGreaterThan: 0
+        dimension: completeness
+        severity: error

@@ -231,16 +231,49 @@ class Simulation:
         )
 
     # ------------------------------------------------------------------ queries for one partition
-    def telemetry_sql(self) -> str:
+    def telemetry_sql(self, backlog: bool = False) -> str:
+        """Rows received in hour `$hour`. With `backlog`, also every row the gateway held back since
+        `$from` (an outage, DQ-09): it delivers them in `$hour`, received on reconnection."""
         sensors = ", ".join(f"r.{s}" for s in SENSOR_COLUMNS)
         regime = REGIME_SQL.replace("op_setting_1", "r.op_setting_1")
+        if backlog:
+            batch, received = "strftime($hour, '%Y%m%dT%H')", "greatest(f.received_at, $hour)"
+            window = "f.batch_hour BETWEEN $from AND $hour"
+        else:
+            batch, received, window = (
+                "strftime(f.batch_hour, '%Y%m%dT%H')",
+                "f.received_at",
+                "f.batch_hour = $hour",
+            )
         return f"""SELECT f.engine_serial, f.cycle, f.event_time,
-                   'GW-' || strftime(f.batch_hour, '%Y%m%dT%H') AS gateway_batch_id,
-                   f.received_at AS gateway_received_at,
+                   'GW-' || {batch} AS gateway_batch_id,
+                   {received} AS gateway_received_at,
                    r.op_setting_1, r.op_setting_2, r.op_setting_3, {regime} AS operating_regime, {sensors}
             FROM feed f JOIN raw r USING (engine_serial, cycle)
-            WHERE f.batch_hour = $hour
+            WHERE {window}
             ORDER BY md5(strftime($hour, '%Y%m%dT%H') || ':' || f.engine_serial || ':' || f.cycle)"""
+
+    def busiest_engine(self, start: datetime, end: datetime, subset: str | None = None) -> str | None:
+        """The engine with the most flights received in `[start, end)` (ties: lowest serial)."""
+        like = f"ESN-{subset}-%" if subset else "%"
+        rows = self.query(
+            "SELECT engine_serial FROM feed WHERE batch_hour >= $s AND batch_hour < $e "
+            "AND engine_serial LIKE $like GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 1",
+            {"s": start, "e": end, "like": like},
+        )
+        return str(rows[0][0]) if rows else None
+
+    def first_value(self, engine: str, column: str, start: datetime) -> float | None:
+        """`column` of the engine's first flight received at or after `start`."""
+        if column not in SENSOR_COLUMNS:
+            raise ValueError(f"not a sensor column: {column}")
+        rows = self.query(
+            f"SELECT r.{column} FROM feed f JOIN raw r USING (engine_serial, cycle) "
+            "WHERE f.engine_serial = $e AND f.batch_hour >= $s ORDER BY f.cycle LIMIT 1",
+            {"e": engine, "s": start},
+        )
+        value = rows[0][0] if rows else None
+        return float(value) if isinstance(value, int | float) else None
 
     def is_redelivered(self, hour: datetime) -> bool:
         with self._lock:

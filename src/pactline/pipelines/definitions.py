@@ -24,8 +24,11 @@ import dagster as dg
 from dagster_dbt import DagsterDbtTranslator, DbtCliResource, dbt_assets
 
 from pactline.config import Settings, get_settings
+from pactline.contracts.loader import load_contracts
+from pactline.logs import log_context
 from pactline.pipelines import gold
-from pactline.pipelines.core import Key, Pipeline
+from pactline.pipelines.core import Enforced, Key, Pipeline
+from pactline.pipelines.layers import SchemaChangeError
 from pactline.pipelines.specs import REGISTRY, SOURCES, TELEMETRY, WORK_ORDERS, Grain, SourceSpec
 
 WAREHOUSE_POOL = "warehouse"
@@ -87,11 +90,19 @@ def _source_assets(spec: SourceSpec, parts: Mapping[Grain, dg.PartitionsDefiniti
     )
     def bronze(context: dg.AssetExecutionContext) -> dg.MaterializeResult[Any]:
         pipe: Pipeline = getattr(context.resources, RESOURCE)
-        rows = 0
+        rows, missing, blocked = 0, 0, 0
         with pipe.connect() as con:
             for k in _keys(context, spec):
-                rows += pipe.bronze(con, spec, k).rows
-        return dg.MaterializeResult(metadata={"rows": rows})
+                if not pipe.landed_files(spec, k):
+                    missing += 1  # not delivered: the enforce step records it and checks volume
+                    continue
+                try:
+                    rows += pipe.bronze(con, spec, k).rows
+                except SchemaChangeError:
+                    blocked += 1  # kept out of bronze; the contract_schema check reports it
+        return dg.MaterializeResult(
+            metadata={"rows": rows, "not_delivered": missing, "type_changes": blocked}
+        )
 
     deps: list[dg.AssetDep] = [dg.AssetDep(bronze_key)]
     if spec.fk_snapshot:
@@ -112,30 +123,117 @@ def _source_assets(spec: SourceSpec, parts: Mapping[Grain, dg.PartitionsDefiniti
                 description=f"quarantine.{spec.name}: rows that failed an error rule, with rule ids.",
             ),
         ],
+        check_specs=[
+            dg.AssetCheckSpec(name, asset=silver_key, description=text)
+            for name, text in SILVER_CHECKS.items()
+        ],
         name=f"enforce_{spec.name}",
         pool=WAREHOUSE_POOL,
         retry_policy=STEP_RETRY,
         **common,
     )
-    def enforce(context: dg.AssetExecutionContext) -> Iterator[dg.MaterializeResult[Any]]:
+    def enforce(context: dg.AssetExecutionContext) -> Iterator[Any]:
         pipe: Pipeline = getattr(context.resources, RESOURCE)
+        results: list[Enforced] = []
+        with pipe.connect() as con:
+            for k in _keys(context, spec):
+                with log_context(run_id=context.run.run_id, partition=spec.batch_id(k), source=spec.name):
+                    results.append(pipe.enforce(con, spec, k, context.run.run_id))
         totals = dict.fromkeys(
             ("rows_in", "rows_valid", "rows_quarantined", "rows_deduplicated", "rows_warned"), 0
         )
-        blocked: list[str] = []
-        with pipe.connect() as con:
-            for k in _keys(context, spec):
-                result = pipe.silver(con, spec, k, context.run.run_id)
-                for name in totals:
-                    totals[name] += getattr(result.counts, name)
-                if result.status == "blocked":
-                    blocked.append(result.batch_id)
+        for r in results:
+            for name in totals:
+                totals[name] += getattr(r.silver.counts, name)
+        blocked = [r.silver.batch_id for r in results if r.silver.status == "blocked"]
         # A single-run backfill covers many partitions; these are totals for the whole run.
-        meta = {**totals, "partitions_in_run": len(context.partition_keys), "blocked_batches": len(blocked)}
+        meta = {
+            **totals,
+            "partitions_in_run": len(context.partition_keys),
+            "blocked_batches": len(blocked),
+            "incident_candidates": sum(len(r.incidents) for r in results),
+        }
         yield dg.MaterializeResult(asset_key=silver_key, metadata=meta)
         yield dg.MaterializeResult(asset_key=quarantine_key, metadata={"rows": totals["rows_quarantined"]})
+        yield from silver_checks(silver_key, results)
 
     return [landing, bronze, enforce]
+
+
+SILVER_CHECKS = {
+    "contract_schema": "No batch in the run was blocked by the contract's schema checks (DQ-05, DQ-19).",
+    "contract_rules": "No row failed an error rule (failing rows are quarantined, not published).",
+    "reconciliation": "rows in = valid + quarantined + deduplicated for every batch (FR-06).",
+    "freshness": "The newest published event is within the contract's latency SLA (FR-15, DQ-09).",
+    "volume": "Every batch was delivered with the row count the contract expects (FR-15, DQ-10).",
+}
+
+
+def _sample(batches: Sequence[str]) -> str:
+    return ", ".join(batches[:10]) + (f" (+{len(batches) - 10} more)" if len(batches) > 10 else "")
+
+
+def silver_checks(asset: dg.AssetKey, results: Sequence[Enforced]) -> Iterator[dg.AssetCheckResult]:
+    """One result per check, over every partition of the run. Quarantine and SLA breaches are
+    warnings: the pipeline handled them. A blocked batch or a reconciliation mismatch is an error."""
+
+    def result(name: str, failing: list[str], severity: dg.AssetCheckSeverity, **meta: Any) -> Any:
+        return dg.AssetCheckResult(
+            asset_key=asset, check_name=name, passed=not failing, severity=severity,
+            metadata={"failing_batches": len(failing), "batches": _sample(failing), **meta},
+        )  # fmt: skip
+
+    warn, error = dg.AssetCheckSeverity.WARN, dg.AssetCheckSeverity.ERROR
+    silver = [r.silver for r in results]
+    yield result("contract_schema", [r.batch_id for r in silver if r.status == "blocked"], error)
+    yield result(
+        "contract_rules",
+        [r.batch_id for r in silver if r.counts.rows_quarantined or r.failed_dataset_errors],
+        warn,
+        rows_quarantined=sum(r.counts.rows_quarantined for r in silver),
+    )
+    # A blocked batch published nothing, so it has nothing to reconcile (its rows_in is what arrived).
+    unreconciled = [r.batch_id for r in silver if r.status != "blocked" and not r.counts.reconciled]
+    yield result("reconciliation", unreconciled, error)
+    for name, kind in (("freshness", "latency"), ("volume", "rowCount")):
+        failing = [r.silver.batch_id for r in results if any(s.breached and s.kind == kind for s in r.sla)]
+        yield result(name, failing, warn)
+
+
+def _gold_checks(settings: Settings) -> list[Any]:
+    """gold/<table> `contract`: the table against its consumer contract (contracts/gold)."""
+    folder = gold.gold_contracts_dir(settings)
+    names = sorted(load_contracts(folder)) if folder.is_dir() else []
+    if not names:
+        return []
+
+    @dg.multi_asset_check(
+        name="gold_contracts",
+        specs=[
+            dg.AssetCheckSpec(
+                "contract",
+                asset=dg.AssetKey(["gold", n]),
+                description=f"gold.{n} meets its consumer contract (no violating or duplicate rows).",
+            )
+            for n in names
+        ],
+        pool=WAREHOUSE_POOL,
+    )
+    def gold_contracts() -> Iterator[dg.AssetCheckResult]:
+        for r in gold.check_contracts(settings):
+            yield dg.AssetCheckResult(
+                asset_key=dg.AssetKey(["gold", r.object_name]),
+                check_name="contract",
+                passed=gold.gold_passed(r),
+                metadata={
+                    "contract_version": r.contract_version,
+                    "rows": r.counts.rows_in,
+                    "violating_rows": r.counts.rows_quarantined,
+                    "duplicate_rows": r.counts.rows_deduplicated,
+                },
+            )
+
+    return [gold_contracts]
 
 
 class GoldTranslator(DagsterDbtTranslator):
@@ -187,6 +285,7 @@ def build_definitions(settings: Settings | None = None, pipeline: Pipeline | Non
     project = str(Path(settings.dbt_project_dir).resolve())
     return dg.Definitions(
         assets=assets,
+        asset_checks=_gold_checks(settings),
         jobs=[daily, hourly, gold_job],
         schedules=[
             dg.build_schedule_from_partitioned_job(daily, hour_of_day=0, minute_of_hour=30),

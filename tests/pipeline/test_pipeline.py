@@ -9,6 +9,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import logging
+import shutil
 from collections.abc import Iterator
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -270,6 +271,44 @@ def test_gold_builds_every_model_and_passes_every_dbt_test(reference: Reference)
     assert len(tests) >= 30
     grain = [t for t in tests if "unique" in t]
     assert len(grain) >= 7  # a uniqueness (grain) test on every table that has a key
+
+
+def test_gold_contracts_pass_and_slopes_need_two_cycles(reference: Reference) -> None:
+    """Gold consumer contracts (Stage 5) and D-018: a one-cycle window has no slope (NULL, not NaN)."""
+    results = gold.check_contracts(reference.pipe.settings)
+    assert {r.object_name for r in results} == {"fct_flight_cycle", "ml_rul_features"}
+    assert all(gold.gold_passed(r) and r.counts.rows_in > 0 for r in results)
+    with reference.pipe.connect() as con:
+        first = con.execute(
+            "SELECT count(*), count(t24_slope_20), count(*) FILTER (WHERE isnan(t24_slope_20)) "
+            "FROM gold.ml_rul_features WHERE window_cycles = 1"
+        ).fetchone()
+        recorded = con.execute(
+            "SELECT count(DISTINCT object) FROM ops.run_log WHERE kind = 'gold_check'"
+        ).fetchone()
+    assert first is not None and first[0] > 0 and first[1:] == (0, 0)
+    assert recorded == (2,)
+
+
+def test_gold_contracts_catch_nan_and_duplicate_rows(reference: Reference, tmp_path: Path) -> None:
+    """The gold check only reads gold: violations are reported, never repaired or moved."""
+    copy = tmp_path / "w.duckdb"
+    shutil.copy(reference.pipe.settings.warehouse_path, copy)
+    settings = reference.pipe.settings.model_copy(update={"warehouse_path": copy})
+    with duckdb.connect(str(copy)) as con:
+        con.execute(
+            "UPDATE gold.ml_rul_features SET t24_slope_20 = 'NaN'::DOUBLE "
+            "WHERE rowid = (SELECT min(rowid) FROM gold.ml_rul_features)"
+        )
+        con.execute("INSERT INTO gold.fct_flight_cycle SELECT * FROM gold.fct_flight_cycle LIMIT 1")
+        before = layer_fingerprints(con, ("gold",))
+    res = {r.object_name: r for r in gold.check_contracts(settings)}
+    rul, ffc = res["ml_rul_features"], res["fct_flight_cycle"]
+    assert not gold.gold_passed(rul) and rul.counts.rows_quarantined == 1
+    assert any(r.failed_rows == 1 and "t24_slope_20" in r.key for r in rul.rule_results)
+    assert not gold.gold_passed(ffc) and ffc.counts.rows_deduplicated == 1
+    with duckdb.connect(str(copy)) as con:
+        assert layer_fingerprints(con, ("gold",)) == before
 
 
 def test_gold_rebuild_is_byte_identical(reference: Reference) -> None:

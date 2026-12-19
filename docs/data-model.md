@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Stage 1 design. Physical DDL is written in Stage 3 (warehouse) and Stage 6 (metadata, as Alembic migrations).
+**Status:** warehouse built (Stages 3–5); metadata store designed, built in Stage 6 (Alembic migrations). Until then, run records live in the warehouse's `ops` schema (§1, Stage 5).
 
 ## 1. Warehouse (DuckDB)
 
@@ -15,6 +15,21 @@
 Silver and quarantine keep contract columns with the contract's physical types; extra (drifted) source columns stay in bronze only.
 
 **Partitions (Stage 4).** `_batch_id` is the partition: `GW-YYYYMMDDTHH` (telemetry, hourly), `REG-YYYYMMDD`, `WOX-YYYYMMDD`, `WX-YYYYMMDD` (daily). Loading a partition deletes its earlier rows and inserts the new ones in one transaction, in bronze and in silver/quarantine ([spec §9a](specs/rule-compilation.md#9a-partition-scope-stage-4)). Bronze grows additively: a new source column is added (nullable); a changed type stops the load. Telemetry `_source_file` names the landed file, so a duplicate delivery (`….r1.parquet`) stays traceable.
+
+**Delivery record (Stage 5).** `bronze._pl_delivery` (`table_name`, `_batch_id`, `columns VARCHAR[]`, `blocked` JSON, `_ingested_at`) holds one row per batch: the columns its latest delivery actually had, and, when a column's type changed, why it was kept out of bronze. Because bronze is the union of every delivery's columns, silver reads only the delivered ones, so a dropped column is *missing* (DQ-05 blocks) rather than NULL (D-019).
+
+**Replay (Stage 5).** A replayed quarantine row becomes `_replay_status = 'replayed'` with `_replay_run_id`; its silver copy keeps the original `_batch_id` and carries the replay's `_run_id` ([spec §8](specs/rule-compilation.md#8-replay-fr-09-stage-5)). Rows that still fail stay `open` with their current `_failed_rules`. `discarded` is reserved for Stage 6.
+
+### Run records: the `ops` schema (Stage 5, until Stage 6)
+
+Decision A of the Stage 5 plan: run, check and SLA results are written to DuckDB until the metadata store exists. Stage 6 moves them to `pipeline_run`, `check_result` and `sla_status` in PostgreSQL (§2).
+
+| Table | Grain | Columns |
+|---|---|---|
+| `ops.run_log` | One row per engine run and batch | `run_id`, `kind` (`load`, `replay`, `gold_check`), `object`, `batch_id`, `contract_id`, `contract_version`, `status` (`succeeded`, `blocked`, `no_delivery`), `rows_in`, `rows_valid`, `rows_quarantined`, `rows_deduplicated`, `rows_warned`, `reconciled`, `duration_s`, `recorded_at` |
+| `ops.check_result` | One row per check of a run | `run_id`, `object`, `batch_id`, `check_kind` (`schema`, `rule`, `dataset`, `sla`), `check_id`, `severity`, `passed` (NULL = not evaluated), `failed_rows`, `observed`, `threshold` (JSON), `detail`, `recorded_at` |
+
+A run and its checks are written in one transaction. **Incident candidates** (decision B) are not stored: each is a JSON log event `incident_candidate` with `fingerprint = sha256(asset|rule)[:16]`, `severity` (`critical` for a blocked batch or a reconciliation mismatch, `high` for quarantined error rows, failed error dataset rules and SLA breaches), `asset`, `rule`, `batch_id`, `run_id` and `detail`. Stage 6 opens and deduplicates incidents on the same fingerprint.
 
 ### Gold (dbt star schema)
 
@@ -43,6 +58,10 @@ erDiagram
 **`dim_asset` (SCD type 2).** Tracked attributes: base, status, model. A new version starts on the first daily snapshot where any of them changed. `valid_to` is the day before the next version, or `9999-12-31` for the current one. The first version is valid from the install date, so telemetry and work orders from before the first snapshot still find their engine. Facts join on `engine_serial` and event date between `valid_from` and `valid_to`.
 
 **Determinism.** Gold aggregates use exact `DECIMAL` arithmetic (`exact_avg` macro, DECIMAL regime statistics), so a rebuild gives byte-identical tables whatever the physical row order (T-PIPE-002 on gold). Floating-point sums depended on row order; this was found in Stage 4 QA (D-012).
+
+**Consumer contracts (Stage 5).** `fct_flight_cycle` and `ml_rul_features` have ODCS contracts in `contracts/gold/`. After every gold build they are checked by the same engine on a read-only snapshot of the table (copied to Parquet, checked in memory): gold is never changed or quarantined; violations are reported, recorded in `ops` (kind `gold_check`) and raised as incident candidates. An exact duplicate row also fails, because it breaks the table's grain.
+
+**`ml_rul_features` slopes** need at least 2 cycles in the 20-cycle window; with one cycle the slope is NULL, not NaN (D-018).
 
 **Data-quality coverage** in `agg_asset_health_daily` = valid cycles / (valid + quarantined cycles) for that engine and day. It makes the cost of bad data visible to the consumer, not just to the platform.
 

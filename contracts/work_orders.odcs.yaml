@@ -124,7 +124,7 @@ schema:
       - name: closed_at
         logicalType: timestamp
         physicalType: TIMESTAMP
-        required: false
+        required: true
         description: Null while the work order is open or in progress.
       - name: labor_hours
         logicalType: number

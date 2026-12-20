@@ -2,14 +2,14 @@
 
 **Contract-driven data reliability for a laptop budget.** Pactline turns data contracts from documents into enforced guarantees: [ODCS](https://bitol-io.github.io/open-data-contract-standard/) contracts checked in CI, at ingestion and in production, with row-level quarantine and replay, SLA monitoring, lineage-aware incidents and evaluated AI summaries. It runs entirely on a laptop for $0.
 
-> **Status: Stage 6 of 11 (metadata store and API), after `v0.1.0`.** Contracts are validated, versioned and diffed, and enforced on four sources flowing through landing → bronze → silver/quarantine → gold on Dagster. Quarantined rows are replayed after a contract fix, freshness and volume SLAs are checked on every batch, and gold tables are checked against consumer contracts. Every run, check, incident and lineage edge is recorded in PostgreSQL, and a REST API serves them. See the [roadmap](docs/roadmap.md).
+> **Status: Stage 7 of 11 (CI breaking-change gate), after `v0.1.0`.** Contracts are validated, versioned and diffed, and enforced on four sources flowing through landing → bronze → silver/quarantine → gold on Dagster. Quarantined rows are replayed after a contract fix, freshness and volume SLAs are checked on every batch, and gold tables are checked against consumer contracts. Every run, check, incident and lineage edge is recorded in PostgreSQL, and a REST API serves them. A CI gate blocks breaking contract changes unless they are versioned and approved. See the [roadmap](docs/roadmap.md).
 
 [![CI](https://github.com/ppohare26/pactline/actions/workflows/ci.yml/badge.svg)](https://github.com/ppohare26/pactline/actions/workflows/ci.yml)
 
 ## How it will work
 
 1. A **producer** publishes data. A **data contract** (ODCS YAML) states what that data must look like: schema, rules, freshness and volume.
-2. **Before merge**, CI diffs old and new contracts and blocks breaking changes.
+2. **Before merge**, CI diffs old and new contracts and blocks breaking changes unless the major version is bumped and the change is explicitly approved with a label.
 3. **At runtime**, each batch lands untouched in **bronze**. The engine checks every row in one set-based SQL pass; good rows go to **silver**, bad rows to **quarantine** with every rule they failed.
 4. **dbt** builds the **gold** star schema; SLA checks verify freshness and volume.
 5. **On failure**, an incident opens with its downstream blast radius and a grounded AI summary.
@@ -57,6 +57,7 @@ make test-integration   # tests against the running database
 ```bash
 uv run pactline validate                         # all contracts: ODCS schema, extension schema, lint
 uv run pactline diff old.odcs.yaml new.odcs.yaml # breaking-change report (exit 1 if breaking)
+make gate                                        # the CI gate on your contract edits vs origin/main
 uv run pactline check contract.odcs.yaml batch.parquet --warehouse /tmp/demo.duckdb
 make data && make test-data                      # real NASA C-MAPSS files (checksum-verified, not committed)
 make bench                                       # 5M-row benchmark (about 90 s on an M2 8 GB)
@@ -108,6 +109,8 @@ uv run pactline incidents list                 # open incidents; then: incidents
 uv run pactline lineage show silver/engine_telemetry   # upstream and downstream assets
 make api                                       # REST API on http://127.0.0.1:8000, docs at /docs
 ```
+
+Pull requests that change a contract get a **Contract gate** comment with the diff. A breaking change is blocked unless it has a new major version and the `breaking-change-approved` label ([rules](docs/contracts.md#ci-gate-stage-7)).
 
 Read routes need no key; write routes (`POST /contracts`, replay, discard, `PATCH /incidents/{id}`) need the `X-API-Key` from `.env`. Routes and rules: [architecture §5](docs/architecture.md#5-rest-api); tables: [data model §2](docs/data-model.md#2-metadata-store-postgresql).
 

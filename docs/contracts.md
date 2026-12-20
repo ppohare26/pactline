@@ -79,7 +79,7 @@ Operators: `mustBe`, `mustNotBe`, `mustBeGreaterThan`, `mustBeGreaterOrEqualTo`,
 
 ## Breaking-change rules
 
-Comparing version *A* (old) with *B* (new). A change is **breaking** if data valid under *B* could break a consumer of *A*, or data valid under *A* would now be rejected by *B*. Breaking changes require a **major** version bump; the CI gate (Stage 7) also requires an explicit override label.
+Comparing version *A* (old) with *B* (new). A change is **breaking** if data valid under *B* could break a consumer of *A*, or data valid under *A* would now be rejected by *B*. Breaking changes require a **major** version bump; the CI gate (Stage 7) also requires an explicit override label, `breaking-change-approved` (see [CI gate](#ci-gate-stage-7)).
 
 | # | Change | Class | Why |
 |---|---|---|---|
@@ -102,6 +102,21 @@ Comparing version *A* (old) with *B* (new). A change is **breaking** if data val
 | BC-17 | Add a **required** column (added in Stage 3, [D-005](qa/defect-log.md)) | **Breaking** | Producers that do not send it have every batch blocked |
 
 The diff output lists each change with its class and BC number, and the overall verdict is the most severe change found. `pactline diff old new` prints it and exits 1 when any change is breaking; it also says when the version bump does not match (a breaking change needs a new major version). A change the engine cannot prove safe (for example an edited error-severity `sql` or `custom` rule, or a changed `pattern`) is classified as **breaking** with the reason stated. Fields outside the table are reported as `UNCLASSIFIED` (non-breaking, flagged) so nothing is silently ignored.
+
+## CI gate (Stage 7)
+
+Every pull request runs **Contract gate** (`pactline gate`, [ADR-0012](adr/0012-ci-breaking-change-gate.md)). It validates all contracts and diffs each changed one against the merge base with `main`, then posts the report as a PR comment.
+
+| Change in the PR | Needs to pass |
+|---|---|
+| New contract | Valid |
+| Formatting or comments only | Nothing |
+| Non-breaking changes (BC-10…BC-16) | A newer version (patch or minor) |
+| Breaking changes (BC-01…BC-09, BC-17) | A new **major** version **and** the `breaking-change-approved` label |
+| Contract removed (or moved out of `contracts/`) | The `breaking-change-approved` label |
+| Any contract invalid | Cannot pass; fix it |
+
+Adding or removing the label reruns the check. Run the same gate on local edits before pushing with `make gate` (`LABEL=breaking-change-approved` to see the approved outcome).
 
 ## Registry (Stage 6)
 

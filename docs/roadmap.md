@@ -11,8 +11,8 @@ Effort in focused days (~6 h). Every stage starts with a plan for owner approval
 | 3 | Contract engine core (FR-01–03, 05–08, 10, 21) + sequence and conditional rules; benchmark | 10–12 d | **Done** ([QA report](qa/stage-3-qa-report.md)) |
 | 4 | Gateway simulator, ingestion pipelines, medallion layers, dbt star schema | 9–11 d | **Done** ([QA report](qa/stage-4-qa-report.md)) |
 | 5 | Runtime enforcement, quarantine/replay, SLAs → `v0.1.0` | 5–6 d | **Done** ([QA report](qa/stage-5-qa-report.md)) |
-| 6 | Metadata store and API | 7–8 d | **In review** ([QA report](qa/stage-6-qa-report.md)) |
-| 7 | CI breaking-change gate | 3 d | Not started |
+| 6 | Metadata store and API | 7–8 d | **Done** ([QA report](qa/stage-6-qa-report.md)) |
+| 7 | CI breaking-change gate | 3 d | **In review** ([QA report](qa/stage-7-qa-report.md)) |
 | 8 | Streamlit UI, alerts, Chaos Lab → `v0.5.0` | 7–8 d | Not started |
 | 9 | AI: anomalies, summaries, drafting, RUL experiment | 7–8 d | Not started |
 | 10 | Hardening, performance, security, hosted demo | 4–5 d | Not started |

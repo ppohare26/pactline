@@ -5,6 +5,9 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- **Stage 7: CI breaking-change gate** (O1, ADR-0012).
+  - `pactline gate --base REF [--label …] [--report FILE]`: validates every contract and diffs each changed one (renames followed, gold contracts included) against the merge base. A breaking change passes only with a new major version and the `breaking-change-approved` label; a removed contract needs the label; any change needs a newer version. Exit codes 0 pass, 1 blocked, 2 error. `make gate` runs it on local edits.
+  - Workflow **Contract gate** on every pull request (and on label changes): one PR comment with the report, updated in place, plus the job summary.
 - **Stage 6: metadata store and API.**
   - PostgreSQL 16 metadata store (SQLite for unit tests and `make demo`) with SQLAlchemy 2 models and one packaged Alembic migration: data products, contracts, rules, contract changes, runs, check results, quarantined batches, metrics, incidents and their timelines, lineage edges and alerts (ADR-0003). The database enforces reconciliation for succeeded runs, one open incident per fingerprint, valid status values and an immutable active contract version (trigger).
   - Least-privilege roles (NFR-07): `pactline_app` (no DDL, no DELETE on history) and `pactline_readonly`; `pactline db upgrade` migrates as the owner and gives both a login from `.env`. `make env` generates the new passwords and an API key.

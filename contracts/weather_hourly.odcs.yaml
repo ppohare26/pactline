@@ -4,7 +4,7 @@ apiVersion: v3.2.0
 kind: DataContract
 id: pactline-weather-hourly
 name: Hourly base weather
-version: 1.0.0
+version: 1.0.1
 status: active
 domain: engine-health
 tags: [weather, external-api, demo]
@@ -19,7 +19,7 @@ description:
     fictional bases placed at public airport coordinates.
 team:
   name: platform-data
-  description: Fictional team that owns external data ingestion.
+  description: Fictional team that owns external weather data ingestion.
   members:
     - username: external-sources-owner
       role: owner

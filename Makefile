@@ -6,7 +6,7 @@ COMPOSE ?= docker compose
 
 .PHONY: help setup env up down up-full logs ps lint format typecheck test test-integration test-all \
         cov cov-gate design-check security check clean data test-data bench parity \
-        pipeline dagster dbt-docs demo api
+        pipeline dagster dbt-docs demo api gate
 
 CMAPSS_DIR ?= data/landing/cmapss
 DAYS ?= 3
@@ -117,6 +117,10 @@ dbt-docs: ## Generate and serve the dbt docs for the gold layer on http://127.0.
 design-check: ## Contracts (pactline validate) + requirement traceability
 	$(UV) run pactline validate
 	$(UV) run python scripts/check_traceability.py
+
+BASE ?= origin/main
+gate: ## CI breaking-change gate on your contract edits vs BASE (default origin/main); LABEL=... to approve
+	$(UV) run pactline gate --base $(BASE) $(if $(LABEL),--label $(LABEL))
 
 security: ## Secret scan, static analysis, dependency audit
 	gitleaks git --redact --no-banner .

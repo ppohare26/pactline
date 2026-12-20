@@ -1,0 +1,87 @@
+# Stage 7: CI breaking-change gate (O1, FR-03; architecture §3.3, ADR-0012).
+# Validates every contract and diffs each changed contract against the base branch. A breaking
+# change passes only with a new major version AND the `breaking-change-approved` label.
+# A separate workflow so that adding or removing the label reruns only this check.
+name: Contract gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contract-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+  PACTLINE_ENV: ci
+  OVERRIDE_LABEL: breaking-change-approved
+
+jobs:
+  gate:
+    name: Contract gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write  # the report comment; read-only on fork PRs, where the summary still has it
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the merge base with the base branch is needed
+          persist-credentials: false  # no git push here; gh uses GH_TOKEN
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync
+      - name: Run the gate
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # Labels are read live (a re-run sees the current labels, not the event's) and passed
+          # as data, never interpolated into the script.
+          mapfile -t labels < <(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name')
+          args=()
+          for l in "${labels[@]}"; do args+=(--label "$l"); done
+          set +e
+          uv run pactline gate --base "origin/$BASE_REF" --override-label "$OVERRIDE_LABEL" \
+            --report gate-report.md "${args[@]}"
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ -f gate-report.md ]; then cat gate-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Post or update the PR comment
+        if: always() && steps.gate.outputs.code != ''
+        continue-on-error: true  # fork PRs get a read-only token
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          [ -f gate-report.md ] || exit 0
+          marker='<!-- pactline-contract-gate -->'
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+                 --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | tail -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@gate-report.md > /dev/null
+            echo "updated comment $id"
+          elif grep -q '^### ' gate-report.md; then
+            # Only PRs that touch contracts (or have invalid ones) get a new comment.
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file gate-report.md
+          else
+            echo "no contract changes and no earlier comment: nothing to post"
+          fi
+      - name: Verdict
+        env:
+          code: ${{ steps.gate.outputs.code }}
+        run: |
+          case "$code" in
+            0) echo "Contract gate passed" ;;
+            1) echo "::error::Contract gate blocked this change (see the PR comment or job summary)"; exit 1 ;;
+            *) echo "::error::Contract gate could not run (exit $code)"; exit 2 ;;
+          esac

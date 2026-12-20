@@ -27,13 +27,16 @@ from pactline.engine.schema import SchemaFinding
 from pactline.engine.sql import q, qualified
 from pactline.engine.warehouse import ensure_layers
 from pactline.logs import log_context
-from pactline.monitoring import runlog, sla
+from pactline.monitoring import sla
+from pactline.monitoring.signals import IncidentCandidate, incident_candidates
 from pactline.pipelines.layers import BronzeResult, SchemaChangeError, load_bronze, load_silver
 from pactline.pipelines.specs import REGISTRY, SOURCES, TELEMETRY, WEATHER, WORK_ORDERS, Grain, SourceSpec
 from pactline.sources import weather
 from pactline.sources.faults import STUCK_COLUMN, Fault
 from pactline.sources.landing import Landing
 from pactline.sources.simulation import SimConfig, Simulation, get_simulation
+from pactline.store import db as store_db
+from pactline.store.runs import RecordedRun, record_run
 
 log = logging.getLogger(__name__)
 
@@ -62,14 +65,16 @@ class PartitionResult:
     silver: RunResult
     run_id: str
     sla: list[sla.SlaResult] = field(default_factory=list)
-    incidents: list[runlog.IncidentCandidate] = field(default_factory=list)
+    incidents: list[IncidentCandidate] = field(default_factory=list)
+    record: RecordedRun | None = None
 
 
 @dataclass
 class Enforced:
     silver: RunResult
     sla: list[sla.SlaResult]
-    incidents: list[runlog.IncidentCandidate]
+    incidents: list[IncidentCandidate]
+    record: RecordedRun
 
 
 @dataclass
@@ -238,9 +243,10 @@ class Pipeline:
 
     def enforce(self, con: duckdb.DuckDBPyConnection, spec: SourceSpec, key: Key, run_id: str) -> Enforced:
         """Enforce the contract on a partition already in bronze, check its SLAs, record the run in
-        `ops` and emit incident candidates. A batch that was not delivered, or whose latest
+        in the metadata store, which opens or updates incidents. A batch that was not delivered, or whose latest
         delivery changed a column's type, is recorded (and alerted) without touching what an
         earlier run published. The CLI and the Dagster assets both end here."""
+        store_db.ready_engine(self.settings)  # fail before writing silver if runs cannot be recorded
         contract = self.contract(spec)
         obj = contract.object(spec.name)
         batch = spec.batch_id(key)
@@ -255,12 +261,10 @@ class Pipeline:
                 silver = _blocked_by_type_change(run_id, contract.id, contract.version, batch, exc)
         checks = sla.freshness(con, contract, obj, spec.window_end(key), up_to_batch=batch)
         checks += sla.volume(silver.dataset_results)
-        runlog.record(con, silver, "load", checks)
+        recorded = record_run(self.settings, silver, "load", checks)
         if silver.status == "blocked":
             log.error("batch blocked by schema checks", extra={"findings": len(silver.schema_findings)})
-        incidents = runlog.incident_candidates(silver, checks)
-        runlog.emit(incidents)
-        return Enforced(silver, checks, incidents)
+        return Enforced(silver, checks, incident_candidates(silver, checks), recorded)
 
     def run_partition(self, spec: SourceSpec, key: Key, run_id: str | None = None) -> PartitionResult:
         """Land, load bronze, then `enforce`."""
@@ -276,7 +280,16 @@ class Pipeline:
                         bronze = self.bronze(con, spec, key)
                 done = self.enforce(con, spec, key, run_id)
         return PartitionResult(
-            spec.name, str(key), batch, landed, bronze, done.silver, run_id, done.sla, done.incidents
+            spec.name,
+            str(key),
+            batch,
+            landed,
+            bronze,
+            done.silver,
+            run_id,
+            done.sla,
+            done.incidents,
+            done.record,
         )
 
     def run_day(self, day: date, run_id: str | None = None) -> DayResult:

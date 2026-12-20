@@ -6,7 +6,7 @@ COMPOSE ?= docker compose
 
 .PHONY: help setup env up down up-full logs ps lint format typecheck test test-integration test-all \
         cov cov-gate design-check security check clean data test-data bench parity \
-        pipeline dagster dbt-docs demo
+        pipeline dagster dbt-docs demo api
 
 CMAPSS_DIR ?= data/landing/cmapss
 DAYS ?= 3
@@ -21,21 +21,30 @@ setup: env ## Install Python 3.12 + dependencies and git hooks
 	$(UV) run pre-commit install
 	@echo "Setup done. Next: make up && make test"
 
-env: ## Create .env from .env.example with a random local DB password (never overwrites)
+env: ## Create .env with random local secrets; adds new ones to an existing .env (never overwrites)
 	@if [ -f .env ]; then echo ".env exists, leaving it alone"; else \
-	  sed "s/^PACTLINE_PG_PASSWORD=.*/PACTLINE_PG_PASSWORD=$$(openssl rand -hex 16)/" .env.example > .env; \
-	  chmod 600 .env; echo "Created .env with a random PACTLINE_PG_PASSWORD"; fi
+	  sed -e "s/^PACTLINE_PG_PASSWORD=.*/PACTLINE_PG_PASSWORD=$$(openssl rand -hex 16)/" \
+	      -e "s/^PACTLINE_PG_APP_PASSWORD=.*/PACTLINE_PG_APP_PASSWORD=$$(openssl rand -hex 16)/" \
+	      -e "s/^PACTLINE_PG_READONLY_PASSWORD=.*/PACTLINE_PG_READONLY_PASSWORD=$$(openssl rand -hex 16)/" \
+	      -e "s/^PACTLINE_API_KEY=.*/PACTLINE_API_KEY=$$(openssl rand -hex 24)/" .env.example > .env; \
+	  chmod 600 .env; echo "Created .env with random database passwords and API key"; fi
+	@for v in PG_APP_PASSWORD PG_READONLY_PASSWORD API_KEY; do \
+	  if ! grep -q "^PACTLINE_$$v=." .env; then \
+	    sed -i.bak "/^PACTLINE_$$v=/d" .env && rm -f .env.bak; \
+	    echo "PACTLINE_$$v=$$(openssl rand -hex 16)" >> .env; echo "Added PACTLINE_$$v to .env"; fi; done
 
 # ---------------------------------------------------------------- services
-up: env ## Start PostgreSQL (the only container in day-to-day dev) and wait until healthy
+up: env ## Start PostgreSQL (the only container in day-to-day dev), migrate the metadata store, check
 	$(COMPOSE) up -d --wait postgres
+	$(UV) run pactline db upgrade
 	$(UV) run pactline doctor
 
 down: ## Stop containers (the data volume is kept)
 	$(COMPOSE) --profile full down
 
-up-full: env ## Build the app image and run the full-profile smoke test (as CI does)
-	$(COMPOSE) --profile full up --build --abort-on-container-exit --exit-code-from app
+up-full: env ## Build the image; migrate, serve the API and smoke-test both in containers (as CI does)
+	$(COMPOSE) --profile full up -d --build api
+	$(COMPOSE) --profile full run --rm app
 
 logs: ## Follow container logs
 	$(COMPOSE) logs -f
@@ -89,6 +98,9 @@ bench: ## NFR-03/04 benchmark: 5M telemetry rows, DuckDB capped at 1.5 GB (needs
 # ---------------------------------------------------------------- pipelines (Stage 4)
 pipeline: ## Load DAYS simulated days (default 3) landing -> gold, then dbt build (needs `make data`)
 	$(UV) run pactline pipeline run --days $(DAYS)
+
+api: ## Serve the REST API on http://127.0.0.1:8000 (docs at /docs; needs `make up`)
+	$(UV) run pactline serve
 
 demo: ## The v0.1.0 demo: quarantine -> fix the contract -> replay -> gold (isolated in data/demo; needs `make data`)
 	PACTLINE_CMAPSS_DIR=$(CMAPSS_DIR) ./scripts/demo.sh

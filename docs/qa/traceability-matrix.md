@@ -7,7 +7,7 @@ Status values: **designed** (test case written, not implemented) · **executed**
 | Requirement | Tests | Stage | Status |
 |---|---|---|---|
 | FR-01 | T-CON-001, T-CON-002, T-CON-003, T-CON-004, T-CON-005, T-CON-006, T-PAR-001 | 1, 3 | executed (Stage 3): T-CON-001…006 pytest; T-PAR-001 parity 56/56 |
-| FR-02 | T-CON-007, T-CON-008 | 3, 6 | T-CON-007 executed (Stage 3, file store); T-CON-008 designed (Stage 6) |
+| FR-02 | T-CON-007, T-CON-008 | 3, 6 | executed: T-CON-007 (Stage 3, file store); T-CON-008 (Stage 6: store, CLI, API, PostgreSQL trigger) |
 | FR-03 | T-DIFF-001…016, T-DIFF-017 | 3 | executed (Stage 3), plus BC-17 |
 | FR-04 | T-DRAFT-001, T-DRAFT-002, T-CLI-005 | 9 | designed |
 | FR-05 | T-ENG-001, T-ENG-002, T-ENG-003, T-ENG-004, T-ENG-005 | 3 | executed (Stage 3) |
@@ -15,19 +15,19 @@ Status values: **designed** (test case written, not implemented) · **executed**
 | FR-07 | T-ENG-031, T-ENG-032, T-PROP-002 | 3 | executed (Stage 3) |
 | FR-08 | T-ENG-033 | 3 | executed (Stage 3) |
 | FR-09 | T-ENG-040, T-ENG-041, T-ENG-042, T-CLI-004, T-PIPE-011 | 5 | executed (Stage 5): `tests/unit/engine/test_replay.py`, `tests/unit/test_cli_replay.py`, pipeline-level replay in `tests/pipeline/test_faults.py`, `make demo` |
-| FR-10 | T-ENG-034, T-ENG-035, T-PROP-002 | 3, 6 | T-ENG-034, T-PROP-002 executed (Stage 3); T-ENG-035 rollback half executed, incident half designed (Stage 6) |
+| FR-10 | T-ENG-034, T-ENG-035, T-PROP-002 | 3, 6 | executed: T-ENG-034, T-PROP-002 (Stage 3); T-ENG-035 rollback half (Stage 3), incident half (Stage 6, SQLite and PostgreSQL) |
 | FR-11 | T-PIPE-001, T-PIPE-002, T-PIPE-003, T-PIPE-010, T-ENG-028 | 3, 4 | executed (Stages 3–4): T-PIPE-001/002/003/010 in `tests/pipeline/`, `tests/unit/sources/` |
 | FR-12 | T-PIPE-004, T-PIPE-005, T-PIPE-006 | 4 | executed (Stage 4); T-PIPE-006 kills a real process (SIGKILL) |
 | FR-13 | T-PIPE-007 | 4 | executed (Stage 4): a 3-day backfill as one range run per job (daily, hourly) vs 75 incremental runs; identical fingerprints |
 | FR-14 | T-PIPE-008, T-PIPE-009 | 4 | executed (Stage 4): 42 dbt nodes pass, synthetic and real data |
 | FR-15 | T-MON-001, T-MON-002, T-ENG-036, T-PIPE-011, T-PIPE-012 | 3, 5 | executed (Stages 3, 5): T-MON-001/002 in `tests/unit/monitoring/test_sla.py`, DQ-09/DQ-10 in `tests/pipeline/test_faults.py`; Dagster `freshness`/`volume` asset checks |
 | FR-16 | T-MON-003, T-MON-004, T-MON-005 | 9 | designed |
-| FR-17 | T-MON-006, T-MON-007 | 6 | designed |
-| FR-18 | T-MON-008 | 6 | designed |
+| FR-17 | T-MON-006, T-MON-007 | 6 | executed (Stage 6) |
+| FR-18 | T-MON-008 | 6 | executed (Stage 6) |
 | FR-19 | T-MON-009, T-MON-010 | 8 | designed |
 | FR-20 | T-AI-001, T-AI-002, T-AI-003, T-AI-004 | 9 | designed |
 | FR-21 | T-CLI-001, T-CLI-002, T-CLI-003, T-CLI-004, T-CLI-005 | 3, 5, 9 | T-CLI-001…004 executed (Stages 3, 5); T-CLI-005 designed (Stage 9) |
-| FR-22 | T-API-001, T-API-002, T-API-003, T-API-004, T-API-005, T-API-006 | 6, 10 | designed |
+| FR-22 | T-API-001, T-API-002, T-API-003, T-API-004, T-API-005, T-API-006 | 6, 10 | executed (Stage 6): T-API-001…004, 006; T-API-005 designed (Stage 10) |
 | FR-23 | T-UI-001…005, T-UI-006, T-API-005 | 8, 10 | designed |
 | FR-24 | T-CHAOS-001 | 8 | designed |
 | FR-25 | T-EXP-001 | 9 | designed |
@@ -37,7 +37,7 @@ Status values: **designed** (test case written, not implemented) · **executed**
 | NFR-04 | T-NFR-002 | 3, 9 | executed without the AI model (Stage 3): peak 1.7 GiB; with model in Stage 9 |
 | NFR-05 | T-PIPE-002, T-PIPE-005, T-PIPE-006, T-PROP-003 | 3, 4 | executed (Stages 3–4) |
 | NFR-06 | T-NFR-006 | 4 | executed (Stage 4) |
-| NFR-07 | T-CON-005, T-CON-006, T-SEC-001, T-SEC-002, T-SEC-003, T-SEC-004, T-SEC-005, T-SEC-006, T-SEC-007, T-SEC-008, T-API-003 | 1–6 | T-CON-005, T-CON-006, T-SEC-001…007 executed (Stages 1–3); T-SEC-008, T-API-003 designed (Stage 6) |
+| NFR-07 | T-CON-005, T-CON-006, T-SEC-001, T-SEC-002, T-SEC-003, T-SEC-004, T-SEC-005, T-SEC-006, T-SEC-007, T-SEC-008, T-API-003 | 1–6 | executed: T-CON-005, T-CON-006, T-SEC-001…007 (Stages 1–3); T-SEC-008, T-API-003 (Stage 6) |
 | NFR-08 | T-NFR-005 | 2 | executed (Stage 2) |
 | NFR-09 | T-NFR-004 | 3 | executed (Stage 3); gate enforced in CI |
 | NFR-10 | T-NFR-003 | 10 | designed |

@@ -4,6 +4,22 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+- **Stage 6: metadata store and API.**
+  - PostgreSQL 16 metadata store (SQLite for unit tests and `make demo`) with SQLAlchemy 2 models and one packaged Alembic migration: data products, contracts, rules, contract changes, runs, check results, quarantined batches, metrics, incidents and their timelines, lineage edges and alerts (ADR-0003). The database enforces reconciliation for succeeded runs, one open incident per fingerprint, valid status values and an immutable active contract version (trigger).
+  - Least-privilege roles (NFR-07): `pactline_app` (no DDL, no DELETE on history) and `pactline_readonly`; `pactline db upgrade` migrates as the owner and gives both a login from `.env`. `make env` generates the new passwords and an API key.
+  - Every engine run (load, replay, gold check, `pactline check`) is recorded with every check, its metrics and quarantined batch in one transaction, and opens or updates incidents (FR-17): a repeat updates the open incident, a later pass adds `passed_again`, a replay that clears the rule's quarantined rows resolves it. A reconciliation mismatch is a `failed` run with a critical incident (T-ENG-035).
+  - Contract registry: `pactline contracts publish` / `POST /contracts` with checksums, compiled rules and the classified diff; a changed version is refused (T-CON-008).
+  - Lineage from the Dagster asset graph (pipeline assets and dbt models), refreshed after gold checks and by `pactline lineage refresh`; `pactline lineage show`; blast radius on incidents (FR-18).
+  - REST API (FastAPI, ADR-0011) under `/api/v1`: data products with a reliability score, contracts, runs and checks, quarantine with capped rows, replay and discard, incidents with timeline and `PATCH`, lineage. Error envelope, cursor pagination, `X-API-Key` for writes. `pactline serve`, `make api`. Fuzzed with Schemathesis.
+  - CLI: `pactline db upgrade|current`, `pactline incidents list|ack|resolve`, `pactline doctor` checks the metadata store and (`--api-url`) the API.
+  - Compose full profile: `migrate`, `api` and a smoke check of both.
+
+### Changed
+- Run records moved from the warehouse's `ops` schema to the metadata store; `monitoring.runlog` is now `monitoring.signals` (incident detection only).
+- `make up` runs `pactline db upgrade`; `make demo` registers contracts and shows an incident open and resolve.
+- Empty settings in `.env` count as unset.
+
 ## [0.1.0] - 2026-12-14
 
 The MVP milestone (Stages 1–5): contracts are designed, validated, diffed and enforced at runtime on four sources, from landing to gold, with quarantine, replay and SLAs.

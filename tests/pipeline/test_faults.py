@@ -24,7 +24,7 @@ from pactline.pipelines.recovery import quarantine_summary, replay_batches
 from pactline.pipelines.specs import REGISTRY, TELEMETRY
 from pactline.sources import faults
 from pactline.sources.faults import STUCK_COLUMN, T50
-from tests.pipeline_helpers import ROOT, make_pipeline
+from tests.pipeline_helpers import ROOT, make_pipeline, store_rows
 
 START = date(2026, 1, 1)
 DAY2 = date(2026, 1, 2)
@@ -70,6 +70,7 @@ def _copy(faulted: Faulted, target: Path, cmapss_dir: Path, **extra: object) -> 
     """An unfaulted pipeline over a copy of the faulted warehouse and landing zone."""
     shutil.copytree(faulted.root / "warehouse", target / "warehouse")
     shutil.copytree(faulted.root / "landing", target / "landing")
+    shutil.copyfile(faulted.root / "metadata.sqlite", target / "metadata.sqlite")
     return make_pipeline(target, cmapss_dir, **extra)  # type: ignore[arg-type]
 
 
@@ -174,10 +175,11 @@ def test_dq09_outage_breaches_freshness_and_the_backlog_arrives(
         "SELECT min(event_time) FROM silver.engine_telemetry WHERE \"_batch_id\" = 'GW-20260101T18'"
     ).fetchone()
     assert first is not None and first[0] < datetime(2026, 1, 1, 13)  # outage hours' rows came late
-    no_delivery = con.execute(
-        "SELECT count(*) FROM ops.run_log WHERE status = 'no_delivery' AND object = 'engine_telemetry'"
-    ).fetchone()
-    assert no_delivery == (6,)
+    no_delivery = store_rows(
+        faulted.pipe.settings,
+        "SELECT count(*) FROM pipeline_run WHERE status = 'no_delivery' AND object_name = 'engine_telemetry'",
+    )
+    assert no_delivery == [(6,)]
 
 
 # ---------------------------------------------------------------- DQ-10 volume drop
@@ -229,8 +231,8 @@ def test_dq11_after_the_registry_is_fixed_replay_releases_the_rows(
             "SELECT count(*) FROM (SELECT engine_serial, cycle FROM silver.engine_telemetry "
             "GROUP BY ALL HAVING count(*) > 1)"
         ).fetchone()
-        kinds = c.execute("SELECT DISTINCT kind FROM ops.run_log ORDER BY 1").fetchall()
     assert silver_before and silver_after and silver_after[0] == silver_before[0] + released
+    kinds = store_rows(pipe.settings, "SELECT DISTINCT kind FROM pipeline_run ORDER BY 1")
     assert dupes == (0,) and ("replay",) in kinds
     # The unit-switch window still fails: only a contract change or a fixed resend clears it.
     again = {r.batch_id: r.counts.rows_quarantined for r in replay_batches(pipe, TELEMETRY.name)}
@@ -270,8 +272,13 @@ def test_every_partition_is_recorded_once_in_the_run_log(
     faulted: Faulted, con: duckdb.DuckDBPyConnection
 ) -> None:
     n = sum(len(d.partitions) for d in faulted.days)
-    assert con.execute("SELECT count(*), count(DISTINCT batch_id) FROM ops.run_log").fetchone() == (n, n)
-    blocked = con.execute("SELECT batch_id FROM ops.run_log WHERE status = 'blocked' ORDER BY 1").fetchall()
+    settings = faulted.pipe.settings
+    assert store_rows(settings, "SELECT count(*), count(DISTINCT partition_key) FROM pipeline_run") == [
+        (n, n)
+    ]
+    blocked = store_rows(
+        settings, "SELECT partition_key FROM pipeline_run WHERE status = 'blocked' ORDER BY 1"
+    )
     assert blocked == [("GW-20260102T03",), ("GW-20260102T05",)]
 
 

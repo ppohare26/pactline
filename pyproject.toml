@@ -29,6 +29,10 @@ dependencies = [
   "httpx>=0.29.0",
   "tenacity>=9.2.1",
   "fsspec>=2026.9.0",
+  "sqlalchemy>=2.0.40",
+  "alembic>=1.16",
+  "fastapi>=0.120",
+  "uvicorn>=0.35",
 ]
 
 [project.scripts]
@@ -47,6 +51,7 @@ dev = [
   "bandit>=1.8",
   "pip-audit>=2.7",
   "dagster-webserver>=1.13.32",
+  "schemathesis>=4.0",
 ]
 
 [build-system]

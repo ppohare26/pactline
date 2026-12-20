@@ -1,7 +1,7 @@
 # Pactline local services.
 #
 #   make up        -> PostgreSQL only (day-to-day development, ADR-0007)
-#   make up-full   -> PostgreSQL + the Pactline app image (CI smoke test; more services join in later stages)
+#   make up-full   -> PostgreSQL, store migration, the REST API and a smoke check (as CI does)
 #
 # Values come from .env (copy .env.example). Postgres is capped at 512 MB for the 8 GB laptop budget.
 name: pactline
@@ -25,24 +25,57 @@ services:
       retries: 30
     restart: unless-stopped
 
-  app:
+  # Full profile (CI smoke test, `make up-full`): migrate the store, serve the API, then check both.
+  migrate:
     profiles: ["full"]
     build: .
     image: pactline:dev
-    environment:
+    environment: &app-env
       PACTLINE_ENV: ${PACTLINE_ENV:-local}
       PACTLINE_PG_HOST: postgres
       PACTLINE_PG_PORT: 5432
       PACTLINE_PG_DB: ${PACTLINE_PG_DB:-pactline}
       PACTLINE_PG_USER: ${PACTLINE_PG_USER:-pactline}
       PACTLINE_PG_PASSWORD: ${PACTLINE_PG_PASSWORD:?set PACTLINE_PG_PASSWORD in .env}
+      PACTLINE_PG_APP_PASSWORD: ${PACTLINE_PG_APP_PASSWORD:?set PACTLINE_PG_APP_PASSWORD in .env (make env)}
+      PACTLINE_PG_READONLY_PASSWORD: ${PACTLINE_PG_READONLY_PASSWORD:?set PACTLINE_PG_READONLY_PASSWORD in .env (make env)}
+      PACTLINE_API_KEY: ${PACTLINE_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
-    command: ["pactline", "doctor"]
+    command: ["pactline", "db", "upgrade"]
+    mem_limit: 512m
+
+  api:
+    profiles: ["full"]
+    image: pactline:dev
+    environment:
+      <<: *app-env
+      PACTLINE_API_HOST: 0.0.0.0   # inside the container; published on 127.0.0.1 only
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: ["pactline", "serve"]
+    ports:
+      - "127.0.0.1:${PACTLINE_API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    mem_limit: 512m
+
+  app:
+    profiles: ["full"]
+    image: pactline:dev
+    environment: *app-env
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["pactline", "doctor", "--api-url", "http://api:8000"]
     mem_limit: 768m
 
-  # Added in later stages: dagster-webserver, dagster-daemon (Stage 4), api (Stage 6), ui (Stage 8).
+  # Added in later stages: dagster-webserver, dagster-daemon, ui (Stage 8).
 
 volumes:
   pg_data:

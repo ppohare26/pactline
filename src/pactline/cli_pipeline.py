@@ -25,6 +25,7 @@ from pactline.config import get_settings
 from pactline.pipelines import gold
 from pactline.pipelines.core import DayResult, PartitionError, Pipeline, layer_fingerprints
 from pactline.sources.faults import SCENARIOS, FaultError, parse
+from pactline.store.db import StoreError
 
 EXIT_OK, EXIT_VIOLATIONS, EXIT_ERROR = 0, 1, 2
 COUNTS = ("rows_in", "rows_valid", "rows_quarantined", "rows_deduplicated", "rows_warned")
@@ -106,7 +107,7 @@ def run(
         with logs.log_context(run_id=run_id):
             results = pipe.run_days(first, days, run_id)
             gold_summary = _gold(settings) if build_gold else None
-    except (PartitionError, FaultError, ValueError) as exc:
+    except (PartitionError, FaultError, StoreError, ValueError) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(EXIT_ERROR) from exc
     summary = {"run_id": run_id, "start": first.isoformat(), "days": days,
@@ -131,7 +132,7 @@ def run(
         for line in summary["sla_breaches"]:
             typer.echo(f"  SLA breached: {line}")
         if summary["incident_candidates"]:
-            typer.echo(f"  incident candidates: {summary['incident_candidates']} "
+            typer.echo(f"  incidents raised: {summary['incident_candidates']} "
                        f"({len(summary['incident_fingerprints'])} distinct asset/rule fingerprints)")  # fmt: skip
         if gold_summary is not None:
             _print_gold(gold_summary)
@@ -150,7 +151,7 @@ def gold_command(as_json: Annotated[bool, typer.Option("--json", help="Print JSO
     logs.configure(settings.log_level)
     try:
         g = _gold(settings)
-    except gold.GoldBuildError as exc:
+    except (gold.GoldBuildError, StoreError) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(EXIT_ERROR) from exc
     if as_json:

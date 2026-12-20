@@ -28,6 +28,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        env_ignore_empty=True,  # `PACTLINE_PG_APP_PASSWORD=` in .env means "not set"
     )
 
     env: Environment = Environment.LOCAL
@@ -39,6 +40,18 @@ class Settings(BaseSettings):
     pg_db: str = "pactline"
     pg_user: str = "pactline"
     pg_password: SecretStr | None = None
+    # Least-privilege login roles (NFR-07). `pactline db upgrade` creates them with these
+    # passwords; the app then connects as `pactline_app`. Unset: the app uses `pg_user`.
+    pg_app_password: SecretStr | None = None
+    pg_readonly_password: SecretStr | None = None
+    # Any SQLAlchemy URL overrides PostgreSQL, e.g. `sqlite:///data/metadata.sqlite` for tests and
+    # the demo (ADR-0003). It may contain a password: never log it.
+    metadata_url: SecretStr | None = None
+
+    # REST API (Stage 6). Write routes need this key in `X-API-Key`; without it they refuse.
+    api_key: SecretStr | None = None
+    api_host: str = "127.0.0.1"
+    api_port: int = Field(default=8000, ge=1, le=65535)
 
     # Warehouse (DuckDB). Memory cap per ADR-0007.
     warehouse_path: Path = Path("data/warehouse/pactline.duckdb")

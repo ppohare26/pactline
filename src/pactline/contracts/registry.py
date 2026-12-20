@@ -1,4 +1,5 @@
-"""Contract versioning (FR-02), file-backed until the metadata store exists (Stage 6).
+"""Contract versioning rules (FR-02) and the Stage 3 file-backed registry. The registry in the
+metadata store (`pactline.store.registry`, Stage 6) uses the same version rules.
 
 Layout: `<root>/<contract id>/<version>.json`, each holding the canonical document and its
 SHA-256 checksum. A registered version is immutable: registering it again with identical content

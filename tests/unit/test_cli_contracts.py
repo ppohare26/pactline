@@ -12,7 +12,9 @@ import yaml
 from typer.testing import CliRunner
 
 from pactline.cli import EXIT_ERROR, EXIT_OK, EXIT_VIOLATIONS, app
+from pactline.config import Settings
 from tests.engine_helpers import contract_doc, prop
+from tests.pipeline_helpers import store_rows
 
 runner = CliRunner()
 ROOT = Path(__file__).resolve().parents[2]
@@ -74,7 +76,7 @@ def test_check_routes_and_exits_1_when_quarantined(workdir: Path) -> None:  # T-
     with duckdb.connect(str(wh)) as con:
         assert con.execute("SELECT count(*) FROM silver.readings").fetchone() == (1,)
         assert con.execute("SELECT _batch_id FROM quarantine.readings").fetchone() == ("B1",)
-        assert con.execute("SELECT kind, rows_quarantined FROM ops.run_log").fetchall() == [("check", 1)]
+    assert store_rows(Settings(), "SELECT kind, rows_quarantined FROM pipeline_run") == [("check", 1)]
 
 
 def test_replay_a_checked_batch_after_widening_the_range(workdir: Path) -> None:  # T-CLI-004
@@ -95,10 +97,7 @@ def test_replay_a_checked_batch_after_widening_the_range(workdir: Path) -> None:
     assert "B1: contract v1.1.0  in=1 replayed=1 still_quarantined=0" in r.output
     with duckdb.connect(str(wh)) as con:
         assert con.execute("SELECT count(*) FROM silver.readings").fetchone() == (2,)
-        assert con.execute("SELECT kind FROM ops.run_log ORDER BY recorded_at").fetchall() == [
-            ("check",),
-            ("replay",),
-        ]
+    assert store_rows(Settings(), "SELECT kind FROM pipeline_run ORDER BY id") == [("check",), ("replay",)]
 
 
 def test_check_clean_batch_exits_0_and_json(workdir: Path) -> None:  # T-CLI-002

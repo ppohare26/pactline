@@ -12,7 +12,7 @@ import pytest
 from pactline.pipelines import definitions
 from pactline.pipelines.core import Pipeline, layer_fingerprints
 from pactline.pipelines.definitions import WAREHOUSE_POOL, build_definitions
-from tests.pipeline_helpers import make_pipeline
+from tests.pipeline_helpers import make_pipeline, store_rows
 
 RANGE_START = "dagster/asset_partition_range_start"
 RANGE_END = "dagster/asset_partition_range_end"
@@ -185,10 +185,9 @@ def test_faults_surface_as_failed_checks_without_failing_the_run(tmp_path: Path,
     assert not ev[("silver/engine_telemetry", "volume")].passed  # outage hours
     assert not ev[("silver/engine_telemetry", "freshness")].passed
     assert ev[("silver/engine_telemetry", "reconciliation")].passed
-    with pipe.connect() as con:
-        rows = con.execute(
-            "SELECT batch_id, status FROM ops.run_log WHERE status <> 'succeeded' ORDER BY 1"
-        ).fetchall()
+    rows = store_rows(
+        pipe.settings, "SELECT partition_key, status FROM pipeline_run WHERE status <> 'succeeded' ORDER BY 1"
+    )
     assert rows[:2] == [("GW-20260101T03", "blocked"), ("GW-20260101T04", "blocked")]
     assert [s for _, s in rows[2:]] == ["no_delivery"] * 6
 

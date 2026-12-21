@@ -4,6 +4,10 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-21
+
+The usable-platform milestone (Stages 6–8): run history, incidents and lineage in PostgreSQL behind a REST API, a CI gate for breaking contract changes, and a Streamlit UI with alerts and a Chaos Lab.
+
 ### Added
 - **Stage 8: Streamlit UI, alerts, Chaos Lab** (FR-19, FR-23, FR-24, NFR-11, ADR-0013).
   - Streamlit UI (`make ui`, `app/streamlit_app.py`) with Overview, Contracts (version compare and draft compare), Runs, Quarantine (replay, discard), Incidents (timeline, blast radius, alerts; acknowledge, resolve, root cause), Lineage (graph) and Chaos Lab pages. It reads everything through the REST API; the API key stays on the server; read-only in demo mode. Every status is an icon plus a word.
@@ -77,5 +81,6 @@ The MVP milestone (Stages 1–5): contracts are designed, validated, diffed and 
 ### Security
 - orjson 3.13.0 advisories (PYSEC-2026-4403…4406) have no fix yet; accepted until 2027-01-11 after an exposure review (D-017). The dependency audit now runs through `scripts/audit_dependencies.py`, which fails again as soon as a fix is published or the exception expires.
 
-[Unreleased]: https://github.com/ppohare26/pactline/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ppohare26/pactline/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/ppohare26/pactline/compare/v0.1.0...v0.5.0
 [0.1.0]: https://github.com/ppohare26/pactline/releases/tag/v0.1.0

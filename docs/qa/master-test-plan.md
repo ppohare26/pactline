@@ -41,6 +41,22 @@ Columns: **ID · what is checked · expected result · requirement · stage impl
 | T-CON-008 | Modify an active version | Rejected; a new version is required | FR-02 | 6 |
 | T-DIFF-001…016 | One test per breaking-change rule BC-01…BC-16 in [contracts.md](../contracts.md#breaking-change-rules) | Classified exactly as the table says | FR-03 | 3 |
 | T-DIFF-017 | Diff with several changes | Verdict is the most severe change; every change listed | FR-03 | 3 |
+| T-GATE-001 | CI gate: every seeded breaking scenario (BC-01…BC-09, BC-17), with a minor or major bump, no label | Blocked (O1: 100% of seeded scenarios) | FR-03, O1 | 7 |
+| T-GATE-002 | CI gate: breaking change with the override label but no major bump | Blocked | FR-03, O1 | 7 |
+| T-GATE-003 | CI gate: breaking change with a major bump and the override label | Passes, marked approved | FR-03, O1 | 7 |
+| T-GATE-004 | CI gate: every non-breaking scenario (BC-10…BC-16) with a newer version | Passes without a label | FR-03 | 7 |
+| T-GATE-005 | CI gate: changed contract whose version did not increase | Blocked, even with the label | FR-03 | 7 |
+| T-GATE-006 | CI gate: an invalid contract anywhere in the contracts folders | Blocked | FR-01, FR-03 | 7 |
+| T-GATE-007 | CI gate: pull request with no contract change | Passes; says no contract changed | FR-03 | 7 |
+| T-GATE-008 | CI gate: new valid contract | Passes | FR-03 | 7 |
+| T-GATE-009 | CI gate: contract removed (or moved out of the folder) | Blocked without the label; approved with it | FR-03, O1 | 7 |
+| T-GATE-010 | CI gate: contract file renamed | Compared with its old content, not seen as remove + add | FR-03 | 7 |
+| T-GATE-011 | CI gate: gold (consumer) contract changed | Gated like a source contract | FR-03 | 7 |
+| T-GATE-012 | CI gate: base branch moved on after the branch was cut | Diff is against the merge base; changes on the base are not blamed | FR-03 | 7 |
+| T-GATE-013 | CI gate run locally with uncommitted and untracked contract edits | Edits are gated | FR-03, FR-21 | 7 |
+| T-GATE-014 | CI gate on the shipped contracts (relationships across files) | Both versions load; relationships resolve against their own tree | FR-03 | 7 |
+| T-GATE-015 | CI gate Markdown report | Marker, verdict, versions, every change; table cells escaped | FR-03 | 7 |
+| T-GATE-016 | `pactline gate` exit codes and `--report`; live GitHub pull requests (blocked, label only, bump + label, non-breaking) | 0 pass, 1 blocked, 2 error; PR comment posted and updated | FR-03, FR-21, O1 | 7 |
 | T-DRAFT-001 | Draft a contract from a profiled dataset | Valid ODCS; `status: draft`; never activated automatically | FR-04 | 9 |
 | T-DRAFT-002 | Draft on FD001 sample | Proposes constant vs varying channels from profiling | FR-04 | 9 |
 

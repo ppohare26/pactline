@@ -15,5 +15,6 @@ Each record captures one decision: the context, the choice, the alternatives and
 | [0009](0009-single-pass-set-based-evaluation.md) | Single-pass, set-based rule evaluation with a failed-rules array | Accepted |
 | [0010](0010-demo-domain-cmapss.md) | Demo domain: NASA C-MAPSS turbofan telemetry plus synthetic sources | Accepted |
 | [0011](0011-rest-api.md) | REST API: FastAPI on the metadata store, API key for writes, one data layer for PostgreSQL and SQLite | Accepted |
+| [0012](0012-ci-breaking-change-gate.md) | CI breaking-change gate: `pactline gate` run by its own workflow, compared with git `main` | Accepted |
 
 New records use [template.md](template.md).

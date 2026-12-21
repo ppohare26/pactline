@@ -120,6 +120,13 @@ flowchart LR
     E -- no --> X
 ```
 
+**As built in Stage 7** ([ADR-0012](adr/0012-ci-breaking-change-gate.md)). `pactline gate --base origin/main` does all of the above; the workflow `.github/workflows/contract-gate.yml` runs it on every pull request (also when a label is added or removed), posts the Markdown report as one PR comment updated in place, and fails the check when the gate blocks. It also writes the report to the job summary.
+* **Changed contracts** are the `*.odcs.yaml` files in `contracts/` and `contracts/gold/` that differ from the merge base with the base branch. Renames are followed; uncommitted and untracked files count, so `make gate` checks edits before they are pushed.
+* **Old versions** of all contracts are extracted from the merge base into a temporary folder, so relationships resolve against the contracts of the same date.
+* **Outcomes per contract:** new → pass; formatting only → pass; non-breaking → pass with a newer version; breaking → pass (*approved*) with a new major version and the `breaking-change-approved` label; removed → breaking, approved by the label alone. Any invalid contract blocks.
+* **Exit codes:** 0 pass, 1 blocked, 2 the gate could not run.
+* The gate blocks merges once **Contract gate** is a required status check on `main`.
+
 ## 4. Warehouse layers
 
 | Schema | Written by | Mutability |

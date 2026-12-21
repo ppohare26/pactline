@@ -1,4 +1,4 @@
-"""`pactline validate`, `check` and `diff` (FR-21). Exit codes: 0 pass, 1 violations, 2 error."""
+"""`pactline validate`, `check`, `diff` and `gate` (FR-21, Stage 7). Exit codes: 0 pass, 1 violations, 2 error."""
 
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ import typer
 
 from pactline.config import Settings
 from pactline.contracts.diff import diff_contracts
+from pactline.contracts.gate import OVERRIDE_LABEL, GateError, markdown, run_gate
+from pactline.contracts.gate import text as gate_text
 from pactline.contracts.loader import (
     GOLD_CONTRACTS,
     ContractError,
@@ -234,3 +236,41 @@ def register(app: typer.Typer) -> None:
 
     app.command()(check)
     app.command()(diff)
+    app.command()(gate)
+
+
+def gate(
+    base: Annotated[
+        str, typer.Option("--base", help="Git ref to compare with (e.g. origin/main).")
+    ] = "origin/main",
+    label: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--label", help="A label on the pull request (repeatable); the override label approves."
+        ),
+    ] = None,
+    report: Annotated[
+        Path | None, typer.Option("--report", help="Also write the Markdown report here.")
+    ] = None,
+    contracts_dir: Annotated[
+        str, typer.Option("--contracts-dir", help="Contracts folder, relative to the repository root.")
+    ] = "contracts",
+    override_label: Annotated[
+        str, typer.Option("--override-label", help="Label that approves a breaking change.")
+    ] = (OVERRIDE_LABEL),
+    repo: Annotated[
+        Path, typer.Option("--repo", help="Repository to check (default: current directory).")
+    ] = Path(),
+) -> None:
+    """CI breaking-change gate: validate all contracts and diff the changed ones against BASE.
+
+    Exit 0 when the change may merge, 1 when it is blocked, 2 when the gate cannot run."""
+    try:
+        result = run_gate(repo, base, label or [], contracts_dir, override_label)
+    except GateError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(EXIT_ERROR) from exc
+    typer.echo(gate_text(result))
+    if report is not None:
+        report.write_text(markdown(result), encoding="utf-8")
+    raise typer.Exit(EXIT_OK if result.passed else EXIT_VIOLATIONS)

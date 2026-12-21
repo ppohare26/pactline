@@ -2,7 +2,7 @@
 
 **Contract-driven data reliability for a laptop budget.** Pactline turns data contracts from documents into enforced guarantees: [ODCS](https://bitol-io.github.io/open-data-contract-standard/) contracts checked in CI, at ingestion and in production, with row-level quarantine and replay, SLA monitoring, lineage-aware incidents and evaluated AI summaries. It runs entirely on a laptop for $0.
 
-> **Status: Stage 7 of 11 (CI breaking-change gate), after `v0.1.0`.** Contracts are validated, versioned and diffed, and enforced on four sources flowing through landing → bronze → silver/quarantine → gold on Dagster. Quarantined rows are replayed after a contract fix, freshness and volume SLAs are checked on every batch, and gold tables are checked against consumer contracts. Every run, check, incident and lineage edge is recorded in PostgreSQL, and a REST API serves them. A CI gate blocks breaking contract changes unless they are versioned and approved. See the [roadmap](docs/roadmap.md).
+> **Status: Stage 8 of 11 (Streamlit UI, alerts, Chaos Lab), after `v0.1.0`.** Contracts are validated, versioned and diffed, and enforced on four sources flowing through landing → bronze → silver/quarantine → gold on Dagster. Quarantined rows are replayed after a contract fix, freshness and volume SLAs are checked on every batch, and gold tables are checked against consumer contracts. Every run, check, incident and lineage edge is recorded in PostgreSQL, and a REST API serves them. A CI gate blocks breaking contract changes unless they are versioned and approved. A Streamlit UI shows all of it, alerts go to Slack or Discord, and a Chaos Lab injects 13 data-quality faults on demand. See the [roadmap](docs/roadmap.md).
 
 [![CI](https://github.com/ppohare26/pactline/actions/workflows/ci.yml/badge.svg)](https://github.com/ppohare26/pactline/actions/workflows/ci.yml)
 
@@ -32,9 +32,10 @@ A fictional engine-maintenance organisation monitors a turbofan fleet. Telemetry
 | [`docs/adr/`](docs/adr/README.md) | Architecture decision records |
 | [`docs/qa/`](docs/qa/) | Master test plan, traceability matrix, defect log, stage QA reports |
 | [`schemas/`](schemas/README.md) | Vendored official ODCS schema + Pactline rule extension schema |
-| [`src/pactline/`](src/pactline/) | Python package: `contracts` (load, lint, version, diff), `engine` (compile, route, reconcile), `sources` (C-MAPSS, gateway simulator, fault injection, Open-Meteo, landing zone), `pipelines` (layers, Dagster assets and checks, dbt, replay), `monitoring` (SLAs, run records, incident candidates), `cli` |
+| [`src/pactline/`](src/pactline/) | Python package: `contracts` (load, lint, version, diff, gate), `engine` (compile, route, reconcile), `sources` (C-MAPSS, gateway simulator, fault injection, Open-Meteo, landing zone), `pipelines` (layers, Dagster assets and checks, dbt, replay, Chaos Lab), `monitoring` (SLAs, incident candidates), `store` (metadata store, incidents, alerts), `api`, `ui` (Streamlit pages), `cli` |
+| [`app/`](app/) | Streamlit entry point (`make ui`) |
 | [`transform/`](transform/) | dbt project: the gold star schema and its tests |
-| [`tests/`](tests/) | Unit, property (Hypothesis), pipeline (reruns, backfill, crash, Dagster), real-data, design and integration tests |
+| [`tests/`](tests/) | Unit, property (Hypothesis), pipeline (reruns, backfill, crash, Dagster, chaos), real-data, design, integration and UI (Playwright) tests |
 | [`benchmarks/`](benchmarks/) | NFR-03/04 engine benchmark |
 | [`scripts/`](scripts/) | Design checks (contracts, traceability), dependency audit, `demo.sh` |
 
@@ -113,6 +114,20 @@ make api                                       # REST API on http://127.0.0.1:80
 Pull requests that change a contract get a **Contract gate** comment with the diff. A breaking change is blocked unless it has a new major version and the `breaking-change-approved` label ([rules](docs/contracts.md#ci-gate-stage-7)).
 
 Read routes need no key; write routes (`POST /contracts`, replay, discard, `PATCH /incidents/{id}`) need the `X-API-Key` from `.env`. Routes and rules: [architecture §5](docs/architecture.md#5-rest-api); tables: [data model §2](docs/data-model.md#2-metadata-store-postgresql).
+
+### The UI, alerts and the Chaos Lab
+
+```bash
+make api                                       # terminal 1: the API (the UI reads everything through it)
+make ui                                        # terminal 2: Streamlit on http://127.0.0.1:8501
+make test-ui                                   # Playwright journeys in headless Chromium
+```
+
+Pages: **Overview** (data products, reliability, open incidents), **Contracts** (versions, compare two versions or a draft), **Runs** (checks per run), **Quarantine** (rows and failed rules; replay or discard), **Incidents** (timeline, blast radius, alerts; acknowledge and resolve), **Lineage** and **Chaos Lab**. Write buttons work only when the UI server has `PACTLINE_API_KEY`; the key never reaches the browser.
+
+**Chaos Lab:** pick a scenario (DQ-04…11, DQ-16…19 or the CMMS demo) and a start hour, press **Inject**, and watch the job reload the affected days and report quarantined rows, blocked batches and the incidents it opened, each linked. It is off in demo mode and when `PACTLINE_CHAOS_ENABLED=false`.
+
+**Alerts:** set `PACTLINE_ALERT_WEBHOOK_URL` to a Slack or Discord incoming webhook (https only) and every opened or recurring incident posts one line with a link to the incident page. Without a URL, alerts are only logged. At most one per incident per 30 minutes and 20 per hour (`PACTLINE_ALERT_COOLDOWN_MINUTES`, `PACTLINE_ALERT_MAX_PER_HOUR`); the rest are recorded as suppressed. Design: [ADR-0013](docs/adr/0013-ui-alerts-chaos-lab.md).
 
 ## Stack ($0)
 

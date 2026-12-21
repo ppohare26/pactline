@@ -190,8 +190,10 @@ erDiagram
     alert {
         bigint id PK
         bigint incident_id FK
-        text channel
-        text status "sent|failed|suppressed"
+        text event_type "opened|recurred"
+        text channel "log|slack|discord"
+        text status "logged|sent|failed|suppressed"
+        timestamptz created_at
         timestamptz sent_at
         text error
     }
@@ -206,9 +208,20 @@ The tables above, with these additions:
 * `quarantine_batch`: `batch_id`, unique per `(table_ref, batch_id)`; `status` adds `cleared` (a later load of the partition quarantined nothing). `row_count` is the rows still open.
 * `incident`: `asset_key`, `rule_key`, `last_seen_at`, `occurrences`. `incident_event.event_type`: `opened`, `recurred`, `passed_again`, `acknowledged`, `resolved`, `auto_resolved`, `note`; `actor` says who.
 * `metric_observation`: per run, `rows_*`, `quarantine_rate`, `duration_s` and every numeric dataset and SLA observation (for Stage 9 baselines).
-* `alert` exists; sending arrives in Stage 8.
+* `alert` exists; sending arrives in Stage 8 (below).
 
 Incident rules (FR-17, Stage 6 decision B): a failure's fingerprint is `sha256(asset|rule)[:16]`; severity is `critical` for a blocked batch or a reconciliation mismatch and `high` for quarantined error rows, failed error dataset rules, gold duplicate rows and SLA breaches. A repeat updates the open incident; a later passing run adds `passed_again`; a replay that leaves no open quarantined row failing the rule resolves it (`auto_resolved`); otherwise a person acknowledges and resolves it (`open -> acknowledged -> resolved`, or `open -> resolved`).
+
+### As built in Stage 8
+
+Migration `0002_alert_sending` changes `alert` only ([ADR-0013](adr/0013-ui-alerts-chaos-lab.md)):
+
+* `event_type` (`opened` or `recurred`, the incident event that caused the alert) and `created_at` (NOT NULL, indexed).
+* `status` is `logged` (no webhook configured), `sent`, `failed` (after one retry; `error` is `HTTP nnn` or the exception class, never the URL) or `suppressed` (over the rate limit). `channel` is `log`, `slack` or `discord`; both are CHECK constraints.
+* Index on `incident_id` for the per-incident cooldown and the incident detail.
+* The webhook URL is never stored. Rate limits count only `logged` and `sent` alerts.
+
+Downgrade restores the Stage 6 table; `logged` alerts become `sent` on channel `log`, and an upgrade maps them back (D-031).
 
 ### Constraints and indexes
 

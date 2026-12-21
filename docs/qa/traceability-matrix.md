@@ -24,15 +24,15 @@ Status values: **designed** (test case written, not implemented) · **executed**
 | FR-16 | T-MON-003, T-MON-004, T-MON-005 | 9 | designed |
 | FR-17 | T-MON-006, T-MON-007 | 6 | executed (Stage 6) |
 | FR-18 | T-MON-008 | 6 | executed (Stage 6) |
-| FR-19 | T-MON-009, T-MON-010 | 8 | designed |
+| FR-19 | T-MON-009, T-MON-010 | 8 | executed (Stage 8): `tests/unit/store/test_alerts.py` (mock webhook server), `tests/pipeline/test_chaos.py` |
 | FR-20 | T-AI-001, T-AI-002, T-AI-003, T-AI-004 | 9 | designed |
 | FR-21 | T-CLI-001, T-CLI-002, T-CLI-003, T-CLI-004, T-CLI-005 | 3, 5, 9 | T-CLI-001…004 executed (Stages 3, 5); T-CLI-005 designed (Stage 9) |
 | FR-22 | T-API-001, T-API-002, T-API-003, T-API-004, T-API-005, T-API-006 | 6, 10 | executed (Stage 6): T-API-001…004, 006; T-API-005 designed (Stage 10) |
-| FR-23 | T-UI-001…005, T-UI-006, T-API-005 | 8, 10 | designed |
-| FR-24 | T-CHAOS-001 | 8 | designed |
+| FR-23 | T-UI-001…005, T-UI-006, T-API-005 | 8, 10 | T-UI-001…006 executed (Stage 8, Playwright in `tests/ui`, AppTest in `tests/unit/ui`); T-API-005 designed (Stage 10) |
+| FR-24 | T-CHAOS-001 | 8 | executed (Stage 8): all 13 scenarios through the API (`tests/pipeline/test_chaos.py`); CLI path in `tests/pipeline/test_faults.py` |
 | FR-25 | T-EXP-001 | 9 | designed |
 | NFR-01 | T-NFR-008 | 10 | designed |
-| NFR-02 | T-NFR-007 | 2, 10 | T-NFR-007 executed locally in Stage 2 |
+| NFR-02 | T-NFR-007 | 2, 10 | T-NFR-007 executed locally in Stage 2; CI Compose job since Stage 6 (UI added in Stage 8) |
 | NFR-03 | T-NFR-001 | 3 | executed (Stage 3): 5M rows in 86.7 s |
 | NFR-04 | T-NFR-002 | 3, 9 | executed without the AI model (Stage 3): peak 1.7 GiB; with model in Stage 9 |
 | NFR-05 | T-PIPE-002, T-PIPE-005, T-PIPE-006, T-PROP-003 | 3, 4 | executed (Stages 3–4) |
@@ -41,7 +41,7 @@ Status values: **designed** (test case written, not implemented) · **executed**
 | NFR-08 | T-NFR-005 | 2 | executed (Stage 2) |
 | NFR-09 | T-NFR-004 | 3 | executed (Stage 3); gate enforced in CI |
 | NFR-10 | T-NFR-003 | 10 | designed |
-| NFR-11 | T-UI-006 | 8 | designed |
+| NFR-11 | T-UI-006 | 8 | executed (Stage 8): every status shown as icon plus word; no colour-only signal |
 
 ## Data-quality scenarios → tests
 

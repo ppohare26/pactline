@@ -5,6 +5,14 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- **Stage 8: Streamlit UI, alerts, Chaos Lab** (FR-19, FR-23, FR-24, NFR-11, ADR-0013).
+  - Streamlit UI (`make ui`, `app/streamlit_app.py`) with Overview, Contracts (version compare and draft compare), Runs, Quarantine (replay, discard), Incidents (timeline, blast radius, alerts; acknowledge, resolve, root cause), Lineage (graph) and Chaos Lab pages. It reads everything through the REST API; the API key stays on the server; read-only in demo mode. Every status is an icon plus a word.
+  - Alerts for opened and recurring incidents: Slack or Discord webhook (https only; http only to this machine), 5 s timeout and one retry, sent after the run commits. Rate limit of one per incident per 30 min and 20 per hour, configurable; the rest are stored as `suppressed`. The URL is never stored or logged. Migration `0002_alert_sending`.
+  - Chaos Lab: `POST /api/v1/chaos/{scenario}` runs a fault as a background job (one at a time; off in demo mode or with `PACTLINE_CHAOS_ENABLED=false`); `GET /chaos/scenarios`, `/chaos/jobs`, `/chaos/jobs/{id}`. 13 injectable scenarios; the others are listed with the tests that cover them.
+  - New faults DQ-16 (cycle counter reset), DQ-17 (8 h late beyond the window) and DQ-18 (single-cycle T50 spike).
+  - `GET /alerts`; `GET /contracts/{id}?version=`; alerts in `GET /incidents/{id}`.
+  - Compose full profile: `ui` service; `app` runs `python -m pactline.smoke` (API and UI).
+  - CI job **UI end-to-end** (Playwright, headless Chromium); `make test-ui`.
 - **Stage 7: CI breaking-change gate** (O1, ADR-0012).
   - `pactline gate --base REF [--label …] [--report FILE]`: validates every contract and diffs each changed one (renames followed, gold contracts included) against the merge base. A breaking change passes only with a new major version and the `breaking-change-approved` label; a removed contract needs the label; any change needs a newer version. Exit codes 0 pass, 1 blocked, 2 error. `make gate` runs it on local edits.
   - Workflow **Contract gate** on every pull request (and on label changes): one PR comment with the report, updated in place, plus the job summary.

@@ -51,6 +51,14 @@ SCENARIOS = {
                  "The volume (rowCount) check fails; the rows that did arrive load"),
         Scenario("dq11-missing-engine", "DQ-11", REGISTRY, 1, "One engine is missing from the day's registry",
                  "That engine's telemetry and work orders for the day are quarantined by the foreign key"),
+        Scenario("dq16-cycle-reset", "DQ-16", TELEMETRY, 1, "One engine's cycle counter resets to 1 mid-life",
+                 "The reset rows are quarantined by the monotonic cycle rule; the quarantine shows which engine"),
+        Scenario("dq17-late-beyond-window", "DQ-17", TELEMETRY, 1,
+                 "One engine's rows arrive 8 hours after their event time (window: 6 h)",
+                 "Those rows are quarantined as late instead of being dropped"),
+        Scenario("dq18-t50-spike", "DQ-18", TELEMETRY, 1,
+                 "A single-cycle T50 spike of +150 degrees R on one engine (needs 20 earlier cycles)",
+                 "The rate-of-change rule quarantines that row only"),
         Scenario("dq19-type-change", "DQ-19", TELEMETRY, 1, "Gateway sends T50 as text",
                  "Batch blocked before bronze (type change); critical incident candidate"),
         Scenario("cmms-new-type", "demo", WORK_ORDERS, 1, "The CMMS starts sending a new work-order type",
@@ -60,6 +68,10 @@ SCENARIOS = {
 
 STUCK_COLUMN = "htbleed_bleed_enthalpy"
 T50 = "t50_lpt_outlet_temp_r"
+LATE_BY_HOURS = 8  # beyond the telemetry contract's 6 h lateness window
+SPIKE_R = 150  # DQ-18: about 40 times the median cycle-to-cycle change (profiling-cmapss.md)
+# Scenarios that need one engine chosen (deterministically) from the fleet plan.
+ONE_ENGINE = {"dq07-stuck-sensor", "dq16-cycle-reset", "dq17-late-beyond-window", "dq18-t50-spike"}
 
 
 @dataclass(frozen=True)
@@ -107,6 +119,23 @@ class Fault:
             return f"SELECT * FROM ({sql}) WHERE u('vol:' || engine_serial || ':' || cycle) < 0.2"
         if sid == "dq11-missing-engine":
             return f"SELECT * FROM ({sql}) WHERE engine_serial <> '{self._engine()}'"
+        if sid == "dq16-cycle-reset":
+            e = self._engine()
+            return (
+                f"SELECT * REPLACE (CASE WHEN engine_serial = '{e}' THEN cycle - (SELECT min(cycle) FROM ({sql}) "
+                f"WHERE engine_serial = '{e}') + 1 ELSE cycle END AS cycle) FROM ({sql})"
+            )
+        if sid == "dq17-late-beyond-window":
+            return (
+                f"SELECT * REPLACE (CASE WHEN engine_serial = '{self._engine()}' THEN event_time - INTERVAL "
+                f"{LATE_BY_HOURS} HOUR ELSE event_time END AS event_time) FROM ({sql})"
+            )
+        if sid == "dq18-t50-spike":
+            e = self._engine()
+            return (
+                f"SELECT * REPLACE (CASE WHEN engine_serial = '{e}' AND cycle = (SELECT min(cycle) FROM ({sql}) "
+                f"WHERE engine_serial = '{e}') THEN {T50} + {SPIKE_R} ELSE {T50} END AS {T50}) FROM ({sql})"
+            )
         if sid == "dq19-type-change":
             return f"SELECT * REPLACE (CAST({T50} AS VARCHAR) AS {T50}) FROM ({sql})"
         if sid == "cmms-new-type":

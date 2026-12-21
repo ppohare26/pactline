@@ -93,6 +93,7 @@ bold "7. Replay is idempotent: a second run has nothing to do"
 expect 0 pactline replay work_orders
 expect 0 pactline quarantine --all
 
-bold "Demo complete. Explore it with the API:"
+bold "Demo complete. Explore it with the API and the UI:"
 echo "  PACTLINE_WAREHOUSE_PATH=$PACTLINE_WAREHOUSE_PATH PACTLINE_METADATA_URL=$PACTLINE_METADATA_URL uv run pactline serve"
 echo "  then open http://127.0.0.1:8000/docs"
+echo "  and, in a second terminal, the UI: make ui (http://127.0.0.1:8501)"

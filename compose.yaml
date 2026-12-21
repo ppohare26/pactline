@@ -1,7 +1,7 @@
 # Pactline local services.
 #
 #   make up        -> PostgreSQL only (day-to-day development, ADR-0007)
-#   make up-full   -> PostgreSQL, store migration, the REST API and a smoke check (as CI does)
+#   make up-full   -> PostgreSQL, store migration, the REST API, the UI and a smoke check (as CI does)
 #
 # Values come from .env (copy .env.example). Postgres is capped at 512 MB for the 8 GB laptop budget.
 name: pactline
@@ -65,17 +65,38 @@ services:
       retries: 20
     mem_limit: 512m
 
+  ui:
+    profiles: ["full"]
+    image: pactline:dev
+    environment:
+      <<: *app-env
+      PACTLINE_API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["streamlit", "run", "app/streamlit_app.py", "--server.address", "0.0.0.0", "--server.port", "8501",
+              "--server.headless", "true", "--browser.gatherUsageStats", "false"]
+    ports:
+      - "127.0.0.1:${PACTLINE_UI_PORT:-8501}:8501"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    mem_limit: 512m
+
   app:
     profiles: ["full"]
     image: pactline:dev
     environment: *app-env
     depends_on:
-      api:
+      ui:
         condition: service_healthy
-    command: ["pactline", "doctor", "--api-url", "http://api:8000"]
+    # The smoke check: store and API (doctor), then the UI's health endpoint and its first page.
+    command: ["python", "-m", "pactline.smoke", "--api-url", "http://api:8000", "--ui-url", "http://ui:8501"]
     mem_limit: 768m
 
-  # Added in later stages: dagster-webserver, dagster-daemon, ui (Stage 8).
+  # Added in later stages: dagster-webserver, dagster-daemon.
 
 volumes:
   pg_data:

@@ -41,6 +41,7 @@ from pactline.engine.warehouse import existing_tables
 from pactline.store import db, incidents, lineage, registry
 from pactline.store.incidents import IncidentError
 from pactline.store.models import (
+    Alert,
     CheckResult,
     Contract,
     ContractChange,
@@ -222,9 +223,18 @@ def list_contracts(s: SessionDep) -> list[Contract]:
 
 
 @catalog.get("/contracts/{odcs_id}", response_model=m.ContractDetail)
-def get_contract(odcs_id: str, s: SessionDep) -> m.ContractDetail:
-    """The newest version of a contract, with its YAML and compiled rules."""
-    c = _versions(s, odcs_id)[0]
+def get_contract(
+    odcs_id: str,
+    s: SessionDep,
+    version: Annotated[
+        str | None, Query(max_length=50, description="A registered version; default: newest.")
+    ] = None,
+) -> m.ContractDetail:
+    """A version of a contract (the newest by default), with its YAML and compiled rules."""
+    versions = _versions(s, odcs_id)
+    c = versions[0] if version is None else next((v for v in versions if v.version == version), None)
+    if c is None:
+        raise ApiError(404, "not_found", f"contract {odcs_id!r} has no version {version!r}")
     rules = s.scalars(
         select(ContractRule).where(ContractRule.contract_id == c.id).order_by(ContractRule.rule_key)
     )
@@ -509,7 +519,27 @@ def get_incident(incident_id: IncidentId, s: SessionDep) -> m.IncidentDetail:
     """An incident with its blast radius: every asset downstream of it (FR-18)."""
     incident = _get(s, Incident, incident_id, "incident")
     radius = [a for a, _ in lineage.walk(s, incident.asset_key, "downstream")]
-    return m.IncidentDetail(**m.IncidentOut.model_validate(incident).model_dump(), blast_radius=radius)
+    sent = s.scalars(select(Alert).where(Alert.incident_id == incident.id).order_by(Alert.id)).all()
+    return m.IncidentDetail(
+        **m.IncidentOut.model_validate(incident).model_dump(),
+        blast_radius=radius,
+        alerts=[m.AlertOut.model_validate(a) for a in sent],
+    )
+
+
+@incident_routes.get("/alerts", response_model=m.AlertPage)
+def list_alerts(
+    s: SessionDep,
+    limit: Limit = DEFAULT_LIMIT,
+    cursor: Cursor = None,
+    status: Annotated[str | None, Query(max_length=15)] = None,
+) -> m.AlertPage:
+    """Alerts, newest first (FR-19): logged without a webhook, else sent, failed or suppressed."""
+    q = select(Alert)
+    if status is not None:
+        q = q.where(Alert.status == status)
+    rows, nxt = _page(s, q, Alert.id, limit, cursor)
+    return m.AlertPage(items=[m.AlertOut.model_validate(r) for r in rows], next_cursor=nxt)
 
 
 @incident_routes.get("/incidents/{incident_id}/timeline", response_model=list[m.IncidentEventOut])
@@ -568,7 +598,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     app.state.settings = settings or get_settings()
-    for router in (health, catalog, runs, quarantine, incident_routes, lineage_routes):
+    from pactline.api.chaos import ChaosLab, chaos_routes  # imports this module's dependencies
+
+    app.state.chaos = ChaosLab(app.state.settings)
+    for router in (health, catalog, runs, quarantine, incident_routes, lineage_routes, chaos_routes):
         app.include_router(router, prefix=PREFIX)
 
     @app.exception_handler(ApiError)

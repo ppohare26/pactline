@@ -23,7 +23,7 @@ from pactline.engine.runner import RunResult
 from pactline.monitoring import signals
 from pactline.monitoring.signals import IncidentCandidate
 from pactline.monitoring.sla import SlaResult
-from pactline.store import incidents
+from pactline.store import alerts, incidents
 from pactline.store.db import session
 from pactline.store.models import (
     CheckResult,
@@ -214,6 +214,9 @@ def record_run(
     asset: str | None = None,
     extra: Sequence[IncidentCandidate] = (),
 ) -> RecordedRun:
-    """Record one engine run and everything it found, in one transaction on the store."""
+    """Record one engine run and everything it found, in one transaction on the store, then
+    alert on the incidents it opened or updated (after the commit; FR-19)."""
     with session(settings) as s:
-        return record(s, result, kind, sla, asset=asset, extra=extra)
+        recorded = record(s, result, kind, sla, asset=asset, extra=extra)
+    alerts.notify(settings, recorded.id, recorded.opened)
+    return recorded

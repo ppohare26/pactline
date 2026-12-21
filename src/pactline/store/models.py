@@ -69,6 +69,8 @@ NAMING = {
 }
 
 RUN_KINDS = ("load", "replay", "gold_check", "check")
+ALERT_STATUSES = ("logged", "sent", "failed", "suppressed")
+ALERT_CHANNELS = ("log", "slack", "discord")
 RUN_STATUSES = ("succeeded", "blocked", "no_delivery", "nothing_to_replay", "failed")
 CHECK_KINDS = ("schema", "rule", "dataset", "sla", "reconciliation")
 SEVERITIES = ("error", "warning", "info")
@@ -327,15 +329,21 @@ class LineageEdge(Base):
 
 
 class Alert(Base):
-    """Notifications per incident (sending arrives in Stage 8)."""
+    """One notification attempt per incident event (Stage 8, FR-19): `logged` without a webhook,
+    `sent` or `failed` with one, `suppressed` by the rate limit."""
 
     __tablename__ = "alert"
-    __table_args__ = (CheckConstraint("status IN ('sent', 'failed', 'suppressed')", name="status"),)
+    __table_args__ = (
+        CheckConstraint(_in("status", ALERT_STATUSES), name="status"),
+        CheckConstraint(_in("channel", ALERT_CHANNELS), name="channel"),
+    )
 
     id: Mapped[int] = mapped_column(Id, primary_key=True)
-    incident_id: Mapped[int] = mapped_column(ForeignKey("incident.id"))
+    incident_id: Mapped[int] = mapped_column(ForeignKey("incident.id"), index=True)
     channel: Mapped[str] = mapped_column(String(50))
     status: Mapped[str] = mapped_column(String(15))
+    event_type: Mapped[str | None] = mapped_column(String(20))  # opened | recurred
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), index=True)
     sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
     error: Mapped[str | None] = mapped_column(Text)
 

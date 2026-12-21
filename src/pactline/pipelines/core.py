@@ -32,7 +32,7 @@ from pactline.monitoring.signals import IncidentCandidate, incident_candidates
 from pactline.pipelines.layers import BronzeResult, SchemaChangeError, load_bronze, load_silver
 from pactline.pipelines.specs import REGISTRY, SOURCES, TELEMETRY, WEATHER, WORK_ORDERS, Grain, SourceSpec
 from pactline.sources import weather
-from pactline.sources.faults import STUCK_COLUMN, Fault
+from pactline.sources.faults import ONE_ENGINE, STUCK_COLUMN, Fault
 from pactline.sources.landing import Landing
 from pactline.sources.simulation import SimConfig, Simulation, get_simulation
 from pactline.store import db as store_db
@@ -159,10 +159,13 @@ class Pipeline:
             sim = self.simulation() if self.faults else None
             out = []
             for f in self.faults:
-                if f.id == "dq07-stuck-sensor" and sim is not None and isinstance(f.start, datetime):
+                if f.id in ONE_ENGINE and sim is not None and isinstance(f.start, datetime):
                     end = f.end if isinstance(f.end, datetime) else f.start
-                    engine = sim.busiest_engine(f.start, end, "FD001")
-                    value = sim.first_value(engine, STUCK_COLUMN, f.start) if engine else None
+                    pick = sim.most_flown_engine if f.id == "dq18-t50-spike" else sim.busiest_engine
+                    engine = pick(f.start, end, "FD001")
+                    value = None
+                    if f.id == "dq07-stuck-sensor" and engine:
+                        value = sim.first_value(engine, STUCK_COLUMN, f.start)
                     f = f.resolved(engine, value)
                 elif f.id == "dq11-missing-engine" and sim is not None:
                     start = datetime.combine(self.as_of(f.start), datetime.min.time())

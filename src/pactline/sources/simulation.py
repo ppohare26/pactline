@@ -263,6 +263,18 @@ class Simulation:
         )
         return str(rows[0][0]) if rows else None
 
+    def most_flown_engine(self, start: datetime, end: datetime, subset: str | None = None) -> str | None:
+        """Of the engines flying in `[start, end)`, the one with the most flights received before
+        `start` (ties: lowest serial): the best history for rules that need earlier cycles."""
+        like = f"ESN-{subset}-%" if subset else "%"
+        rows = self.query(
+            "SELECT f.engine_serial FROM feed f WHERE f.batch_hour < $s AND f.engine_serial IN "
+            "(SELECT engine_serial FROM feed WHERE batch_hour >= $s AND batch_hour < $e AND engine_serial LIKE $like) "
+            "GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 1",
+            {"s": start, "e": end, "like": like},
+        )
+        return str(rows[0][0]) if rows else self.busiest_engine(start, end, subset)
+
     def first_value(self, engine: str, column: str, start: datetime) -> float | None:
         """`column` of the engine's first flight received at or after `start`."""
         if column not in SENSOR_COLUMNS:

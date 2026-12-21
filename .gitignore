@@ -38,3 +38,6 @@ transform/logs/
 .DS_Store
 .idea/
 .vscode/
+
+# Contract drafts from `pactline draft` (FR-04): reviewed by a person before they enter contracts/
+/drafts/

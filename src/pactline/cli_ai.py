@@ -3,6 +3,7 @@
     pactline anomalies study --days 182          # false-positive rate on clean history (T-MON-005)
     pactline ai eval --models qwen3:4b,phi4-mini # summary models on the labelled set (T-AI-003)
     pactline incidents summarize 12              # ask the local model; template if it cannot answer
+    pactline draft data/sample.parquet --object pump_readings   # contract draft (FR-04)
 
 Exit codes: 0 ok, 1 a check failed (e.g. a draft that does not validate), 2 error.
 """
@@ -10,6 +11,7 @@ Exit codes: 0 ok, 1 a check failed (e.g. a draft that does not validate), 2 erro
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from pathlib import Path
 from typing import Annotated
@@ -17,16 +19,19 @@ from typing import Annotated
 import duckdb
 import typer
 
+from pactline.ai import draft as drafting
 from pactline.ai import evaluation, ollama
 from pactline.ai import service as summaries
+from pactline.ai.summary import ModelError
 from pactline.cli_store import incidents_app
 from pactline.config import get_settings
-from pactline.contracts.loader import ContractError, load_contracts
+from pactline.contracts.loader import ContractError, load_contracts, validate_document
 from pactline.monitoring.study import clean_series, replay_series, report_markdown
 from pactline.store.anomalies import AnomalyConfig
 from pactline.store.db import StoreError
 
 EXIT_OK, EXIT_VIOLATIONS, EXIT_ERROR = 0, 1, 2
+OBJECT_NAME = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 
 anomalies_app = typer.Typer(help="Anomaly detection (FR-16).", no_args_is_help=True)
 ai_app = typer.Typer(help="Incident summaries: evaluation (FR-20).", no_args_is_help=True)
@@ -140,6 +145,55 @@ def summarize_incident(
         typer.echo(f"({out['dropped_claims']} model claim(s) dropped: not grounded in the facts)")
 
 
+def draft(
+    data: Annotated[Path, typer.Argument(help="A .parquet, .csv or .json file to profile.")],
+    object_name: Annotated[str, typer.Option("--object", help="Object (table) name in the contract.")],
+    out: Annotated[
+        Path | None, typer.Option(help="Where to write the draft (default: drafts/<object>.odcs.yaml).")
+    ] = None,
+    margin: Annotated[
+        float, typer.Option(min=0, max=10, help="Range margin, as a share of the observed span.")
+    ] = 0.1,
+    describe: Annotated[bool, typer.Option(help="Ask the local model for column descriptions.")] = False,
+    model: Annotated[
+        str | None, typer.Option(help="Ollama model for --describe (default: settings).")
+    ] = None,
+) -> None:
+    """Draft a contract from a data file (FR-04). The draft has status `draft`: it is written to
+    drafts/, never to contracts/, and the registry refuses it until a person reviews it."""
+    settings = get_settings()
+    if not OBJECT_NAME.match(object_name):
+        typer.echo("error: --object must be lower_snake_case", err=True)
+        raise typer.Exit(EXIT_ERROR)
+    try:
+        doc = drafting.draft_contract(drafting.profile(data), object_name, data.name, margin)
+    except (drafting.DraftError, duckdb.Error) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(EXIT_ERROR) from exc
+    if describe:
+        name = model or settings.ai_model
+        chat = ollama.from_settings(settings, name)
+        try:
+            if chat is None:
+                raise ModelError("AI is turned off")
+            typer.echo(
+                f"{drafting.describe_columns(doc, chat)} column descriptions suggested by {name}", err=True
+            )
+        except ModelError as exc:
+            typer.echo(f"warning: no model descriptions ({exc}); the draft has the profile only", err=True)
+    report = validate_document(json.loads(json.dumps(doc, default=str)), "draft")
+    target = out or Path("drafts") / f"{object_name}.odcs.yaml"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(drafting.to_yaml(doc), encoding="utf-8")
+    props = doc["schema"][0]["properties"]
+    typer.echo(f"draft     {target}: {len(props)} properties, status draft (review before use)")
+    if report.contract is None:
+        typer.echo("invalid   the draft does not validate: " + "; ".join(report.problems[:3]), err=True)
+        raise typer.Exit(EXIT_VIOLATIONS)
+    raise typer.Exit(EXIT_OK)
+
+
 def register(app: typer.Typer) -> None:
+    app.command("draft")(draft)
     app.add_typer(anomalies_app, name="anomalies")
     app.add_typer(ai_app, name="ai")

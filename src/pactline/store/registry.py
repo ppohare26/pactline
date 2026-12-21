@@ -127,6 +127,10 @@ def publish(
     source_ref: str | None = None,
 ) -> Published:
     parse_semver(contract.version)
+    if contract.status == "draft":  # FR-04: a draft is never registered, let alone activated
+        raise RegistryError(
+            f"{contract.id} {contract.version} has status draft: review it and set its status before publishing"
+        )
     at = datetime.now(UTC)
     versions = s.scalars(select(ContractRow).where(ContractRow.odcs_id == contract.id)).all()
     same = next((v for v in versions if v.version == contract.version), None)

@@ -93,6 +93,9 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # allow typographic characters (â€¦, â†
 "src/pactline/sources/**" = ["S608"]
 "src/pactline/pipelines/**" = ["S608"]
 "src/pactline/monitoring/**" = ["S608"]
+# Drafting profiles a user's file: column names are quoted with `"` doubled (any name is safe);
+# the reader is chosen from a fixed list and the path is a string literal with `'` doubled.
+"src/pactline/ai/draft.py" = ["S608"]
 "benchmarks/**" = ["S608", "S101", "T201"]
 
 [tool.ruff.lint.pycodestyle]

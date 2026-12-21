@@ -19,6 +19,7 @@ import duckdb
 from pactline.contracts.models import Contract, SchemaFailureMode, SchemaObject, Severity
 from pactline.engine import datasets, query
 from pactline.engine.datasets import DatasetResult
+from pactline.engine.profile import batch_profile
 from pactline.engine.rules import CarryIn, CompileContext, RowRule, compile_implicit
 from pactline.engine.schema import SchemaFinding, check_schema, describe
 from pactline.engine.scope import Scope, own_rows, replace_sql
@@ -78,6 +79,7 @@ class RunResult:
     watermark: datetime | None = None
     duration_s: float = 0.0
     phase_seconds: dict[str, float] = field(default_factory=dict)
+    profile: dict[str, float] = field(default_factory=dict)  # FR-16 baselines (engine.profile)
 
     @property
     def failed_dataset_errors(self) -> list[DatasetResult]:
@@ -192,6 +194,10 @@ class Engine:
                 params.values,
             )
             result.phase_seconds["stage"] = round(time.perf_counter() - stage_started, 3)
+            if not blocking and result.counts.rows_in:
+                profile_started = time.perf_counter()
+                result.profile = batch_profile(con, obj, q(stage))
+                result.phase_seconds["profile"] = round(time.perf_counter() - profile_started, 3)
             if blocking:  # schemaFailureMode = quarantineAll
                 self._quarantine_all(obj, stage, run_id, [s.key for s in blocking], result, scope)
             else:

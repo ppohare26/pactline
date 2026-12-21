@@ -23,7 +23,8 @@ from pactline.engine.runner import RunResult
 from pactline.monitoring import signals
 from pactline.monitoring.signals import IncidentCandidate
 from pactline.monitoring.sla import SlaResult
-from pactline.store import alerts, incidents
+from pactline.store import alerts, anomalies, incidents
+from pactline.store.anomalies import AnomalyConfig
 from pactline.store.db import session
 from pactline.store.models import (
     CheckResult,
@@ -104,6 +105,10 @@ def _metrics(result: RunResult, sla: Sequence[SlaResult]) -> Iterator[tuple[str,
     yield "rows_quarantined", c.rows_quarantined
     yield "rows_deduplicated", c.rows_deduplicated
     yield "rows_warned", c.rows_warned
+    yield (
+        "rows_distinct",
+        c.rows_in - c.rows_deduplicated,
+    )  # volume for anomalies: a redelivery is not more data
     if c.rows_in:
         yield "quarantine_rate", c.rows_quarantined / c.rows_in
     yield "duration_s", round(result.duration_s, 4)
@@ -113,6 +118,7 @@ def _metrics(result: RunResult, sla: Sequence[SlaResult]) -> Iterator[tuple[str,
     for s in sla:
         if (v := _number(s.observed)) is not None:
             yield f"sla:{s.id}", v
+    yield from result.profile.items()
 
 
 def _quarantine(s: Session, run: PipelineRun, kind: str, result: RunResult, at: datetime) -> None:
@@ -158,8 +164,10 @@ def record(
     *,
     asset: str | None = None,
     extra: Sequence[IncidentCandidate] = (),
+    anomaly: AnomalyConfig | None = None,
 ) -> RecordedRun:
-    """Write the run in an open session (see `record_run`)."""
+    """Write the run in an open session (see `record_run`). With `anomaly`, a load run's metrics
+    are also judged against their history (FR-16)."""
     asset = asset or f"silver/{result.object_name}"
     at = datetime.now(UTC)
     c = result.counts
@@ -191,18 +199,32 @@ def record(
         check.run_id = run.id
         check.rule_id = rule_ids.get(check.check_key)
     s.add_all(checks)
+    metrics = list(_metrics(result, sla))
     s.add_all(MetricObservation(asset_key=asset, metric=m, value=float(v), run_id=run.id, observed_at=at)
-              for m, v in _metrics(result, sla))  # fmt: skip
+              for m, v in metrics)  # fmt: skip
+    found: list[IncidentCandidate] = []
+    if anomaly is not None:
+        anomaly_checks, found, _ = anomalies.evaluate(s, run, asset, metrics, anomaly, at)
+        for check in anomaly_checks:
+            check.run_id = run.id
+        s.add_all(anomaly_checks)
+        checks += anomaly_checks
     _quarantine(s, run, kind, result, at)
     s.flush()
 
-    candidates = [*signals.incident_candidates(result, sla, asset=asset), *extra]
+    candidates = [*signals.incident_candidates(result, sla, asset=asset), *extra, *found]
     signals.emit(candidates)
     check_ids = {ch.check_key: ch.id for ch in checks}
     raised = incidents.raise_incidents(s, candidates, run.id, check_ids)
     passed = {ch.check_key: ch.id for ch in checks if ch.passed}
     again = incidents.note_passes(s, asset, passed, {c.rule for c in candidates}, run.id)
     return RecordedRun(run.id, run.status, [i.id for i in raised], [i.id for i in again])
+
+
+def anomaly_config(settings: Settings) -> AnomalyConfig | None:
+    if not settings.anomaly_enabled:
+        return None
+    return AnomalyConfig(settings.anomaly_k, settings.anomaly_window, settings.anomaly_min_history)
 
 
 def record_run(
@@ -217,6 +239,6 @@ def record_run(
     """Record one engine run and everything it found, in one transaction on the store, then
     alert on the incidents it opened or updated (after the commit; FR-19)."""
     with session(settings) as s:
-        recorded = record(s, result, kind, sla, asset=asset, extra=extra)
+        recorded = record(s, result, kind, sla, asset=asset, extra=extra, anomaly=anomaly_config(settings))
     alerts.notify(settings, recorded.id, recorded.opened)
     return recorded

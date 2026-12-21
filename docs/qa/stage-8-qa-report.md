@@ -4,7 +4,7 @@
 - **Branch:** `stage-8-ui-alerts-chaos`
 - **Date:** 2026-12-21
 - **Scope (approved plan, decisions A–E):** a Streamlit UI that reaches data only through the REST API (A); DQ-16, DQ-17 and DQ-18 as injectable faults, 13 in total (B); Slack/Discord webhook alerts, https only, 5 s timeout and one retry, URL never stored or logged (C); a rate limit of one alert per incident per 30 min and 20 per hour, the rest stored as `suppressed` (D); Playwright UI end-to-end tests as a CI job (E). Also: `POST /chaos/{scenario}` as a background job, the `ui` Compose service and smoke check, ADR-0013 and docs.
-- **Verdict:** **Pass.** No open Critical or High defects. 8 defects found and fixed before commit (D-027…D-034); 1 of them High (D-027, webhook token in the log).
+- **Verdict:** **Pass.** No open Critical or High defects. 9 defects found and fixed (D-027…D-035; D-035 in CI); 1 of them High (D-027, webhook token in the log).
 
 ## 1. Deliverables
 
@@ -90,7 +90,7 @@ Two cosmetic defects were found here (D-032, D-033), fixed and checked again by 
 | T-CHAOS-001 | All 13 injectable scenarios detected as the DQ table says; DQ-01/02/03/12/13/15 listed with their tests; DQ-14 is Replay | Pass |
 | T-NFR-007 | Compose full profile with the UI | Config valid locally; build and run in the CI Compose job |
 
-## 6. Defects (all fixed before commit)
+## 6. Defects (all fixed)
 
 | ID | Severity | Summary |
 |---|---|---|
@@ -102,6 +102,7 @@ Two cosmetic defects were found here (D-032, D-033), fixed and checked again by 
 | D-032 | Low | Overview metric label cut off |
 | D-033 | Low | "None" shown in timeline and alert cells |
 | D-034 | Medium | `AppTest` left `__main__` replaced, breaking a later spawn-based test in the full suite (test-only) |
+| D-035 | Medium | T-UI-004 clicked during a Streamlit rerun on the CI runner, so the chaos job never started (test-only; found by the new CI job) |
 
 Also corrected: `test_db_upgrade_and_current` asserted revision `0001`; it now compares with the head revision.
 

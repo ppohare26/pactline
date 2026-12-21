@@ -25,6 +25,14 @@ def _choose(page: Page, label: str, option: str | re.Pattern[str]) -> None:
     box = page.get_by_test_id("stSelectbox").filter(has_text=label)
     box.click()
     page.get_by_role("option", name=option).first.click()
+    _settle(page)
+
+
+def _settle(page: Page) -> None:
+    """Wait until Streamlit has finished the rerun an interaction started. Acting during a rerun
+    can hit a widget that is about to be replaced, and the action is lost (seen on CI runners)."""
+    page.wait_for_timeout(300)  # the status widget appears only once the rerun is under way
+    expect(page.get_by_test_id("stStatusWidget")).to_have_count(0, timeout=TIMEOUT)
 
 
 def _no_errors(page: Page) -> None:
@@ -86,9 +94,13 @@ def test_ui_004_run_a_chaos_scenario(page: Page, stack: Stack) -> None:
     _open(page, stack, "chaos")
     expect(page.get_by_role("heading", name="Chaos Lab", level=1)).to_be_visible()
     _choose(page, "Scenario", re.compile("DQ-06"))
+    # The start field is re-created per scenario: wait for DQ-06's before typing into it.
+    expect(page.get_by_text("Every row of the window quarantined by the T50 range rule")).to_be_visible()
     start = page.get_by_role("textbox", name="Start of the fault window")
     start.fill("2026-01-04T10")
     start.press("Enter")
+    _settle(page)
+    expect(start).to_have_value("2026-01-04T10")
     page.get_by_role("button", name="Inject fault").click()
     expect(page.get_by_text(re.compile(r"Job [0-9a-f]{12} .* ✅ Succeeded"))).to_be_visible(timeout=120_000)
     expect(page.get_by_text("Incidents opened or updated:")).to_be_visible()

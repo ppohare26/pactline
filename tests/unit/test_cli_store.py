@@ -13,6 +13,7 @@ from pactline.cli import EXIT_ERROR, EXIT_OK, EXIT_VIOLATIONS, app
 from pactline.config import Settings
 from pactline.contracts.models import Severity
 from pactline.engine.runner import RuleResult, RunCounts, RunResult
+from pactline.store.db import head_revision
 from pactline.store.runs import record_run
 from tests.engine_helpers import contract_doc, prop
 
@@ -24,7 +25,7 @@ def test_db_upgrade_and_current(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setenv("PACTLINE_METADATA_URL", f"sqlite:///{tmp_path / 'fresh.sqlite'}")
     assert runner.invoke(app, ["db", "current"]).exit_code == EXIT_VIOLATIONS  # not migrated yet
     r = runner.invoke(app, ["db", "upgrade"])
-    assert r.exit_code == EXIT_OK and "at revision 0001" in r.output
+    assert r.exit_code == EXIT_OK and f"at revision {head_revision()}" in r.output
     assert runner.invoke(app, ["db", "upgrade"]).exit_code == EXIT_OK  # idempotent
     assert runner.invoke(app, ["db", "current"]).exit_code == EXIT_OK
 

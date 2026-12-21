@@ -252,6 +252,8 @@ def test_the_active_contract_version_is_immutable() -> None:
         (IncidentEvent, "event_type", models.INCIDENT_EVENTS),
         (QuarantineBatch, "status", models.BATCH_STATUSES),
         (models.Contract, "status", models.CONTRACT_STATUSES),
+        (models.Alert, "status", models.ALERT_STATUSES),
+        (models.Alert, "channel", models.ALERT_CHANNELS),
     ],
 )
 def test_every_allowed_value_fits_its_column(model: type, column: str, values: tuple[str, ...]) -> None:
@@ -287,3 +289,41 @@ def test_downgrade_and_upgrade_round_trip(tmp_path: Path) -> None:
     assert set(inspect(db.engine_for(url)).get_table_names()) <= {"alembic_version"}
     db.upgrade(url)
     assert "incident" in inspect(db.engine_for(url)).get_table_names()
+
+
+def test_alert_rows_survive_a_downgrade_to_0001_and_back(tmp_path: Path) -> None:
+    """D-031: 0001 has no `logged` status, so the downgrade must map it, not fail on the check."""
+    from alembic import command
+    from sqlalchemy import make_url
+
+    from pactline.store import db
+
+    url = make_url(f"sqlite:///{tmp_path / 'alerts.sqlite'}")
+    db.upgrade(url)
+    rows = [("log", "logged"), ("slack", "sent"), ("slack", "failed"), ("discord", "suppressed")]
+    with db.engine_for(url).begin() as con:
+        con.execute(
+            text(
+                "INSERT INTO incident (id, fingerprint, asset_key, rule_key, title, severity, status,"
+                " opened_at, last_seen_at, occurrences) VALUES (1, 'f', 'silver/x', 'r', 't', 'high',"
+                " 'open', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1)"
+            )
+        )
+        for channel, status in rows:
+            con.execute(
+                text(
+                    "INSERT INTO alert (incident_id, channel, status, created_at)"
+                    " VALUES (1, :c, :s, CURRENT_TIMESTAMP)"
+                ),
+                {"c": channel, "s": status},
+            )
+    cfg = db.alembic_config(url)
+    with db.engine_for(url).begin() as con:
+        cfg.attributes["connection"] = con
+        command.downgrade(cfg, "0001")
+    with db.engine_for(url).connect() as con:
+        assert con.execute(text("SELECT count(*) FROM alert WHERE status = 'sent'")).scalar() == 2
+    db.upgrade(url)
+    with db.engine_for(url).connect() as con:
+        back = con.execute(text("SELECT channel, status FROM alert ORDER BY id")).all()
+    assert [tuple(r) for r in back] == rows

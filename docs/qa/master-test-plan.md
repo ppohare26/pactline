@@ -202,12 +202,14 @@ Chaos mode (FR-24) reuses these, so the demo and the tests run the same code.
 | DQ-13 | Transient API failure (429/503) | Retries with backoff, then succeeds | T-PIPE-004 |
 | DQ-14 | Replay after contract fix | Rows move to silver exactly once; idempotent | T-ENG-040, T-ENG-041, T-CLI-004, T-PIPE-011 |
 | DQ-15 | Custom SQL rule attempts a write | Rejected by read-only sandbox | T-SEC-003 |
-| DQ-16 | Cycle counter resets mid-life | Monotonic rule flags rows; incident names the engine | T-ENG-020 |
-| DQ-17 | Late arrivals within / beyond lateness window | Within: merged; beyond: quarantined as late | T-PIPE-003, T-ENG-028 |
-| DQ-18 | Single-cycle T50 spike of +150 °R (≈ 40× the median cycle-to-cycle change; redefined in Stage 3, see [profiling](profiling-cmapss.md#3-spike-rule-calibration-t50-tel_t50_spike)) | Rate-of-change rule quarantines that row only | T-ENG-024 |
+| DQ-16 | Cycle counter resets mid-life | Monotonic rule quarantines that engine's rows; the quarantine shows which engine | T-ENG-020, T-PIPE-011, T-CHAOS-001 |
+| DQ-17 | Late arrivals within / beyond lateness window | Within: merged; beyond: quarantined as late | T-PIPE-003, T-ENG-028, T-PIPE-011, T-CHAOS-001 |
+| DQ-18 | Single-cycle T50 spike of +150 °R (≈ 40× the median cycle-to-cycle change; redefined in Stage 3, see [profiling](profiling-cmapss.md#3-spike-rule-calibration-t50-tel_t50_spike)) | Rate-of-change rule quarantines that row only | T-ENG-024, T-PIPE-011, T-CHAOS-001 |
 | DQ-19 | A sensor column changes type (DOUBLE → VARCHAR) | Schema check blocks the batch | T-ENG-003, T-PIPE-011, T-PIPE-012 |
 
 DQ-19 restores the type-change scenario that Revision 1's renumbering dropped (see [defect log](defect-log.md) D-002).
+
+**Chaos Lab (Stage 8).** DQ-04…DQ-11 and DQ-16…DQ-19 (plus the CMMS demo fault) are injectable from the UI and `POST /chaos/{scenario}`; T-CHAOS-001 asserts each outcome through the API. DQ-01, 02, 03, 12, 13 and 15 cannot be caused by a data fault, so the Chaos Lab lists the test that covers each; DQ-14 is the Replay button. On a day that was already loaded, DQ-09 shows `no_delivery` runs and volume incidents instead of a freshness breach ([ADR-0013](../adr/0013-ui-alerts-chaos-lab.md)).
 
 ## 4. Environments
 

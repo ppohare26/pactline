@@ -40,7 +40,7 @@ flowchart TB
 | `pactline.api` | FastAPI routes | 6 | Thin routes over services |
 | `pactline.ai` | Incident summaries, contract drafting, RUL experiment | 9 | Metadata-only prompts; JSON-schema output; template fallback |
 | `pactline.cli` | `validate`, `check`, `diff`, `replay`, `draft` | 3, 5, 9 | Typer; exit codes 0/1/2 |
-| `app/` | Streamlit UI | 8 | Talks to the API; reads the snapshot in demo mode |
+| `pactline.ui`, `app/` | Streamlit UI (`app/streamlit_app.py`) | 8 | Talks only to the API; key stays server-side ([ADR-0013](adr/0013-ui-alerts-chaos-lab.md)) |
 | `transform/` | dbt project | 4 | `dbt-duckdb` |
 | `contracts/` | ODCS contracts | 1 | Validated in CI |
 
@@ -146,7 +146,7 @@ Versioned under `/api/v1` ([ADR-0011](adr/0011-rest-api.md)). Error envelope `{"
 |---|---|---|---|
 | GET | `/health`, `/ready` | Liveness, dependency readiness | none |
 | GET | `/data-products` | Products with reliability score | read |
-| GET | `/contracts`, `/contracts/{id}`, `/contracts/{id}/versions` | Browse contracts | read |
+| GET | `/contracts`, `/contracts/{id}[?version=]`, `/contracts/{id}/versions` | Browse contracts | read |
 | POST | `/contracts/validate` | Validate a YAML body | read |
 | POST | `/contracts/diff` | Classify changes between two versions | read |
 | POST | `/contracts` | Register a new version | write |
@@ -156,9 +156,35 @@ Versioned under `/api/v1` ([ADR-0011](adr/0011-rest-api.md)). Error envelope `{"
 | GET | `/incidents`, `/incidents/{id}`, `/incidents/{id}/timeline` | Incidents (detail includes the blast radius) | read |
 | PATCH | `/incidents/{id}` | Acknowledge, resolve, root cause | write |
 | GET | `/lineage?asset=` | Upstream/downstream graph | read |
-| POST | `/chaos/{scenario}` | Inject a fault (local mode only) | write (Stage 8) |
+| GET | `/alerts?status=` | Alerts sent, logged, failed or suppressed | read |
+| GET | `/chaos/scenarios`, `/chaos/jobs`, `/chaos/jobs/{id}` | Chaos Lab scenarios and job progress | read |
+| POST | `/chaos/{scenario}` | Inject a fault as a background job (202; 409 if one is running; 403 in demo mode) | write |
 
 **As built in Stage 6.** Every route above except `/chaos` (Stage 8). `pactline serve` / `make api` binds to `127.0.0.1:8000`; OpenAPI at `/api/v1/openapi.json`, interactive docs at `/docs`. Read routes need no key; write routes compare `X-API-Key` with `PACTLINE_API_KEY` in constant time (401 missing, 403 wrong or not configured). Lists return `{"items", "next_cursor"}` (`limit` 1–200, default 50); quarantined rows are capped at 100. A locked warehouse is `503 warehouse_busy`, an unreachable store `503 store_unavailable`; an unexpected error is a 500 envelope without internals. The reliability score of a data product is the share of its last 50 load and gold-check runs that succeeded with no failed error-severity check. In the Compose full profile, `migrate` runs `pactline db upgrade`, `api` serves the API and `app` runs `pactline doctor --api-url` against it.
+
+**As built in Stage 8.** The `/chaos` routes, `/alerts`, a `version` query on `/contracts/{id}` and the alerts of an incident in `GET /incidents/{id}` ([ADR-0013](adr/0013-ui-alerts-chaos-lab.md)). `make ui` serves the Streamlit UI on `127.0.0.1:8501` against `PACTLINE_API_URL`. In the Compose full profile, `ui` runs Streamlit and `app` runs `python -m pactline.smoke`: `pactline doctor --api-url`, then the UI's health and first page.
+
+### 5.1 Alerts and Chaos Lab (Stage 8)
+
+```mermaid
+sequenceDiagram
+    participant UI as Streamlit (Chaos Lab)
+    participant API as FastAPI
+    participant Job as Chaos job (thread)
+    participant P as Pipeline (engine, SLAs)
+    participant S as Metadata store
+    participant W as Webhook (optional)
+    UI->>API: POST /chaos/dq06-unit-switch {start} (X-API-Key)
+    API-->>UI: 202 job (queued)
+    API->>Job: start (one at a time)
+    Job->>P: reload the days of the fault window
+    P->>S: record runs, checks, incidents (commit)
+    S-->>P: incident events opened/recurred
+    P->>W: alert (after commit; rate-limited; https only)
+    P->>S: alert row (logged/sent/failed/suppressed)
+    UI->>API: GET /chaos/jobs/{id} every 2 s
+    API-->>UI: done: quarantined rows, blocked, incidents
+```
 
 ## 6. Runtime layout on the 8 GB M2
 

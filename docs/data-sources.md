@@ -89,8 +89,13 @@ uv run pactline pipeline run --days 3 --fault dq06-unit-switch@2026-01-02T10 --f
 | `dq09-outage` | DQ-09 | telemetry | 6 h | Nothing; the backlog arrives in the next hour | `no_delivery` runs fail volume; freshness breached from the 2nd outage hour; the backlog loads |
 | `dq10-volume-drop` | DQ-10 | telemetry | 1 h | About 20% of the rows | Volume (`rowCount`) fails; what arrived loads |
 | `dq11-missing-engine` | DQ-11 | registry | 1 day | One engine missing from the snapshot | That engine's telemetry and work orders for the day are quarantined by the foreign key; rerun the registry and `pactline replay` releases them |
+| `dq16-cycle-reset` | DQ-16 | telemetry | 1 h | One engine's cycle counter restarts at 1 | Those rows quarantined by the monotonic cycle rule (`tel_cycle_monotonic`); other engines load |
+| `dq17-late-beyond-window` | DQ-17 | telemetry | 1 h | One engine's rows with an event time 8 h before arrival (window 6 h) | Those rows quarantined as late (`tel_late_arrival`), not dropped |
+| `dq18-t50-spike` | DQ-18 | telemetry | 1 h | T50 +150 °R on one cycle of the engine with the most earlier flights (needs 20) | That row only quarantined by the rate-of-change rule |
 | `dq19-type-change` | DQ-19 | telemetry | 1 h | T50 as text | Batch blocked before bronze (type change); critical incident candidate |
 | `cmms-new-type` | demo | work orders | 1 day | `routine_inspection` renamed `oil_analysis` | Quarantined by the enum rule until the contract allows the type (`make demo`) |
+
+**Chaos Lab (Stage 8).** The same scenarios can be injected from the UI or `POST /api/v1/chaos/{scenario}` ([ADR-0013](adr/0013-ui-alerts-chaos-lab.md)). A job reloads every day the fault window touches; partitions are replaced atomically and weather already in landing is not re-fetched. Outcomes are asserted per scenario in `tests/pipeline/test_chaos.py` (T-CHAOS-001). One difference from a first load: on a day that was already loaded, DQ-09 shows `no_delivery` runs and volume incidents, not a freshness breach, because the earlier load's rows for that day are still in silver.
 
 **Freshness on a simulated clock.** The SLA is judged as of the end of each partition's window (an hourly batch: the end of that hour), not today's date, so a replay of January data is not "stale" in December.
 

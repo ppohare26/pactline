@@ -18,10 +18,12 @@ from schemathesis.checks import positive_data_acceptance
 
 from pactline.api.app import create_app
 from pactline.config import Settings
+from pactline.pipelines.chaos import ChaosLab
 from pactline.store import db
 from pactline.store.db import session
 from pactline.store.lineage import Edge, replace_edges
 from tests.unit.api.conftest import KEY, WRITE, as_yaml, readings
+from tests.unit.api.test_chaos_api import FakePipe
 
 
 @pytest.fixture(scope="module")
@@ -34,6 +36,8 @@ def fuzz_app(tmp_path_factory: pytest.TempPathFactory) -> Iterator[FastAPI]:
     s = Settings(api_key=KEY, warehouse_path=root / "wh.duckdb",  # type: ignore[arg-type]
                  metadata_url=f"sqlite:///{root / 'metadata.sqlite'}")  # type: ignore[arg-type]  # fmt: skip
     app = create_app(s)
+    # Fuzzed chaos jobs must not run the real pipeline (or fetch weather): a stand-in that does nothing.
+    app.state.chaos = ChaosLab(s, lambda st, faults: FakePipe(faults, None, False))  # type: ignore[arg-type,return-value]
     with TestClient(app) as c:
         c.post("/api/v1/contracts", json={"yaml": as_yaml(readings())}, headers=WRITE)
     _check_batch(s, "B1", "(1, 1.0), (2, 99.0)")

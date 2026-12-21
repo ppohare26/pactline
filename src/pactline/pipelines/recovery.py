@@ -23,8 +23,8 @@ from pactline.engine.warehouse import existing_tables
 from pactline.logs import log_context
 from pactline.pipelines.core import PartitionError, Pipeline
 from pactline.pipelines.specs import SNAPSHOT_COLUMN, SOURCES
+from pactline.store import alerts, incidents
 from pactline.store import db as store_db
-from pactline.store import incidents
 from pactline.store.db import session
 from pactline.store.runs import mark_discarded, record
 
@@ -134,6 +134,7 @@ def replay_batches(
                     )
                     if resolved:
                         log.info("incidents auto-resolved", extra={"incidents": [i.id for i in resolved]})
+                alerts.notify(pipe.settings, run.id, run.opened)
                 c = result.counts
                 log.info(
                     "batch replayed",

@@ -1,0 +1,163 @@
+"""UI pages (FR-23) rendered in-process with Streamlit's AppTest against the real API app
+(no browser; the browser journeys are tests/ui). Also: read-only mode and an unreachable API."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+from streamlit.testing.v1 import AppTest
+
+from pactline.api.app import create_app
+from pactline.config import Settings
+from pactline.pipelines.chaos import ChaosLab
+from pactline.store.db import session
+from pactline.store.lineage import Edge, replace_edges
+from pactline.ui.client import ApiClient
+from tests.unit.api.conftest import KEY, WRITE, as_yaml, readings
+from tests.unit.api.conftest import settings as settings
+from tests.unit.api.test_api import _check_batch
+from tests.unit.api.test_chaos_api import FakePipe
+
+V1 = "/api/v1"
+PAGES = ["overview", "contracts", "runs", "quarantine", "incidents", "lineage", "chaos"]
+
+
+def _script(page, api):  # type: ignore[no-untyped-def]  # runs alone inside AppTest: no outer names
+    import importlib
+
+    importlib.import_module(f"pactline.ui.pages.{page}").render(api)
+
+
+@pytest.fixture
+def http(settings: Settings) -> Iterator[TestClient]:
+    app = create_app(settings)
+    app.state.chaos = ChaosLab(settings, lambda s, faults: FakePipe(faults, None, False))  # type: ignore[arg-type,return-value]
+    with TestClient(app, raise_server_exceptions=False) as c:
+        c.post(f"{V1}/contracts", json={"yaml": as_yaml(readings())}, headers=WRITE)
+        c.post(f"{V1}/contracts", json={"yaml": as_yaml(readings("1.1.0", maximum=100))}, headers=WRITE)
+        _check_batch(settings, "B1", "(1, 1.0), (2, 99.0), (3, 500.0)")
+        with session(settings) as s:
+            replace_edges(s, [Edge("bronze/readings", "silver/readings", "dagster"),
+                              Edge("silver/readings", "gold/readings_daily", "dbt")])  # fmt: skip
+        yield c
+
+
+def _api(http: TestClient, key: str | None = KEY) -> ApiClient:
+    api = ApiClient("http://testserver", key)
+    api._http = http  # the API app in-process
+    return api
+
+
+def _run(page: str, api: ApiClient, query: dict[str, str] | None = None) -> AppTest:
+    at = AppTest.from_function(_script, args=(page, api), default_timeout=30)
+    if query:
+        at.query_params.update(query)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
+def _text(at: AppTest) -> str:
+    parts = [m.value for m in at.markdown] + [m.value for m in at.success] + [m.value for m in at.info]
+    parts += [m.value for m in at.warning] + [m.value for m in at.error] + [m.value for m in at.caption]
+    parts += [h.value for h in at.header] + [h.value for h in at.subheader]
+    return "\n".join(str(p) for p in parts)
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_every_page_renders_without_errors(http: TestClient, page: str) -> None:
+    at = _run(page, _api(http))
+    assert at.title and not at.error, [e.value for e in at.error]
+
+
+def test_overview_counts(http: TestClient) -> None:
+    at = _run("overview", _api(http))
+    metrics = {m.label: m.value for m in at.metric}
+    assert metrics["Open incidents"] == "1"
+    assert "Incident #1" in _text(at)
+
+
+def test_incident_detail_and_acknowledge(http: TestClient) -> None:
+    at = _run("incidents", _api(http))
+    assert any("failed on silver/readings" in h.value for h in at.header)
+    assert "gold/readings_daily" in _text(at)  # blast radius
+    at.button(key="i_ack").click().run()
+    assert http.get(f"{V1}/incidents/1").json()["status"] == "acknowledged"
+    assert any("failed on silver/readings" in h.value for h in at.header)  # still shown (D-029)
+    at.text_area(key="i_cause_1").input("sensor unit change").run()
+    at.button(key="i_resolve").click().run()
+    detail = http.get(f"{V1}/incidents/1").json()
+    assert (detail["status"], detail["root_cause"]) == ("resolved", "sensor unit change")
+
+
+def test_incident_link_selects_it(http: TestClient) -> None:
+    at = _run("incidents", _api(http), {"id": "1"})
+    assert at.selectbox(key="i_id").value == 1
+
+
+def test_quarantine_replay_and_discard(http: TestClient) -> None:
+    at = _run("quarantine", _api(http))
+    assert "Sample of quarantined rows" in _text(at)
+    at.button(key="q_replay").click().run()
+    assert "rows replayed" in _text(at)  # 1.1.0 allows 99, so one row replays and one stays
+    at = _run("quarantine", _api(http))
+    assert at.button(key="q_discard").disabled  # needs the confirmation first
+    at.checkbox(key="q_sure").check().run()
+    at.button(key="q_discard").click().run()
+    assert "Discarded 1 rows." in _text(at)
+
+
+def test_compare_versions_and_a_draft(http: TestClient) -> None:
+    at = _run("contracts", _api(http))
+    at.button(key="compare_versions").click().run()
+    assert "Non-breaking" in _text(at) and "1.0.0 → 1.1.0" in _text(at)
+    at.text_area(key="draft_yaml").input(as_yaml(readings("1.2.0", maximum=5))).run()
+    at.button(key="compare_draft").click().run()
+    assert "Breaking" in _text(at)
+
+
+def test_runs_and_checks(http: TestClient) -> None:
+    at = _run("runs", _api(http))
+    assert any("Checks of run" in h.value for h in at.subheader)
+    at.selectbox(key="run_kind").select("replay").run()
+    assert "Nothing to show yet." in _text(at)
+
+
+def test_chaos_lab_starts_and_follows_a_job(http: TestClient) -> None:
+    at = _run("chaos", _api(http))
+    at.selectbox(key="c_scenario").select("dq08-duplicate-batch").run()
+    at.button(key="c_go").click().run()
+    job = at.session_state["chaos_job"]
+    for _ in range(50):
+        if http.get(f"{V1}/chaos/jobs/{job}").json()["status"] == "succeeded":
+            break
+    at.run()
+    assert f"Job {job}" in _text(at)
+
+
+def test_lineage_graph(http: TestClient) -> None:
+    at = _run("lineage", _api(http))
+    at.selectbox(key="l_asset").select("silver/readings").run()
+    assert "Downstream (blast radius)" in _text(at)
+
+
+def test_read_only_disables_actions(http: TestClient) -> None:
+    at = _run("quarantine", _api(http, key=None))
+    assert at.button(key="q_replay").disabled and "Read-only" in _text(at)
+    at = _run("chaos", _api(http, key=None))
+    assert at.button(key="c_go").disabled
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_an_unreachable_api_is_an_error_box_not_a_crash(page: str) -> None:
+    at = _run(page, ApiClient("http://127.0.0.1:9"))
+    assert at.error and "not reachable" in at.error[0].value
+
+
+def test_chaos_disabled_is_explained(settings: Settings) -> None:
+    off = settings.model_copy(update={"chaos_enabled": False})
+    with TestClient(create_app(off)) as c:
+        at = _run("chaos", _api(c))
+        assert "Chaos is disabled here" in _text(at) and at.button(key="c_go").disabled

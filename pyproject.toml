@@ -33,6 +33,7 @@ dependencies = [
   "alembic>=1.16",
   "fastapi>=0.120",
   "uvicorn>=0.35",
+  "streamlit>=1.68",
 ]
 
 [project.scripts]
@@ -52,6 +53,7 @@ dev = [
   "pip-audit>=2.7",
   "dagster-webserver>=1.13.32",
   "schemathesis>=4.0",
+  "pytest-playwright>=0.10",
 ]
 
 [build-system]
@@ -131,12 +133,13 @@ addopts = [
   "-ra",
   "--strict-markers",
   "--strict-config",
-  "-m", "not integration and not benchmark",
+  "-m", "not integration and not benchmark and not ui",
 ]
 markers = [
   "integration: needs running services such as PostgreSQL (run with `make test-integration`)",
   "data: needs the NASA C-MAPSS files (`make data`); skipped when they are absent",
   "benchmark: performance measurement, run explicitly with `make bench`",
+  "ui: browser journeys against the real API and UI (run with `make test-ui`; needs `playwright install chromium`)",
 ]
 xfail_strict = true
 

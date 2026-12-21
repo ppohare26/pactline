@@ -309,3 +309,29 @@ def test_dq07_stuck_sensor_is_quarantined_from_the_thirtieth_repeat(tmp_path: Pa
         ).fetchone()
     assert [s[0] for s in stuck] == [engine] and stuck[0][1] > 0
     assert published is not None and published[0] <= 29  # the first 29 repeats are not yet "stuck"
+
+
+# ---------------------------------------------------------------- DQ-16, DQ-17, DQ-18 (Stage 8)
+def test_dq16_dq17_dq18_each_quarantine_only_their_rows(tmp_path: Path, cmapss_dir: Path) -> None:
+    """Cycle reset (monotonic rule), late beyond the 6 h window (late rule) and a single T50 spike
+    (rate of change, which needs 20 earlier cycles, hence day 5). Each names its engine."""
+    chosen = (
+        "dq16-cycle-reset@2026-01-02T04",
+        "dq17-late-beyond-window@2026-01-02T08",
+        "dq18-t50-spike@2026-01-05T14",
+    )
+    pipe = make_pipeline(tmp_path, cmapss_dir, days=5, faults=[faults.parse(f, START) for f in chosen])
+    days = pipe.run_days(START, 5)
+    engines = {f.id: f.engine for f in pipe.faults}
+    assert all(engines.values())
+    with pipe.connect() as c:
+        rows = c.execute(
+            "SELECT engine_serial, _batch_id, _failed_rules FROM quarantine.engine_telemetry ORDER BY _batch_id"
+        ).fetchall()
+    assert rows == [
+        (engines["dq16-cycle-reset"], "GW-20260102T04", ["tel_cycle_monotonic"]),
+        (engines["dq17-late-beyond-window"], "GW-20260102T08", ["tel_late_arrival"]),
+        (engines["dq18-t50-spike"], "GW-20260105T14", ["tel_t50_spike"]),
+    ]
+    raised = {i.rule for d in days for p in d.partitions for i in p.incidents}
+    assert {"tel_cycle_monotonic", "tel_late_arrival", "tel_t50_spike"} <= raised

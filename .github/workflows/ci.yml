@@ -120,6 +120,28 @@ jobs:
       - run: uv sync
       - run: uv run pytest -m integration
 
+  ui:
+    name: UI end-to-end (Playwright, headless Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false   # the job uploads files; keep the token out of .git/config
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync
+      - name: Install Chromium for Playwright
+        run: uv run playwright install --with-deps chromium
+      - name: UI journeys against a real API and Streamlit (T-UI-001..006)
+        run: uv run pytest -m ui tests/ui --tracing=retain-on-failure --output=playwright-results
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-traces
+          path: playwright-results
+
   security:
     name: Security scans
     runs-on: ubuntu-latest

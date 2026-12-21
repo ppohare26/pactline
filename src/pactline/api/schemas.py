@@ -233,8 +233,27 @@ class IncidentOut(Orm):
     root_cause: str | None
 
 
+class AlertOut(Orm):
+    id: int
+    incident_id: int
+    channel: str = Field(description="log (no webhook), slack or discord.")
+    status: str = Field(description="logged, sent, failed or suppressed (rate limit).")
+    event_type: str | None
+    created_at: datetime
+    sent_at: datetime | None
+    error: str | None
+
+
+class AlertPage(BaseModel):
+    items: list[AlertOut]
+    next_cursor: str | None
+
+
 class IncidentDetail(IncidentOut):
     blast_radius: list[str] = Field(description="Every asset downstream of the incident's asset.")
+    alerts: list[AlertOut] = Field(
+        default_factory=list, description="Alerts for this incident, oldest first."
+    )
 
 
 class IncidentPage(BaseModel):
@@ -276,3 +295,59 @@ class LineageOut(BaseModel):
     upstream: list[LineageNode]
     downstream: list[LineageNode]
     edges: list[LineageEdgeOut]
+
+
+# ---------------------------------------------------------------- chaos (Stage 8)
+class ChaosScenarioOut(BaseModel):
+    id: str
+    dq: str
+    source: str
+    window: str = Field(description="How many partitions the fault covers, e.g. '1 hour'.")
+    summary: str
+    expected: str
+
+
+class CoveredScenario(BaseModel):
+    dq: str
+    summary: str
+    covered_by: str = Field(description="The automated tests (or page) that exercise it instead.")
+
+
+class ChaosScenarios(BaseModel):
+    enabled: bool = Field(description="False in demo mode or when PACTLINE_CHAOS_ENABLED is false.")
+    default_start: str
+    first_day: str
+    last_day: str
+    scenarios: list[ChaosScenarioOut]
+    covered_by_tests: list[CoveredScenario]
+
+
+class ChaosStart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start: str | None = Field(
+        default=None,
+        pattern=r"^\d{4}-\d{2}-\d{2}(T\d{2})?$",
+        description="First partition of the fault window: YYYY-MM-DD or YYYY-MM-DDTHH. Default: day 6.",
+    )
+
+
+class ChaosJobOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    scenario: str
+    dq: str
+    start: str
+    days: list[str]
+    status: str = Field(description="queued, running, succeeded or failed.")
+    created_at: datetime
+    started_at: datetime | None
+    ended_at: datetime | None
+    run_id: str
+    partitions: int
+    rows_quarantined: int
+    blocked: list[str]
+    affected: list[str] = Field(description="Batches inside the fault window.")
+    incident_ids: list[int] = Field(description="Incidents the job opened or updated.")
+    error: str | None

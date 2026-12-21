@@ -42,7 +42,8 @@ def test_health_ready_and_openapi(client: TestClient) -> None:
                   "/contracts/validate", "/contracts/diff", "/runs", "/runs/{run_id}", "/runs/{run_id}/checks",
                   "/quarantine", "/quarantine/{batch_id}/rows", "/quarantine/{batch_id}/replay",
                   "/quarantine/{batch_id}/discard", "/incidents", "/incidents/{incident_id}",
-                  "/incidents/{incident_id}/timeline", "/lineage"):  # fmt: skip
+                  "/incidents/{incident_id}/timeline", "/lineage", "/alerts", "/chaos/scenarios",
+                  "/chaos/{scenario}", "/chaos/jobs", "/chaos/jobs/{job_id}"):  # fmt: skip
         assert V1 + route in paths, route
     assert "X-API-Key" in str(spec["components"]["securitySchemes"])
 

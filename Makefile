@@ -6,7 +6,7 @@ COMPOSE ?= docker compose
 
 .PHONY: help setup env up down up-full logs ps lint format typecheck test test-integration test-all \
         cov cov-gate design-check security check clean data test-data bench parity \
-        pipeline dagster dbt-docs demo api gate
+        pipeline dagster dbt-docs demo api gate ui test-ui
 
 CMAPSS_DIR ?= data/landing/cmapss
 DAYS ?= 3
@@ -71,6 +71,10 @@ test: ## Unit + design tests (no services needed)
 test-integration: ## Integration tests (needs `make up`)
 	$(UV) run pytest -m integration
 
+test-ui: ## Browser journeys (T-UI-001..006) against a seeded API and UI (installs Chromium once)
+	$(UV) run playwright install chromium
+	$(UV) run pytest -m ui tests/ui
+
 test-all: ## Every test, including integration
 	$(UV) run pytest -m ""
 
@@ -101,6 +105,10 @@ pipeline: ## Load DAYS simulated days (default 3) landing -> gold, then dbt buil
 
 api: ## Serve the REST API on http://127.0.0.1:8000 (docs at /docs; needs `make up`)
 	$(UV) run pactline serve
+
+ui: ## Open the UI on http://127.0.0.1:8501 (needs the API: run `make api` in another terminal)
+	$(UV) run streamlit run app/streamlit_app.py --server.address 127.0.0.1 --server.port 8501 \
+	  --server.headless true --browser.gatherUsageStats false
 
 demo: ## The v0.1.0 demo: quarantine -> fix the contract -> replay -> gold (isolated in data/demo; needs `make data`)
 	PACTLINE_CMAPSS_DIR=$(CMAPSS_DIR) ./scripts/demo.sh

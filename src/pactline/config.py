@@ -9,6 +9,7 @@ from datetime import date
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -53,6 +54,19 @@ class Settings(BaseSettings):
     api_host: str = "127.0.0.1"
     api_port: int = Field(default=8000, ge=1, le=65535)
 
+    # Alerts (Stage 8, FR-19). Without a webhook, alerts are logged and stored (shown in the UI).
+    # The URL is a secret (it carries the channel's token): never logged or stored.
+    alert_webhook_url: SecretStr | None = None
+    alert_webhook_format: Literal["auto", "slack", "discord"] = "auto"
+    alert_cooldown_minutes: int = Field(default=30, ge=0, le=24 * 60)  # per incident
+    alert_max_per_hour: int = Field(default=20, ge=1, le=1000)  # across all incidents
+
+    # UI and Chaos Lab (Stage 8). The UI talks to the API only (ADR-0013).
+    ui_url: str = "http://127.0.0.1:8501"  # linked from alerts
+    ui_port: int = Field(default=8501, ge=1, le=65535)
+    api_url: str = "http://127.0.0.1:8000"  # where the UI finds the API
+    chaos_enabled: bool = True  # POST /chaos; always off when env is demo
+
     # Warehouse (DuckDB). Memory cap per ADR-0007.
     warehouse_path: Path = Path("data/warehouse/pactline.duckdb")
     duckdb_memory_limit: str = Field(default="1.5GB", pattern=r"^\d+(\.\d+)?(MB|GB)$")
@@ -67,6 +81,10 @@ class Settings(BaseSettings):
     sim_start: date = date(2026, 1, 1)
     sim_days: int = Field(default=60, ge=1, le=366)
     weather_url: str = "https://archive-api.open-meteo.com/v1/archive"
+
+    @property
+    def chaos_allowed(self) -> bool:
+        return self.chaos_enabled and self.env is not Environment.DEMO
 
     def postgres_conninfo(self) -> str:
         """libpq connection string. Contains the password: never log or print it."""

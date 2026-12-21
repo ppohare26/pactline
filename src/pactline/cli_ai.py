@@ -1,6 +1,8 @@
 """Stage 9 commands: anomaly study (FR-16), incident summaries (FR-20), contract drafting (FR-04).
 
     pactline anomalies study --days 182          # false-positive rate on clean history (T-MON-005)
+    pactline ai eval --models qwen3:4b,phi4-mini # summary models on the labelled set (T-AI-003)
+    pactline incidents summarize 12              # ask the local model; template if it cannot answer
 
 Exit codes: 0 ok, 1 a check failed (e.g. a draft that does not validate), 2 error.
 """
@@ -15,14 +17,20 @@ from typing import Annotated
 import duckdb
 import typer
 
+from pactline.ai import evaluation, ollama
+from pactline.ai import service as summaries
+from pactline.cli_store import incidents_app
 from pactline.config import get_settings
 from pactline.contracts.loader import ContractError, load_contracts
 from pactline.monitoring.study import clean_series, replay_series, report_markdown
 from pactline.store.anomalies import AnomalyConfig
+from pactline.store.db import StoreError
 
 EXIT_OK, EXIT_VIOLATIONS, EXIT_ERROR = 0, 1, 2
 
 anomalies_app = typer.Typer(help="Anomaly detection (FR-16).", no_args_is_help=True)
+ai_app = typer.Typer(help="Incident summaries: evaluation (FR-20).", no_args_is_help=True)
+EVAL_SET = Path("evaluation/ai/incidents.json")
 
 
 @anomalies_app.command("study")
@@ -59,5 +67,79 @@ def study(
     typer.echo(json.dumps(result.as_dict(), indent=1) if as_json else report)
 
 
+@ai_app.command("eval")
+def ai_eval(
+    models: Annotated[
+        str | None, typer.Option(help="Comma-separated Ollama models (default: settings).")
+    ] = None,
+    eval_set: Annotated[Path, typer.Option("--set", help="Labelled incident set.")] = EVAL_SET,
+    limit: Annotated[int | None, typer.Option(min=1, help="Only the first N items.")] = None,
+    out: Annotated[Path | None, typer.Option(help="Also write the Markdown table here.")] = None,
+    outputs: Annotated[
+        Path | None, typer.Option(help="Write every summary (kept and dropped claims) as JSON.")
+    ] = None,
+    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
+) -> None:
+    """Score summary models on the labelled incidents: grounded-claim rate, recall, latency."""
+    settings = get_settings()
+    try:
+        items = evaluation.load_set(eval_set)[:limit]
+    except (OSError, ValueError, KeyError) as exc:
+        typer.echo(f"error: cannot read {eval_set}: {exc}", err=True)
+        raise typer.Exit(EXIT_ERROR) from exc
+    names = [m.strip() for m in (models or settings.ai_model).split(",") if m.strip()]
+    scores, raw = [], {}
+    for name in names:
+        chat = ollama.OllamaChat(settings.ollama_url, name, settings.ai_timeout_s, settings.ai_keep_alive)
+        if not chat.available():
+            typer.echo(
+                f"error: model {name} is not available at {settings.ollama_url} (ollama pull {name})",
+                err=True,
+            )
+            raise typer.Exit(EXIT_ERROR)
+        score = evaluation.evaluate(items, name, chat, progress=lambda m: typer.echo(m, err=True))
+        scores.append(score.as_dict())
+        raw[name] = score.outputs
+    template = evaluation.template_score(items)
+    table = evaluation.report_markdown(scores, template, len(items))
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(table, encoding="utf-8")
+    if outputs is not None:
+        outputs.parent.mkdir(parents=True, exist_ok=True)
+        outputs.write_text(
+            json.dumps({"scores": scores, "template": template, "outputs": raw}, indent=1) + "\n"
+        )
+    typer.echo(json.dumps({"scores": scores, "template": template}, indent=1) if as_json else table)
+
+
+@incidents_app.command("summarize")
+def summarize_incident(
+    incident_id: Annotated[int, typer.Argument(help="Incident id.")],
+    model: Annotated[str | None, typer.Option(help="Ollama model (default: settings).")] = None,
+    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
+) -> None:
+    """Summarise an incident from its metadata with the local model (FR-20). A grounded summary is
+    stored on the incident; otherwise the template is shown with the reason."""
+    settings = get_settings()
+    name = model or settings.ai_model
+    try:
+        out = summaries.generate(settings, incident_id, ollama.from_settings(settings, name), name)
+    except (summaries.IncidentNotFoundError, StoreError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(EXIT_ERROR) from exc
+    if as_json:
+        typer.echo(json.dumps(out, indent=1, default=str))
+        raise typer.Exit(EXIT_OK)
+    who = f"model {out['model']}" if out["source"] == "model" else f"template ({out['fallback_reason']})"
+    typer.echo(f"incident #{incident_id} summary by {who}:")
+    for claim in out["claims"]:
+        cited = ", ".join(c["field"] for c in claim["cites"])
+        typer.echo(f"- {claim['text']}\n    cites: {cited}")
+    if out["dropped_claims"]:
+        typer.echo(f"({out['dropped_claims']} model claim(s) dropped: not grounded in the facts)")
+
+
 def register(app: typer.Typer) -> None:
     app.add_typer(anomalies_app, name="anomalies")
+    app.add_typer(ai_app, name="ai")

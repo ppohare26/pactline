@@ -161,3 +161,32 @@ def test_chaos_disabled_is_explained(settings: Settings) -> None:
     with TestClient(create_app(off)) as c:
         at = _run("chaos", _api(c))
         assert "Chaos is disabled here" in _text(at) and at.button(key="c_go").disabled
+
+
+def test_incident_summary_shows_its_grounding_and_can_be_regenerated(
+    http: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """FR-20 in the UI: the template by default, each claim with the facts it cites; the button asks
+    the model (unreachable in tests: the template stays, with the reason), then a fake model."""
+    import json
+
+    from pactline.ai import ollama
+
+    at = _run("incidents", _api(http))
+    text = _text(at)
+    assert "Template summary (no model summary yet)" in text
+    assert "Grounded in: `incident.title` = " in text
+    at.button(key="i_summarise").click().run()
+    assert "The model could not be used (model unavailable" in _text(at)
+
+    reply = {"claims": [{"text": "1 incident is open.", "cites": ["incident.id", "incident.status"]}]}
+    monkeypatch.setattr(ollama, "from_settings", lambda s, model=None: lambda m, schema: json.dumps(reply))
+    at.button(key="i_summarise").click().run()
+    at = _run("incidents", _api(http))
+    text = _text(at)
+    assert "Written by the local model" in text and "1 incident is open." in text
+    assert "Grounded in: `incident.id` = 1 · `incident.status` = open" in text
+
+
+def test_summarise_needs_a_key(http: TestClient) -> None:
+    assert _run("incidents", _api(http, key=None)).button(key="i_summarise").disabled

@@ -34,6 +34,9 @@ def metadata_store(
     shutil.copyfile(_metadata_template, path)
     url = f"sqlite:///{path}"
     monkeypatch.setenv("PACTLINE_METADATA_URL", url)
+    # Never reach a real local model from a test: port 9 (discard) refuses at once, so the
+    # summary path falls back to the template. Tests of the model path use a fake chat.
+    monkeypatch.setenv("PACTLINE_OLLAMA_URL", "http://127.0.0.1:9")
     get_settings.cache_clear()
     yield url
     get_settings.cache_clear()

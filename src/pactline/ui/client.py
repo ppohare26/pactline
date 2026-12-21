@@ -58,8 +58,10 @@ class ApiClient:
         clean = {k: v for k, v in params.items() if v is not None and v != ""}
         return self._call("GET", path, params=clean)
 
-    def post(self, path: str, body: Any = None) -> Any:
-        return self._call("POST", path, write=True, json=body)
+    def post(self, path: str, body: Any = None, timeout_s: float | None = None) -> Any:
+        """A write. `timeout_s` for slow routes (a local model writing a summary)."""
+        extra = {"timeout": timeout_s} if timeout_s else {}
+        return self._call("POST", path, write=True, json=body, **extra)
 
     def post_read(self, path: str, body: Any) -> Any:
         """A POST that only reads (validate, diff): no key needed."""

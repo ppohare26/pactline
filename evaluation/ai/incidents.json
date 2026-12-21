@@ -1,0 +1,2001 @@
+{
+ "description": "Labelled incident facts for the summary evaluation (FR-20). Synthetic, fictional; built by scripts/build_ai_evalset.py.",
+ "items": [
+  {
+   "id": "E01",
+   "scenario": "faults:work_orders.work_order_type:enum",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 1,
+     "title": "work_orders.work_order_type:enum failed on silver/work_orders",
+     "asset": "silver/work_orders",
+     "rule": "work_orders.work_order_type:enum",
+     "severity": "high",
+     "status": "open",
+     "opened_at": "2026-01-01 06:00 UTC",
+     "last_seen_at": "2026-01-01 06:00 UTC",
+     "occurrences": 1
+    },
+    "timeline": {
+     "opened_events": 1,
+     "passed_again_events": 1,
+     "last_event": "passed_again",
+     "last_event_at": "2026-01-01 06:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "work_orders.work_order_type:enum",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 136,
+      "evaluated_at": "2026-01-01 06:00 UTC",
+      "run": {
+       "batch_id": "WOX-20260101",
+       "status": "succeeded",
+       "rows_in": 264,
+       "rows_valid": 128,
+       "rows_quarantined": 136,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_work_order",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E02",
+   "scenario": "faults:tel_batch_volume",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 2,
+     "title": "tel_batch_volume failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "tel_batch_volume",
+     "severity": "high",
+     "status": "open",
+     "opened_at": "2026-01-01 17:00 UTC",
+     "last_seen_at": "2026-01-01 19:00 UTC",
+     "occurrences": 7
+    },
+    "timeline": {
+     "opened_events": 1,
+     "passed_again_events": 27,
+     "recurred_events": 6,
+     "last_event": "passed_again",
+     "last_event_at": "2026-01-01 19:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "sla",
+      "key": "tel_batch_volume",
+      "severity": "error",
+      "passed": false,
+      "observed": 649,
+      "threshold": [
+       20,
+       250
+      ],
+      "evaluated_at": "2026-01-01 19:00 UTC",
+      "run": {
+       "batch_id": "GW-20260101T18",
+       "status": "succeeded",
+       "rows_in": 649,
+       "rows_valid": 649,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "sla",
+      "key": "tel_batch_volume",
+      "severity": "error",
+      "passed": false,
+      "observed": 0,
+      "threshold": [
+       20,
+       250
+      ],
+      "detail": "no delivery",
+      "evaluated_at": "2026-01-01 18:00 UTC",
+      "run": {
+       "batch_id": "GW-20260101T17",
+       "status": "no_delivery",
+       "rows_in": 0,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "sla",
+      "key": "tel_batch_volume",
+      "severity": "error",
+      "passed": false,
+      "observed": 0,
+      "threshold": [
+       20,
+       250
+      ],
+      "detail": "no delivery",
+      "evaluated_at": "2026-01-01 17:00 UTC",
+      "run": {
+       "batch_id": "GW-20260101T16",
+       "status": "no_delivery",
+       "rows_in": 0,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].observed",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E03",
+   "scenario": "faults:tel_freshness",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 3,
+     "title": "tel_freshness failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "tel_freshness",
+     "severity": "high",
+     "status": "open",
+     "opened_at": "2026-01-01 16:00 UTC",
+     "last_seen_at": "2026-01-01 18:00 UTC",
+     "occurrences": 5
+    },
+    "timeline": {
+     "opened_events": 1,
+     "passed_again_events": 30,
+     "recurred_events": 4,
+     "last_event": "passed_again",
+     "last_event_at": "2026-01-01 18:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "sla",
+      "key": "tel_freshness",
+      "severity": "error",
+      "passed": false,
+      "observed": 6.051,
+      "threshold": 2,
+      "detail": "newest event_time = 2026-01-01 11:56:58, as of 2026-01-01 18:00:00",
+      "evaluated_at": "2026-01-01 18:00 UTC",
+      "run": {
+       "batch_id": "GW-20260101T17",
+       "status": "no_delivery",
+       "rows_in": 0,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "sla",
+      "key": "tel_freshness",
+      "severity": "error",
+      "passed": false,
+      "observed": 5.051,
+      "threshold": 2,
+      "detail": "newest event_time = 2026-01-01 11:56:58, as of 2026-01-01 17:00:00",
+      "evaluated_at": "2026-01-01 17:00 UTC",
+      "run": {
+       "batch_id": "GW-20260101T16",
+       "status": "no_delivery",
+       "rows_in": 0,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "sla",
+      "key": "tel_freshness",
+      "severity": "error",
+      "passed": false,
+      "observed": 4.051,
+      "threshold": 2,
+      "detail": "newest event_time = 2026-01-01 11:56:58, as of 2026-01-01 16:00:00",
+      "evaluated_at": "2026-01-01 16:00 UTC",
+      "run": {
+       "batch_id": "GW-20260101T15",
+       "status": "no_delivery",
+       "rows_in": 0,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].observed",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E04",
+   "scenario": "faults:work_orders.engine_serial:fk",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 4,
+     "title": "work_orders.engine_serial:fk failed on silver/work_orders",
+     "asset": "silver/work_orders",
+     "rule": "work_orders.engine_serial:fk",
+     "severity": "high",
+     "status": "open",
+     "opened_at": "2026-01-02 06:00 UTC",
+     "last_seen_at": "2026-01-02 06:00 UTC",
+     "occurrences": 1
+    },
+    "timeline": {
+     "opened_events": 1,
+     "last_event": "opened",
+     "last_event_at": "2026-01-02 06:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "work_orders.engine_serial:fk",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-02 06:00 UTC",
+      "run": {
+       "batch_id": "WOX-20260102",
+       "status": "succeeded",
+       "rows_in": 270,
+       "rows_valid": 269,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_work_order",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E05",
+   "scenario": "faults:engine_telemetry.engine_serial:fk",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 5,
+     "title": "engine_telemetry.engine_serial:fk failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "engine_telemetry.engine_serial:fk",
+     "severity": "high",
+     "status": "open",
+     "opened_at": "2026-01-02 16:00 UTC",
+     "last_seen_at": "2026-01-03 00:00 UTC",
+     "occurrences": 5
+    },
+    "timeline": {
+     "opened_events": 1,
+     "passed_again_events": 17,
+     "recurred_events": 4,
+     "last_event": "recurred",
+     "last_event_at": "2026-01-03 00:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "engine_telemetry.engine_serial:fk",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-03 00:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T23",
+       "status": "succeeded",
+       "rows_in": 95,
+       "rows_valid": 94,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "rule",
+      "key": "engine_telemetry.engine_serial:fk",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-02 20:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T19",
+       "status": "succeeded",
+       "rows_in": 99,
+       "rows_valid": 98,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "rule",
+      "key": "engine_telemetry.engine_serial:fk",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-02 16:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T15",
+       "status": "succeeded",
+       "rows_in": 92,
+       "rows_valid": 91,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E06",
+   "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 6,
+     "title": "engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required",
+     "severity": "critical",
+     "status": "open",
+     "opened_at": "2026-01-02 04:00 UTC",
+     "last_seen_at": "2026-01-02 04:00 UTC",
+     "occurrences": 1
+    },
+    "timeline": {
+     "opened_events": 1,
+     "last_event": "opened",
+     "last_event_at": "2026-01-02 04:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "schema",
+      "key": "engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required",
+      "severity": "error",
+      "passed": false,
+      "detail": "column 't50_lpt_outlet_temp_r' is missing",
+      "evaluated_at": "2026-01-02 04:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T03",
+       "status": "blocked",
+       "rows_in": 97,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].detail",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E07",
+   "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 7,
+     "title": "engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch",
+     "severity": "critical",
+     "status": "open",
+     "opened_at": "2026-01-02 06:00 UTC",
+     "last_seen_at": "2026-01-02 06:00 UTC",
+     "occurrences": 1
+    },
+    "timeline": {
+     "opened_events": 1,
+     "last_event": "opened",
+     "last_event_at": "2026-01-02 06:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "schema",
+      "key": "engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch",
+      "severity": "error",
+      "passed": false,
+      "detail": "t50_lpt_outlet_temp_r arrived as VARCHAR; bronze holds DOUBLE (blocked before bronze)",
+      "evaluated_at": "2026-01-02 06:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T05",
+       "status": "blocked",
+       "rows_in": 0,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].detail",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E08",
+   "scenario": "faults:anomaly:rows_distinct",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 8,
+     "title": "anomaly:rows_distinct failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "anomaly:rows_distinct",
+     "severity": "medium",
+     "status": "open",
+     "opened_at": "2026-01-02 08:00 UTC",
+     "last_seen_at": "2026-01-02 08:00 UTC",
+     "occurrences": 1
+    },
+    "timeline": {
+     "opened_events": 1,
+     "passed_again_events": 16,
+     "last_event": "passed_again",
+     "last_event_at": "2026-01-02 08:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "anomaly",
+      "key": "anomaly:rows_distinct",
+      "severity": "warning",
+      "passed": false,
+      "observed": 22,
+      "threshold": {
+       "lower": 59.6763,
+       "upper": 132.3237,
+       "median": 96.0,
+       "history": 23,
+       "k": 3.5
+      },
+      "detail": "rows_distinct = 22, expected 59.6763 to 132.324 (median 96 of the last 23 runs, k = 3.5)",
+      "evaluated_at": "2026-01-02 08:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T07",
+       "status": "succeeded",
+       "rows_in": 22,
+       "rows_valid": 22,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].observed",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E09",
+   "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:range",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 9,
+     "title": "engine_telemetry.t50_lpt_outlet_temp_r:range failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "engine_telemetry.t50_lpt_outlet_temp_r:range",
+     "severity": "high",
+     "status": "open",
+     "opened_at": "2026-01-02 11:00 UTC",
+     "last_seen_at": "2026-01-02 11:00 UTC",
+     "occurrences": 1
+    },
+    "timeline": {
+     "opened_events": 1,
+     "passed_again_events": 13,
+     "last_event": "passed_again",
+     "last_event_at": "2026-01-02 11:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "engine_telemetry.t50_lpt_outlet_temp_r:range",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 107,
+      "evaluated_at": "2026-01-02 11:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T10",
+       "status": "succeeded",
+       "rows_in": 107,
+       "rows_valid": 0,
+       "rows_quarantined": 107,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E10",
+   "scenario": "faults:anomaly:mean:t50_lpt_outlet_temp_r",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 10,
+     "title": "anomaly:mean:t50_lpt_outlet_temp_r failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "anomaly:mean:t50_lpt_outlet_temp_r",
+     "severity": "medium",
+     "status": "open",
+     "opened_at": "2026-01-02 11:00 UTC",
+     "last_seen_at": "2026-01-02 11:00 UTC",
+     "occurrences": 1
+    },
+    "timeline": {
+     "opened_events": 1,
+     "passed_again_events": 13,
+     "last_event": "passed_again",
+     "last_event_at": "2026-01-02 11:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "anomaly",
+      "key": "anomaly:mean:t50_lpt_outlet_temp_r",
+      "severity": "warning",
+      "passed": false,
+      "observed": 753.6063551401868,
+      "threshold": {
+       "lower": 1169.456126373334,
+       "upper": 1254.287140721659,
+       "median": 1211.8716335474965,
+       "history": 26,
+       "k": 3.5
+      },
+      "detail": "mean:t50_lpt_outlet_temp_r = 753.606, expected 1169.46 to 1254.29 (median 1211.87 of the last 26 runs, k = 3.5)",
+      "evaluated_at": "2026-01-02 11:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T10",
+       "status": "succeeded",
+       "rows_in": 107,
+       "rows_valid": 0,
+       "rows_quarantined": 107,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].observed",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E11",
+   "scenario": "sequence:tel_cycle_monotonic",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 11,
+     "title": "tel_cycle_monotonic failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "tel_cycle_monotonic",
+     "severity": "high",
+     "status": "open",
+     "opened_at": "2026-01-02 05:00 UTC",
+     "last_seen_at": "2026-01-02 05:00 UTC",
+     "occurrences": 1
+    },
+    "timeline": {
+     "opened_events": 1,
+     "passed_again_events": 115,
+     "last_event": "passed_again",
+     "last_event_at": "2026-01-02 05:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "tel_cycle_monotonic",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-02 05:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T04",
+       "status": "succeeded",
+       "rows_in": 66,
+       "rows_valid": 65,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E12",
+   "scenario": "sequence:tel_late_arrival",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 12,
+     "title": "tel_late_arrival failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "tel_late_arrival",
+     "severity": "high",
+     "status": "open",
+     "opened_at": "2026-01-02 09:00 UTC",
+     "last_seen_at": "2026-01-02 09:00 UTC",
+     "occurrences": 1
+    },
+    "timeline": {
+     "opened_events": 1,
+     "passed_again_events": 111,
+     "last_event": "passed_again",
+     "last_event_at": "2026-01-02 09:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "tel_late_arrival",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-02 09:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T08",
+       "status": "succeeded",
+       "rows_in": 85,
+       "rows_valid": 84,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E13",
+   "scenario": "sequence:tel_t50_spike",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 13,
+     "title": "tel_t50_spike failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "tel_t50_spike",
+     "severity": "high",
+     "status": "open",
+     "opened_at": "2026-01-05 15:00 UTC",
+     "last_seen_at": "2026-01-05 15:00 UTC",
+     "occurrences": 1
+    },
+    "timeline": {
+     "opened_events": 1,
+     "passed_again_events": 33,
+     "last_event": "passed_again",
+     "last_event_at": "2026-01-05 15:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "tel_t50_spike",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-05 15:00 UTC",
+      "run": {
+       "batch_id": "GW-20260105T14",
+       "status": "succeeded",
+       "rows_in": 80,
+       "rows_valid": 79,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E14",
+   "scenario": "sequence:tel_stuck_sensor[htbleed_bleed_enthalpy]",
+   "state": "open",
+   "facts": {
+    "incident": {
+     "id": 14,
+     "title": "tel_stuck_sensor[htbleed_bleed_enthalpy] failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "tel_stuck_sensor[htbleed_bleed_enthalpy]",
+     "severity": "high",
+     "status": "open",
+     "opened_at": "2026-01-06 14:00 UTC",
+     "last_seen_at": "2026-01-06 23:00 UTC",
+     "occurrences": 5
+    },
+    "timeline": {
+     "opened_events": 1,
+     "passed_again_events": 13,
+     "recurred_events": 4,
+     "last_event": "passed_again",
+     "last_event_at": "2026-01-06 23:00 UTC"
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "tel_stuck_sensor[htbleed_bleed_enthalpy]",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-06 23:00 UTC",
+      "run": {
+       "batch_id": "GW-20260106T22",
+       "status": "succeeded",
+       "rows_in": 75,
+       "rows_valid": 74,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "rule",
+      "key": "tel_stuck_sensor[htbleed_bleed_enthalpy]",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-06 19:00 UTC",
+      "run": {
+       "batch_id": "GW-20260106T18",
+       "status": "succeeded",
+       "rows_in": 87,
+       "rows_valid": 86,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "rule",
+      "key": "tel_stuck_sensor[htbleed_bleed_enthalpy]",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-06 14:00 UTC",
+      "run": {
+       "batch_id": "GW-20260106T13",
+       "status": "succeeded",
+       "rows_in": 67,
+       "rows_valid": 66,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E15",
+   "scenario": "faults:work_orders.work_order_type:enum",
+   "state": "acknowledged",
+   "facts": {
+    "incident": {
+     "id": 1,
+     "title": "work_orders.work_order_type:enum failed on silver/work_orders",
+     "asset": "silver/work_orders",
+     "rule": "work_orders.work_order_type:enum",
+     "severity": "high",
+     "status": "acknowledged",
+     "opened_at": "2026-01-01 06:00 UTC",
+     "last_seen_at": "2026-01-01 06:00 UTC",
+     "occurrences": 1,
+     "acknowledged_at": "2026-01-01 07:00 UTC"
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "acknowledged",
+     "last_event_at": "2026-01-01 07:00 UTC",
+     "opened_events": 1,
+     "passed_again_events": 1
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "work_orders.work_order_type:enum",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 136,
+      "evaluated_at": "2026-01-01 06:00 UTC",
+      "run": {
+       "batch_id": "WOX-20260101",
+       "status": "succeeded",
+       "rows_in": 264,
+       "rows_valid": 128,
+       "rows_quarantined": 136,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_work_order",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "incident.status",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E16",
+   "scenario": "faults:tel_batch_volume",
+   "state": "resolved",
+   "facts": {
+    "incident": {
+     "id": 2,
+     "title": "tel_batch_volume failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "tel_batch_volume",
+     "severity": "high",
+     "status": "resolved",
+     "opened_at": "2026-01-01 17:00 UTC",
+     "last_seen_at": "2026-01-01 19:00 UTC",
+     "occurrences": 7,
+     "acknowledged_at": "2026-01-01 20:00 UTC",
+     "resolved_at": "2026-01-01 23:00 UTC",
+     "root_cause": "A gateway lost its uplink for several hours; the backlog was delivered on reconnection."
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "resolved",
+     "last_event_at": "2026-01-01 23:00 UTC",
+     "opened_events": 1,
+     "passed_again_events": 27,
+     "recurred_events": 6,
+     "resolved_events": 1
+    },
+    "checks": [
+     {
+      "kind": "sla",
+      "key": "tel_batch_volume",
+      "severity": "error",
+      "passed": false,
+      "observed": 649,
+      "threshold": [
+       20,
+       250
+      ],
+      "evaluated_at": "2026-01-01 19:00 UTC",
+      "run": {
+       "batch_id": "GW-20260101T18",
+       "status": "succeeded",
+       "rows_in": 649,
+       "rows_valid": 649,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "sla",
+      "key": "tel_batch_volume",
+      "severity": "error",
+      "passed": false,
+      "observed": 0,
+      "threshold": [
+       20,
+       250
+      ],
+      "detail": "no delivery",
+      "evaluated_at": "2026-01-01 18:00 UTC",
+      "run": {
+       "batch_id": "GW-20260101T17",
+       "status": "no_delivery",
+       "rows_in": 0,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "sla",
+      "key": "tel_batch_volume",
+      "severity": "error",
+      "passed": false,
+      "observed": 0,
+      "threshold": [
+       20,
+       250
+      ],
+      "detail": "no delivery",
+      "evaluated_at": "2026-01-01 17:00 UTC",
+      "run": {
+       "batch_id": "GW-20260101T16",
+       "status": "no_delivery",
+       "rows_in": 0,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].observed",
+    "incident.status",
+    "incident.root_cause",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E17",
+   "scenario": "faults:tel_freshness",
+   "state": "acknowledged",
+   "facts": {
+    "incident": {
+     "id": 3,
+     "title": "tel_freshness failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "tel_freshness",
+     "severity": "high",
+     "status": "acknowledged",
+     "opened_at": "2026-01-01 16:00 UTC",
+     "last_seen_at": "2026-01-01 18:00 UTC",
+     "occurrences": 5,
+     "acknowledged_at": "2026-01-01 19:00 UTC"
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "acknowledged",
+     "last_event_at": "2026-01-01 19:00 UTC",
+     "opened_events": 1,
+     "passed_again_events": 30,
+     "recurred_events": 4
+    },
+    "checks": [
+     {
+      "kind": "sla",
+      "key": "tel_freshness",
+      "severity": "error",
+      "passed": false,
+      "observed": 6.051,
+      "threshold": 2,
+      "detail": "newest event_time = 2026-01-01 11:56:58, as of 2026-01-01 18:00:00",
+      "evaluated_at": "2026-01-01 18:00 UTC",
+      "run": {
+       "batch_id": "GW-20260101T17",
+       "status": "no_delivery",
+       "rows_in": 0,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "sla",
+      "key": "tel_freshness",
+      "severity": "error",
+      "passed": false,
+      "observed": 5.051,
+      "threshold": 2,
+      "detail": "newest event_time = 2026-01-01 11:56:58, as of 2026-01-01 17:00:00",
+      "evaluated_at": "2026-01-01 17:00 UTC",
+      "run": {
+       "batch_id": "GW-20260101T16",
+       "status": "no_delivery",
+       "rows_in": 0,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "sla",
+      "key": "tel_freshness",
+      "severity": "error",
+      "passed": false,
+      "observed": 4.051,
+      "threshold": 2,
+      "detail": "newest event_time = 2026-01-01 11:56:58, as of 2026-01-01 16:00:00",
+      "evaluated_at": "2026-01-01 16:00 UTC",
+      "run": {
+       "batch_id": "GW-20260101T15",
+       "status": "no_delivery",
+       "rows_in": 0,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].observed",
+    "incident.status",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E18",
+   "scenario": "faults:work_orders.engine_serial:fk",
+   "state": "resolved",
+   "facts": {
+    "incident": {
+     "id": 4,
+     "title": "work_orders.engine_serial:fk failed on silver/work_orders",
+     "asset": "silver/work_orders",
+     "rule": "work_orders.engine_serial:fk",
+     "severity": "high",
+     "status": "resolved",
+     "opened_at": "2026-01-02 06:00 UTC",
+     "last_seen_at": "2026-01-02 06:00 UTC",
+     "occurrences": 1,
+     "acknowledged_at": "2026-01-02 07:00 UTC",
+     "resolved_at": "2026-01-02 10:00 UTC",
+     "root_cause": "The CMMS added a new work-order type before the contract was updated."
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "resolved",
+     "last_event_at": "2026-01-02 10:00 UTC",
+     "opened_events": 1,
+     "resolved_events": 1
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "work_orders.engine_serial:fk",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-02 06:00 UTC",
+      "run": {
+       "batch_id": "WOX-20260102",
+       "status": "succeeded",
+       "rows_in": 270,
+       "rows_valid": 269,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_work_order",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "incident.status",
+    "incident.root_cause",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E19",
+   "scenario": "faults:engine_telemetry.engine_serial:fk",
+   "state": "acknowledged",
+   "facts": {
+    "incident": {
+     "id": 5,
+     "title": "engine_telemetry.engine_serial:fk failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "engine_telemetry.engine_serial:fk",
+     "severity": "high",
+     "status": "acknowledged",
+     "opened_at": "2026-01-02 16:00 UTC",
+     "last_seen_at": "2026-01-03 00:00 UTC",
+     "occurrences": 5,
+     "acknowledged_at": "2026-01-03 01:00 UTC"
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "acknowledged",
+     "last_event_at": "2026-01-03 01:00 UTC",
+     "opened_events": 1,
+     "passed_again_events": 17,
+     "recurred_events": 4
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "engine_telemetry.engine_serial:fk",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-03 00:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T23",
+       "status": "succeeded",
+       "rows_in": 95,
+       "rows_valid": 94,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "rule",
+      "key": "engine_telemetry.engine_serial:fk",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-02 20:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T19",
+       "status": "succeeded",
+       "rows_in": 99,
+       "rows_valid": 98,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "rule",
+      "key": "engine_telemetry.engine_serial:fk",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-02 16:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T15",
+       "status": "succeeded",
+       "rows_in": 92,
+       "rows_valid": 91,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "incident.status",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E20",
+   "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required",
+   "state": "resolved",
+   "facts": {
+    "incident": {
+     "id": 6,
+     "title": "engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required",
+     "severity": "critical",
+     "status": "resolved",
+     "opened_at": "2026-01-02 04:00 UTC",
+     "last_seen_at": "2026-01-02 04:00 UTC",
+     "occurrences": 1,
+     "acknowledged_at": "2026-01-02 05:00 UTC",
+     "resolved_at": "2026-01-02 08:00 UTC",
+     "root_cause": "The gateway's buffer was replayed after a restart."
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "resolved",
+     "last_event_at": "2026-01-02 08:00 UTC",
+     "opened_events": 1,
+     "resolved_events": 1
+    },
+    "checks": [
+     {
+      "kind": "schema",
+      "key": "engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required",
+      "severity": "error",
+      "passed": false,
+      "detail": "column 't50_lpt_outlet_temp_r' is missing",
+      "evaluated_at": "2026-01-02 04:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T03",
+       "status": "blocked",
+       "rows_in": 97,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].detail",
+    "incident.status",
+    "incident.root_cause",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E21",
+   "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch",
+   "state": "acknowledged",
+   "facts": {
+    "incident": {
+     "id": 7,
+     "title": "engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch",
+     "severity": "critical",
+     "status": "acknowledged",
+     "opened_at": "2026-01-02 06:00 UTC",
+     "last_seen_at": "2026-01-02 06:00 UTC",
+     "occurrences": 1,
+     "acknowledged_at": "2026-01-02 07:00 UTC"
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "acknowledged",
+     "last_event_at": "2026-01-02 07:00 UTC",
+     "opened_events": 1
+    },
+    "checks": [
+     {
+      "kind": "schema",
+      "key": "engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch",
+      "severity": "error",
+      "passed": false,
+      "detail": "t50_lpt_outlet_temp_r arrived as VARCHAR; bronze holds DOUBLE (blocked before bronze)",
+      "evaluated_at": "2026-01-02 06:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T05",
+       "status": "blocked",
+       "rows_in": 0,
+       "rows_valid": 0,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].detail",
+    "incident.status",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E22",
+   "scenario": "faults:anomaly:rows_distinct",
+   "state": "resolved",
+   "facts": {
+    "incident": {
+     "id": 8,
+     "title": "anomaly:rows_distinct failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "anomaly:rows_distinct",
+     "severity": "medium",
+     "status": "resolved",
+     "opened_at": "2026-01-02 08:00 UTC",
+     "last_seen_at": "2026-01-02 08:00 UTC",
+     "occurrences": 1,
+     "acknowledged_at": "2026-01-02 09:00 UTC",
+     "resolved_at": "2026-01-02 12:00 UTC",
+     "root_cause": "Upstream schema change shipped without notice; reverted."
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "resolved",
+     "last_event_at": "2026-01-02 12:00 UTC",
+     "opened_events": 1,
+     "passed_again_events": 16,
+     "resolved_events": 1
+    },
+    "checks": [
+     {
+      "kind": "anomaly",
+      "key": "anomaly:rows_distinct",
+      "severity": "warning",
+      "passed": false,
+      "observed": 22,
+      "threshold": {
+       "lower": 59.6763,
+       "upper": 132.3237,
+       "median": 96.0,
+       "history": 23,
+       "k": 3.5
+      },
+      "detail": "rows_distinct = 22, expected 59.6763 to 132.324 (median 96 of the last 23 runs, k = 3.5)",
+      "evaluated_at": "2026-01-02 08:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T07",
+       "status": "succeeded",
+       "rows_in": 22,
+       "rows_valid": 22,
+       "rows_quarantined": 0,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].observed",
+    "incident.status",
+    "incident.root_cause",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E23",
+   "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:range",
+   "state": "acknowledged",
+   "facts": {
+    "incident": {
+     "id": 9,
+     "title": "engine_telemetry.t50_lpt_outlet_temp_r:range failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "engine_telemetry.t50_lpt_outlet_temp_r:range",
+     "severity": "high",
+     "status": "acknowledged",
+     "opened_at": "2026-01-02 11:00 UTC",
+     "last_seen_at": "2026-01-02 11:00 UTC",
+     "occurrences": 1,
+     "acknowledged_at": "2026-01-02 12:00 UTC"
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "acknowledged",
+     "last_event_at": "2026-01-02 12:00 UTC",
+     "opened_events": 1,
+     "passed_again_events": 13
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "engine_telemetry.t50_lpt_outlet_temp_r:range",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 107,
+      "evaluated_at": "2026-01-02 11:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T10",
+       "status": "succeeded",
+       "rows_in": 107,
+       "rows_valid": 0,
+       "rows_quarantined": 107,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "incident.status",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E24",
+   "scenario": "faults:anomaly:mean:t50_lpt_outlet_temp_r",
+   "state": "resolved",
+   "facts": {
+    "incident": {
+     "id": 10,
+     "title": "anomaly:mean:t50_lpt_outlet_temp_r failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "anomaly:mean:t50_lpt_outlet_temp_r",
+     "severity": "medium",
+     "status": "resolved",
+     "opened_at": "2026-01-02 11:00 UTC",
+     "last_seen_at": "2026-01-02 11:00 UTC",
+     "occurrences": 1,
+     "acknowledged_at": "2026-01-02 12:00 UTC",
+     "resolved_at": "2026-01-02 15:00 UTC",
+     "root_cause": "A gateway lost its uplink for several hours; the backlog was delivered on reconnection."
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "resolved",
+     "last_event_at": "2026-01-02 15:00 UTC",
+     "opened_events": 1,
+     "passed_again_events": 13,
+     "resolved_events": 1
+    },
+    "checks": [
+     {
+      "kind": "anomaly",
+      "key": "anomaly:mean:t50_lpt_outlet_temp_r",
+      "severity": "warning",
+      "passed": false,
+      "observed": 753.6063551401868,
+      "threshold": {
+       "lower": 1169.456126373334,
+       "upper": 1254.287140721659,
+       "median": 1211.8716335474965,
+       "history": 26,
+       "k": 3.5
+      },
+      "detail": "mean:t50_lpt_outlet_temp_r = 753.606, expected 1169.46 to 1254.29 (median 1211.87 of the last 26 runs, k = 3.5)",
+      "evaluated_at": "2026-01-02 11:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T10",
+       "status": "succeeded",
+       "rows_in": 107,
+       "rows_valid": 0,
+       "rows_quarantined": 107,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].observed",
+    "incident.status",
+    "incident.root_cause",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E25",
+   "scenario": "sequence:tel_cycle_monotonic",
+   "state": "acknowledged",
+   "facts": {
+    "incident": {
+     "id": 11,
+     "title": "tel_cycle_monotonic failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "tel_cycle_monotonic",
+     "severity": "high",
+     "status": "acknowledged",
+     "opened_at": "2026-01-02 05:00 UTC",
+     "last_seen_at": "2026-01-02 05:00 UTC",
+     "occurrences": 1,
+     "acknowledged_at": "2026-01-02 06:00 UTC"
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "acknowledged",
+     "last_event_at": "2026-01-02 06:00 UTC",
+     "opened_events": 1,
+     "passed_again_events": 115
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "tel_cycle_monotonic",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-02 05:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T04",
+       "status": "succeeded",
+       "rows_in": 66,
+       "rows_valid": 65,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "incident.status",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E26",
+   "scenario": "sequence:tel_late_arrival",
+   "state": "resolved",
+   "facts": {
+    "incident": {
+     "id": 12,
+     "title": "tel_late_arrival failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "tel_late_arrival",
+     "severity": "high",
+     "status": "resolved",
+     "opened_at": "2026-01-02 09:00 UTC",
+     "last_seen_at": "2026-01-02 09:00 UTC",
+     "occurrences": 1,
+     "acknowledged_at": "2026-01-02 10:00 UTC",
+     "resolved_at": "2026-01-02 13:00 UTC",
+     "root_cause": "The CMMS added a new work-order type before the contract was updated."
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "resolved",
+     "last_event_at": "2026-01-02 13:00 UTC",
+     "opened_events": 1,
+     "passed_again_events": 111,
+     "resolved_events": 1
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "tel_late_arrival",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-02 09:00 UTC",
+      "run": {
+       "batch_id": "GW-20260102T08",
+       "status": "succeeded",
+       "rows_in": 85,
+       "rows_valid": 84,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "incident.status",
+    "incident.root_cause",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E27",
+   "scenario": "sequence:tel_t50_spike",
+   "state": "acknowledged",
+   "facts": {
+    "incident": {
+     "id": 13,
+     "title": "tel_t50_spike failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "tel_t50_spike",
+     "severity": "high",
+     "status": "acknowledged",
+     "opened_at": "2026-01-05 15:00 UTC",
+     "last_seen_at": "2026-01-05 15:00 UTC",
+     "occurrences": 1,
+     "acknowledged_at": "2026-01-05 16:00 UTC"
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "acknowledged",
+     "last_event_at": "2026-01-05 16:00 UTC",
+     "opened_events": 1,
+     "passed_again_events": 33
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "tel_t50_spike",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-05 15:00 UTC",
+      "run": {
+       "batch_id": "GW-20260105T14",
+       "status": "succeeded",
+       "rows_in": 80,
+       "rows_valid": 79,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "incident.status",
+    "blast_radius.count"
+   ]
+  },
+  {
+   "id": "E28",
+   "scenario": "sequence:tel_stuck_sensor[htbleed_bleed_enthalpy]",
+   "state": "resolved",
+   "facts": {
+    "incident": {
+     "id": 14,
+     "title": "tel_stuck_sensor[htbleed_bleed_enthalpy] failed on silver/engine_telemetry",
+     "asset": "silver/engine_telemetry",
+     "rule": "tel_stuck_sensor[htbleed_bleed_enthalpy]",
+     "severity": "high",
+     "status": "resolved",
+     "opened_at": "2026-01-06 14:00 UTC",
+     "last_seen_at": "2026-01-06 23:00 UTC",
+     "occurrences": 5,
+     "acknowledged_at": "2026-01-07 00:00 UTC",
+     "resolved_at": "2026-01-07 03:00 UTC",
+     "root_cause": "The gateway's buffer was replayed after a restart."
+    },
+    "timeline": {
+     "acknowledged_events": 1,
+     "last_event": "resolved",
+     "last_event_at": "2026-01-07 03:00 UTC",
+     "opened_events": 1,
+     "passed_again_events": 13,
+     "recurred_events": 4,
+     "resolved_events": 1
+    },
+    "checks": [
+     {
+      "kind": "rule",
+      "key": "tel_stuck_sensor[htbleed_bleed_enthalpy]",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-06 23:00 UTC",
+      "run": {
+       "batch_id": "GW-20260106T22",
+       "status": "succeeded",
+       "rows_in": 75,
+       "rows_valid": 74,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "rule",
+      "key": "tel_stuck_sensor[htbleed_bleed_enthalpy]",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-06 19:00 UTC",
+      "run": {
+       "batch_id": "GW-20260106T18",
+       "status": "succeeded",
+       "rows_in": 87,
+       "rows_valid": 86,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     },
+     {
+      "kind": "rule",
+      "key": "tel_stuck_sensor[htbleed_bleed_enthalpy]",
+      "severity": "error",
+      "passed": false,
+      "failed_rows": 1,
+      "evaluated_at": "2026-01-06 14:00 UTC",
+      "run": {
+       "batch_id": "GW-20260106T13",
+       "status": "succeeded",
+       "rows_in": 67,
+       "rows_valid": 66,
+       "rows_quarantined": 1,
+       "rows_deduplicated": 0
+      }
+     }
+    ],
+    "blast_radius": {
+     "count": 4,
+     "assets": [
+      "gold/dim_date",
+      "gold/fct_flight_cycle",
+      "gold/agg_asset_health_daily",
+      "gold/ml_rul_features"
+     ]
+    }
+   },
+   "required": [
+    "incident.rule",
+    "incident.asset",
+    "checks[0].failed_rows",
+    "incident.status",
+    "incident.root_cause",
+    "blast_radius.count"
+   ]
+  }
+ ]
+}

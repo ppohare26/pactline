@@ -74,6 +74,14 @@ class Settings(BaseSettings):
     anomaly_window: int = Field(default=168, ge=3, le=10_000)  # one week of hourly batches (T-MON-005)
     anomaly_min_history: int = Field(default=14, ge=3, le=10_000)
 
+    # AI incident summaries and drafting (Stage 9, FR-04, FR-20; ADR-0006, ADR-0014). A local Ollama
+    # server only; prompts hold metadata, never data rows. Without it, summaries use the template.
+    ai_enabled: bool = True
+    ollama_url: str = "http://127.0.0.1:11434"
+    ai_model: str = "qwen3:4b"  # chosen by `pactline ai eval` (docs/qa/ai-evaluation.md)
+    ai_timeout_s: float = Field(default=120.0, gt=0, le=600)
+    ai_keep_alive: str = Field(default="0s", pattern=r"^\d+(ms|s|m|h)$")  # unload after answering
+
     # Warehouse (DuckDB). Memory cap per ADR-0007.
     warehouse_path: Path = Path("data/warehouse/pactline.duckdb")
     duckdb_memory_limit: str = Field(default="1.5GB", pattern=r"^\d+(\.\d+)?(MB|GB)$")

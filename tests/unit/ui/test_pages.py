@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -214,3 +215,14 @@ def test_hosted_demo_shows_the_snapshot_banner_and_is_read_only(http: TestClient
     assert any("Demo snapshot built on" in i.value for i in at.info)
     captions = " ".join(c.value for c in at.sidebar.caption)
     assert "in-process demo" in captions and "Read-only" in captions
+
+
+def test_hosted_demo_explains_a_snapshot_it_cannot_load(
+    tmp_path: Path, repo_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A missing or unpinned snapshot is a message, not a traceback."""
+    monkeypatch.setenv("PACTLINE_DEMO_SNAPSHOT", str(tmp_path / "missing.tar.gz"))
+    at = AppTest.from_file(str(repo_root / "app" / "demo_app.py"), default_timeout=30)
+    at.run()
+    assert not at.exception
+    assert any("could not be loaded" in e.value for e in at.error)

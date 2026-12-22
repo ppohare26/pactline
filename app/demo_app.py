@@ -30,5 +30,15 @@ def _demo() -> tuple[hosted.Demo, ApiClient]:
     return demo, hosted.in_process_client(demo.settings)
 
 
-demo, api = _demo()
+try:
+    demo, api = _demo()  # a failure is not cached: the next visit tries again
+except Exception as exc:  # shown to the visitor instead of a traceback
+    st.set_page_config(page_title="Pactline demo", page_icon="📜")
+    st.error(
+        "The demo snapshot could not be loaded, so the demo is not shown. "
+        f"({type(exc).__name__}: {str(exc)[:300]})",
+        icon="⚠️",
+    )
+    st.caption("The snapshot is pinned by SHA-256 in app/demo_snapshot.json; any other file is refused.")
+    st.stop()
 main(demo.settings, api=api, notice=demo.notice)

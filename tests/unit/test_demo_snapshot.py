@@ -272,3 +272,25 @@ def test_each_build_is_a_new_asset_and_the_pin_points_at_it(workspace: Path, tmp
         == "https://github.com/ppohare26/pactline/releases/download/demo-snapshot/"
         + Path(json.loads(r.output)["path"]).name
     )
+
+
+def test_version_comes_from_pyproject_when_not_installed(
+    monkeypatch: pytest.MonkeyPatch, repo_root: Path
+) -> None:
+    """D-053: Community Cloud runs the source tree without installing it."""
+    import importlib
+    import importlib.metadata as md
+    import tomllib
+
+    import pactline
+
+    def missing(name: str) -> str:
+        raise md.PackageNotFoundError(name)
+
+    monkeypatch.setattr(md, "version", missing)
+    try:
+        expected = tomllib.loads((repo_root / "pyproject.toml").read_text())["project"]["version"]
+        assert importlib.reload(pactline).__version__ == expected != "0.0.0+unknown"
+    finally:
+        monkeypatch.undo()
+        importlib.reload(pactline)

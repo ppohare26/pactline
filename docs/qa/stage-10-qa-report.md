@@ -70,6 +70,7 @@
 | 5 | Five concurrent sessions through all pages | Memory far under ~2.7 GB | Pass: 227 MB peak |
 | 6 | A snapshot that is missing or not pinned | A message, not a traceback | Pass (AppTest) |
 | 7 | Every write route in demo mode with a valid key | 404 | Pass: 6 of 6 |
+| 9 | Deployed demo (https://pactline-mtqdd45que9rvpn3tacjn3.streamlit.app), all 7 pages in Chromium | Banner, no exception, released snapshot | Pass: snapshot built 2026-12-22 18:01:17 UTC by the workflow; loaded in 9 s; D-053 and D-054 found and fixed |
 | 8 | Sleep and wake on Community Cloud | Same snapshot downloaded and verified on wake | **Not executed:** needs the owner's deployment. Locally, a restart with an empty cache downloads and verifies again (`test_fetch_downloads_the_pinned_asset`); the app keeps no state |
 
 ## 4. Performance, security and usability
@@ -123,6 +124,8 @@ is the only schedule, and it is removed in Stage 11, as the owner asked. **Pass.
 | D-050 | Medium | Deeply nested YAML answered 500 | Fixed |
 | D-051 | Medium | Workflows: unpinned actions and image, persisted credentials, template expansion | Fixed |
 | D-052 | Medium | A snapshot refresh would have broken the live demo until the pin was merged | Fixed |
+| D-053 | Low | Hosted demo showed version 0.0.0+unknown (found on the deployed demo) | Fixed after deployment |
+| D-054 | Low | Hosted demo's read-only note suggested setting an API key (found on the deployed demo) | Fixed after deployment |
 
 Full entries in the [defect log](defect-log.md). **No open Critical or High defects.**
 

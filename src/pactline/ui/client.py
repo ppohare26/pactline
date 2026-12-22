@@ -30,9 +30,12 @@ class ApiClient:
         api_key: str | None = None,
         transport: httpx.BaseTransport | None = None,
         http: httpx.Client | None = None,
+        hosted_demo: bool = False,
     ) -> None:
-        """`http` is a ready-made client, e.g. the hosted demo's in-process one (ADR-0015)."""
+        """`http` is a ready-made client, e.g. the hosted demo's in-process one (ADR-0015);
+        `hosted_demo` marks that client, which can never write."""
         self.base = base_url.rstrip("/") + "/api/v1"
+        self.hosted_demo = hosted_demo
         self.api_key = api_key or None
         self._http = http or httpx.Client(timeout=TIMEOUT_S, transport=transport)
 

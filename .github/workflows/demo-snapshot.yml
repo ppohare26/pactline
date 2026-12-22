@@ -1,0 +1,65 @@
+name: Demo snapshot
+
+# Builds the hosted demo's snapshot (ADR-0015) and publishes it on the `demo-snapshot` pre-release.
+# MANUAL ONLY: there is no schedule and no push trigger; run it from the Actions tab when the demo
+# should change. Afterwards, put the printed SHA-256 into app/demo_snapshot.json (a one-line PR):
+# the hosted demo refuses any snapshot whose hash is not pinned in the repository.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: demo-snapshot
+  cancel-in-progress: false
+
+env:
+  UV_FROZEN: "1"
+  PACTLINE_ENV: ci
+
+jobs:
+  build:
+    name: Build and publish the demo snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # create or update the demo-snapshot pre-release and its asset; nothing else
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false   # the token is passed to `gh` only, never kept in .git/config
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - name: Restore the C-MAPSS archive (public NASA data, SHA-256 verified on use)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: data/landing/cmapss
+          key: cmapss-sha256-74bef434
+      - name: Download (skipped when cached; checksum always verified)
+        run: make data
+      - name: Build the snapshot (scripted demo + two faulted days, template summaries only)
+        env:
+          SNAPSHOT_SOURCE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: scripts/demo_snapshot.sh
+      - name: Publish on the demo-snapshot pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view demo-snapshot >/dev/null 2>&1; then
+            gh release create demo-snapshot --prerelease --title "Demo snapshot" \
+              --notes "Data for the hosted demo (ADR-0015). Rebuilt only by the manual Demo snapshot workflow."
+          fi
+          # A new name per build (never --clobber): the live demo keeps its pinned asset until the new pin is merged.
+          gh release upload demo-snapshot dist/pactline-demo-snapshot-*.tar.gz
+      - name: Pin to commit
+        run: |
+          {
+            echo '### Put this into `app/demo_snapshot.json`'
+            echo '```json'
+            cat dist/demo_snapshot.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat dist/demo_snapshot.json

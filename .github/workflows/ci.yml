@@ -23,8 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
       - run: uv sync
@@ -41,8 +43,10 @@ jobs:
       matrix:
         python: ["3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
           python-version: ${{ matrix.python }}
@@ -59,12 +63,14 @@ jobs:
           uv run coverage report --fail-under=75
       - name: Coverage summary
         if: always()
+        env:
+          PYTHON_VERSION: ${{ matrix.python }}
         run: |
-          echo '### Coverage (Python ${{ matrix.python }})' >> "$GITHUB_STEP_SUMMARY"
+          echo "### Coverage (Python ${PYTHON_VERSION})" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           uv run coverage report >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: test-results-py${{ matrix.python }}
@@ -77,13 +83,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30  # the NASA server is slow (17 min locally); cached after the first success
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
       - run: uv sync
       - name: Cache the C-MAPSS archive (public NASA data, SHA-256 verified on use)
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: data/landing/cmapss
           key: cmapss-sha256-74bef434  # archive checksum prefix; full SHA-256 is verified in code
@@ -98,7 +106,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93  # pinned by digest (zizmor unpinned-images)
         env:
           POSTGRES_DB: pactline
           POSTGRES_USER: pactline
@@ -113,8 +121,10 @@ jobs:
       PACTLINE_PG_APP_PASSWORD: ci-only-app-password   # gitleaks:allow
       PACTLINE_PG_READONLY_PASSWORD: ci-only-readonly-password   # gitleaks:allow
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
       - run: uv sync
@@ -125,10 +135,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false   # the job uploads files; keep the token out of .git/config
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
       - run: uv sync
@@ -136,7 +146,7 @@ jobs:
         run: uv run playwright install --with-deps chromium
       - name: UI journeys against a real API and Streamlit (T-UI-001..006)
         run: uv run pytest -m ui tests/ui --tracing=retain-on-failure --output=playwright-results
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: playwright-traces
@@ -147,19 +157,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0   # scan the full history, not just the last commit
       - name: gitleaks (secrets in git history)
         run: |
-          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
             git --redact --no-banner --exit-code 1 /repo
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
       - run: uv sync
       - name: bandit (unsafe Python patterns)
-        run: uv run bandit -q -c pyproject.toml -r src scripts
+        run: uv run bandit -q -c pyproject.toml -r src scripts app
+      - name: zizmor (workflow security, pedantic)
+        run: uvx zizmor@1.33.1 --offline --persona=auditor .github/workflows
       - name: pip-audit (vulnerable dependencies; time-limited exceptions in security/accepted-vulnerabilities.toml)
         run: uv run python scripts/audit_dependencies.py
 
@@ -168,7 +181,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Create .env for CI
         run: |
           cp .env.example .env

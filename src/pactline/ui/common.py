@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from typing import Any
 
@@ -24,8 +25,17 @@ def write_note(api: ApiClient) -> None:
         st.caption("Read-only: set `PACTLINE_API_KEY` in `.env` (as the API has it) to enable actions.")
 
 
+def _cell(value: Any) -> Any:
+    """A JSON object or list as compact text: a column that mixes them with numbers (a check's
+    observed value) cannot be one Arrow type (D-048)."""
+    return (
+        json.dumps(value, separators=(", ", ": "), default=str) if isinstance(value, dict | list) else value
+    )
+
+
 def frame(rows: list[dict[str, Any]], **kw: Any) -> None:
     if rows:
+        rows = [{k: _cell(v) for k, v in r.items()} for r in rows]
         st.dataframe(rows, hide_index=True, width="stretch", **kw)
     else:
         st.info("Nothing to show yet.", icon="ℹ️")

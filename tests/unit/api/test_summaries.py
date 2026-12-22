@@ -113,7 +113,7 @@ def test_generating_is_off_in_demo_mode(tmp_path: Path) -> None:
     iid = _incident(demo)
     with TestClient(create_app(demo), raise_server_exceptions=False) as c:
         r = c.post(f"/api/v1/incidents/{iid}/summary", headers=WRITE)
-    assert r.status_code == 403 and "demo mode" in r.json()["error"]["message"]
+    assert r.status_code == 404  # not mounted in demo mode (T-API-005)
 
 
 def test_ai_can_be_turned_off() -> None:

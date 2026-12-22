@@ -24,10 +24,12 @@ from fastapi import APIRouter, Depends, FastAPI, Query, Request, Security
 from fastapi import Path as FastApiPath
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from fastapi.security import APIKeyHeader
 from sqlalchemy import Select, and_, exists, func, select, text
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.routing import BaseRoute
 
 from pactline import __version__
 from pactline.ai import ollama
@@ -534,9 +536,7 @@ def get_incident(incident_id: IncidentId, s: SessionDep) -> m.IncidentDetail:
 def summarize_incident(incident_id: IncidentId, settings: SettingsDep, _: Writer) -> Any:
     """Ask the local model for a summary of the incident's metadata (FR-20). A grounded summary is
     stored and returned; otherwise the template is returned with `fallback_reason`. Takes seconds
-    (the model runs on this machine). Off in demo mode."""
-    if settings.env is Environment.DEMO:
-        raise ApiError(403, "forbidden", "summaries are pre-generated in demo mode")
+    (the model runs on this machine). Not mounted in demo mode."""
     try:
         return summaries.generate(settings, incident_id, ollama.from_settings(settings), settings.ai_model)
     except summaries.IncidentNotFoundError as exc:
@@ -604,6 +604,27 @@ def get_lineage(s: SessionDep, asset: Annotated[str, Query(min_length=1, max_len
 
 
 # ---------------------------------------------------------------- the app
+def _needs_key(route: BaseRoute) -> bool:
+    """True for a route that depends, directly or through a sub-dependency, on `require_key`."""
+    if not isinstance(route, APIRoute):
+        return False
+    pending = list(route.dependant.dependencies)
+    while pending:
+        dep = pending.pop()
+        if dep.call is require_key:
+            return True
+        pending.extend(dep.dependencies)
+    return False
+
+
+def _read_only(router: APIRouter) -> APIRouter:
+    """A copy of `router` without the routes that need the API key (tags and responses travel
+    with each route, so the copy documents them the same way)."""
+    copy = APIRouter()
+    copy.routes.extend(r for r in router.routes if not _needs_key(r))
+    return copy
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="Pactline API",
@@ -617,7 +638,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from pactline.api.chaos import ChaosLab, chaos_routes  # imports this module's dependencies
 
     app.state.chaos = ChaosLab(app.state.settings)
+    demo = app.state.settings.env is Environment.DEMO
     for router in (health, catalog, runs, quarantine, incident_routes, lineage_routes, chaos_routes):
+        if demo:
+            # Demo mode is read-only by construction: routes that need the API key are not mounted,
+            # so they are absent from the router and the OpenAPI document and answer 404
+            # (T-API-005). A filtered copy keeps the module-level routers intact for other apps.
+            router = _read_only(router)
         app.include_router(router, prefix=PREFIX)
 
     @app.exception_handler(ApiError)
@@ -634,6 +661,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(StarletteHTTPException)
     def http_error(_r: Request, exc: StarletteHTTPException) -> JSONResponse:
+        if demo and exc.status_code == 405:
+            # A write route that shares its path with a read (POST /contracts, PATCH /incidents/{id})
+            # is as absent as any other in demo mode: answer 404, not 405 (T-API-005).
+            return _envelope(404, "not_found", "Not Found")
         codes = {404: "not_found", 405: "method_not_allowed"}
         code = codes.get(exc.status_code, "http_error")
         return _envelope(exc.status_code, code, str(exc.detail), headers=getattr(exc, "headers", None))

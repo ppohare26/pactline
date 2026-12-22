@@ -98,12 +98,19 @@ def test_write_key_is_required(client: TestClient) -> None:
     assert client.post(f"{V1}/chaos/dq06-unit-switch", headers={"X-API-Key": "nope"}).status_code == 403
 
 
-@pytest.mark.parametrize("settings_kw", [{"env": Environment.DEMO}, {"chaos_enabled": False}])
-def test_disabled_in_demo_mode_or_by_setting(settings: Settings, settings_kw: dict[str, Any]) -> None:
+@pytest.mark.parametrize(
+    ("settings_kw", "status"),
+    [({"env": Environment.DEMO}, 404), ({"chaos_enabled": False}, 403)],  # demo: not mounted (T-API-005)
+)
+def test_disabled_in_demo_mode_or_by_setting(
+    settings: Settings, settings_kw: dict[str, Any], status: int
+) -> None:
     off = settings.model_copy(update=settings_kw)
     with _client(off) as c:
         r = c.post(f"{V1}/chaos/dq06-unit-switch", headers=WRITE)
-        assert r.status_code == 403 and r.json()["error"]["code"] == "chaos_disabled"
+        assert r.status_code == status
+        if status == 403:
+            assert r.json()["error"]["code"] == "chaos_disabled"
         assert c.get(f"{V1}/chaos/scenarios").json()["enabled"] is False
 
 

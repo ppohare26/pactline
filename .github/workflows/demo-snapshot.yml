@@ -25,15 +25,15 @@ jobs:
     permissions:
       contents: write   # create or update the demo-snapshot pre-release and its asset; nothing else
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false   # the token is passed to `gh` only, never kept in .git/config
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
       - run: uv sync
       - name: Restore the C-MAPSS archive (public NASA data, SHA-256 verified on use)
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: data/landing/cmapss
           key: cmapss-sha256-74bef434

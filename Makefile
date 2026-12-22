@@ -144,9 +144,10 @@ BASE ?= origin/main
 gate: ## CI breaking-change gate on your contract edits vs BASE (default origin/main); LABEL=... to approve
 	$(UV) run pactline gate --base $(BASE) $(if $(LABEL),--label $(LABEL))
 
-security: ## Secret scan, static analysis, dependency audit
+security: ## Secret scan, static analysis, workflow audit, dependency audit
 	gitleaks git --redact --no-banner .
-	$(UV) run bandit -q -c pyproject.toml -r src scripts
+	$(UV) run bandit -q -c pyproject.toml -r src scripts app
+	uvx zizmor@1.33.1 --offline --persona=auditor .github/workflows
 	$(UV) run python scripts/audit_dependencies.py
 
 check: lint typecheck test design-check ## Everything CI runs that needs no services

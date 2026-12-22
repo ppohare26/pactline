@@ -335,3 +335,42 @@ def test_dq16_dq17_dq18_each_quarantine_only_their_rows(tmp_path: Path, cmapss_d
     ]
     raised = {i.rule for d in days for p in d.partitions for i in p.incidents}
     assert {"tel_cycle_monotonic", "tel_late_arrival", "tel_t50_spike"} <= raised
+
+
+# ---------------------------------------------------------------- Anomalies (Stage 9, FR-16)
+def _anomalies(faulted: Faulted) -> dict[str, list[tuple[str, bool]]]:
+    rows = store_rows(
+        faulted.pipe.settings,
+        "SELECT r.partition_key, c.check_key, c.passed FROM check_result c JOIN pipeline_run r ON r.id = c.run_id "
+        "WHERE c.check_kind = 'anomaly' AND r.object_name = 'engine_telemetry' ORDER BY r.id, c.id",
+    )
+    out: dict[str, list[tuple[str, bool]]] = {}
+    for batch, key, passed in rows:
+        out.setdefault(batch, []).append((key, bool(passed)))
+    return out
+
+
+def test_dq10_and_dq06_raise_anomalies_through_the_pipeline(faulted: Faulted) -> None:
+    """T-MON-003 end to end: the volume drop flags `rows_distinct` and the unit switch flags the T50 mean,
+    each opening one medium incident; the rows themselves are routed by the contract as before."""
+    found = _anomalies(faulted)
+    assert ("anomaly:rows_distinct", False) in found["GW-20260102T07"]
+    assert (f"anomaly:mean:{T50}", False) in found["GW-20260102T10"]
+    incidents = dict(
+        store_rows(
+            faulted.pipe.settings,
+            "SELECT rule_key, severity FROM incident WHERE rule_key IN (:a, :b)",
+            {"a": "anomaly:rows_distinct", "b": f"anomaly:mean:{T50}"},
+        )
+    )
+    assert incidents == {"anomaly:rows_distinct": "medium", f"anomaly:mean:{T50}": "medium"}
+    assert faulted.partition("GW-20260102T10").silver.counts.rows_quarantined > 0  # the contract still acts
+    # Neither the blocked type change (DQ-19, T05) nor the deduplicated redelivery (DQ-08, T12) is volume noise.
+    assert "GW-20260102T05" not in found
+    assert ("anomaly:rows_distinct", False) not in found.get("GW-20260102T12", [])
+
+
+def test_no_anomaly_is_judged_on_the_first_hours(faulted: Faulted) -> None:
+    """T-MON-004 end to end: the first 14 delivering hours build the baseline only."""
+    found = _anomalies(faulted)
+    assert not [b for b in found if b < "GW-20260101T14"]

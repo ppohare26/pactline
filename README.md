@@ -2,7 +2,7 @@
 
 **Contract-driven data reliability for a laptop budget.** Pactline turns data contracts from documents into enforced guarantees: [ODCS](https://bitol-io.github.io/open-data-contract-standard/) contracts checked in CI, at ingestion and in production, with row-level quarantine and replay, SLA monitoring, lineage-aware incidents and evaluated AI summaries. It runs entirely on a laptop for $0.
 
-> **Status: `v0.5.0` (Stages 1–8 of 11 done).** Contracts are validated, versioned and diffed, and enforced on four sources flowing through landing → bronze → silver/quarantine → gold on Dagster. Quarantined rows are replayed after a contract fix, freshness and volume SLAs are checked on every batch, and gold tables are checked against consumer contracts. Every run, check, incident and lineage edge is recorded in PostgreSQL, and a REST API serves them. A CI gate blocks breaking contract changes unless they are versioned and approved. A Streamlit UI shows all of it, alerts go to Slack or Discord, and a Chaos Lab injects 13 data-quality faults on demand. See the [roadmap](docs/roadmap.md).
+> **Status: `v0.5.0` (Stages 1–8 of 11 done).** Contracts are validated, versioned and diffed, and enforced on four sources flowing through landing → bronze → silver/quarantine → gold on Dagster. Quarantined rows are replayed after a contract fix, freshness and volume SLAs are checked on every batch, and gold tables are checked against consumer contracts. Every run, check, incident and lineage edge is recorded in PostgreSQL, and a REST API serves them. A CI gate blocks breaking contract changes unless they are versioned and approved. A Streamlit UI shows all of it, alerts go to Slack or Discord, and a Chaos Lab injects 13 data-quality faults on demand. Stage 9 (in review) adds anomaly detection, incident summaries from a local model that cite their facts, contract drafting from a data file and an experiment that measures what enforcement does for a downstream model. See the [roadmap](docs/roadmap.md).
 
 [![CI](https://github.com/ppohare26/pactline/actions/workflows/ci.yml/badge.svg)](https://github.com/ppohare26/pactline/actions/workflows/ci.yml)
 
@@ -128,6 +128,19 @@ Pages: **Overview** (data products, reliability, open incidents), **Contracts** 
 **Chaos Lab:** pick a scenario (DQ-04…11, DQ-16…19 or the CMMS demo) and a start hour, press **Inject**, and watch the job reload the affected days and report quarantined rows, blocked batches and the incidents it opened, each linked. It is off in demo mode and when `PACTLINE_CHAOS_ENABLED=false`.
 
 **Alerts:** set `PACTLINE_ALERT_WEBHOOK_URL` to a Slack or Discord incoming webhook (https only) and every opened or recurring incident posts one line with a link to the incident page. Without a URL, alerts are only logged. At most one per incident per 30 minutes and 20 per hour (`PACTLINE_ALERT_COOLDOWN_MINUTES`, `PACTLINE_ALERT_MAX_PER_HOUR`); the rest are recorded as suppressed. Design: [ADR-0013](docs/adr/0013-ui-alerts-chaos-lab.md).
+
+### Anomalies, summaries, drafts and the RUL experiment (Stage 9)
+
+```bash
+brew install ollama && ollama serve            # optional, in its own terminal; then:
+ollama pull qwen3:4b                           # 2.5 GB, the evaluated model
+uv run pactline incidents summarize 1          # or press "Summarise with the local model" on an incident
+uv run pactline draft sample.parquet --object pump_readings   # writes drafts/pump_readings.odcs.yaml
+uv run pactline anomalies study --days 182     # false-positive rate on clean history
+make experiment                                # RUL model: clean vs enforced vs unenforced (about 9 min)
+```
+
+**Anomalies** are on by default: after 14 hours of history, each telemetry batch's volume, null rates and sensor means are compared with the last week (median ± 3.5·MAD). An outlier opens a medium incident and never quarantines rows ([study](docs/qa/anomaly-study.md)). **Summaries:** every incident shows a template summary; the button asks the local model, and only claims whose numbers, names and states match the fields they cite are kept, each shown with those fields ([evaluation](docs/qa/ai-evaluation.md)). Without Ollama everything still works with the template. **Drafts** have `status: draft` and are never published as they are. Design: [ADR-0014](docs/adr/0014-ai-anomalies-summaries-drafting.md).
 
 ## Stack ($0)
 

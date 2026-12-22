@@ -231,9 +231,10 @@ class Simulation:
         )
 
     # ------------------------------------------------------------------ queries for one partition
-    def telemetry_sql(self, backlog: bool = False) -> str:
+    def telemetry_sql(self, backlog: bool = False, all_hours: bool = False) -> str:
         """Rows received in hour `$hour`. With `backlog`, also every row the gateway held back since
-        `$from` (an outage, DQ-09): it delivers them in `$hour`, received on reconnection."""
+        `$from` (an outage, DQ-09): it delivers them in `$hour`, received on reconnection. With
+        `all_hours`, every row of the window with its own batch id (no parameters; for studies)."""
         sensors = ", ".join(f"r.{s}" for s in SENSOR_COLUMNS)
         regime = REGIME_SQL.replace("op_setting_1", "r.op_setting_1")
         if backlog:
@@ -243,15 +244,20 @@ class Simulation:
             batch, received, window = (
                 "strftime(f.batch_hour, '%Y%m%dT%H')",
                 "f.received_at",
-                "f.batch_hour = $hour",
+                "TRUE" if all_hours else "f.batch_hour = $hour",
             )
+        order = (
+            ""
+            if all_hours
+            else "ORDER BY md5(strftime($hour, '%Y%m%dT%H') || ':' || f.engine_serial || ':' || f.cycle)"
+        )
         return f"""SELECT f.engine_serial, f.cycle, f.event_time,
                    'GW-' || {batch} AS gateway_batch_id,
                    {received} AS gateway_received_at,
                    r.op_setting_1, r.op_setting_2, r.op_setting_3, {regime} AS operating_regime, {sensors}
             FROM feed f JOIN raw r USING (engine_serial, cycle)
             WHERE {window}
-            ORDER BY md5(strftime($hour, '%Y%m%dT%H') || ':' || f.engine_serial || ':' || f.cycle)"""
+            {order}"""
 
     def busiest_engine(self, start: datetime, end: datetime, subset: str | None = None) -> str | None:
         """The engine with the most flights received in `[start, end)` (ties: lowest serial)."""

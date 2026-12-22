@@ -153,3 +153,7 @@ app.add_typer(pipeline_app, name="pipeline")
 from pactline import cli_store  # noqa: E402 - registers `db`, `contracts`, `incidents`, `lineage`, `serve`
 
 cli_store.register(app)
+
+from pactline import cli_ai  # noqa: E402 - registers `anomalies`, `draft` and incident summaries
+
+cli_ai.register(app)

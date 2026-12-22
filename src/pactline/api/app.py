@@ -30,8 +30,10 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from pactline import __version__
+from pactline.ai import ollama
+from pactline.ai import service as summaries
 from pactline.api import schemas as m
-from pactline.config import Settings, get_settings
+from pactline.config import Environment, Settings, get_settings
 from pactline.contracts.diff import diff_contracts
 from pactline.contracts.loader import ContractError, validate_document
 from pactline.contracts.registry import RegistryError, parse_semver
@@ -524,7 +526,21 @@ def get_incident(incident_id: IncidentId, s: SessionDep) -> m.IncidentDetail:
         **m.IncidentOut.model_validate(incident).model_dump(),
         blast_radius=radius,
         alerts=[m.AlertOut.model_validate(a) for a in sent],
+        summary=m.SummaryOut.model_validate(summaries.current(s, incident)),
     )
+
+
+@incident_routes.post("/incidents/{incident_id}/summary", response_model=m.SummaryOut)
+def summarize_incident(incident_id: IncidentId, settings: SettingsDep, _: Writer) -> Any:
+    """Ask the local model for a summary of the incident's metadata (FR-20). A grounded summary is
+    stored and returned; otherwise the template is returned with `fallback_reason`. Takes seconds
+    (the model runs on this machine). Off in demo mode."""
+    if settings.env is Environment.DEMO:
+        raise ApiError(403, "forbidden", "summaries are pre-generated in demo mode")
+    try:
+        return summaries.generate(settings, incident_id, ollama.from_settings(settings), settings.ai_model)
+    except summaries.IncidentNotFoundError as exc:
+        raise ApiError(404, "not_found", str(exc)) from exc
 
 
 @incident_routes.get("/alerts", response_model=m.AlertPage)

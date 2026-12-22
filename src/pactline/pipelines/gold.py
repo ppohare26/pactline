@@ -113,6 +113,15 @@ def build(settings: Settings | None = None) -> GoldResult:
     return result
 
 
+def run_models(settings: Settings) -> GoldResult:
+    """`dbt run`: build the models without their tests. Only the RUL experiment's
+    no-enforcement arm uses it (FR-25), to see what gold looks like with nothing checking."""
+    from pactline.pipelines.core import Pipeline
+
+    Pipeline(settings).ensure_tables()
+    return _run(settings, ["run"])
+
+
 def parse(settings: Settings | None = None) -> Path:
     """Write target/manifest.json (needed by dagster-dbt to know the models)."""
     settings = settings or get_settings()

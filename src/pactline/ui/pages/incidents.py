@@ -1,6 +1,8 @@
-"""Incidents: list, detail with timeline, blast radius and alerts; acknowledge and resolve."""
+"""Incidents: list, detail with summary, timeline, blast radius and alerts; acknowledge and resolve."""
 
 from __future__ import annotations
+
+from typing import Any
 
 import streamlit as st
 
@@ -74,6 +76,7 @@ def render(api: ApiClient) -> None:
     )
     if detail["root_cause"]:
         st.markdown(f"**Root cause:** {detail['root_cause']}")
+    _summary(api, incident_id, detail.get("summary"))
     st.subheader("Blast radius")
     if detail["blast_radius"]:
         st.markdown("Downstream of this asset: " + ", ".join(f"`{a}`" for a in detail["blast_radius"]))
@@ -121,6 +124,43 @@ def render(api: ApiClient) -> None:
             body["root_cause"] = cause.strip()
         if fetch(lambda: api.patch(f"/incidents/{incident_id}", body)) is not None:
             _keep(incident_id)
+
+
+SUMMARY_TIMEOUT_S = 300.0  # a small model on a laptop: usually 10-40 s
+
+
+def _shown(value: object) -> str:
+    return ", ".join(map(str, value)) if isinstance(value, list) else str(value)
+
+
+def _summary(api: ApiClient, incident_id: int, summary: dict[str, Any] | None) -> None:
+    """The summary (FR-20): each claim with the facts it is grounded in."""
+    st.subheader("Summary")
+    if summary:
+        if summary["source"] == "model":
+            st.caption(f"Written by the local model `{summary['model']}` from incident metadata only; "
+                       f"every claim below is checked against the facts it cites.")  # fmt: skip
+        else:
+            st.caption("Template summary (no model summary yet). Built from incident metadata only.")
+        if summary.get("stale"):
+            st.warning("The incident changed after this summary was written: summarise again for the latest.")
+        for claim in summary["claims"]:
+            st.markdown(f"- {claim['text']}")
+            cited = " · ".join(f"`{c['field']}` = {_shown(c['value'])}" for c in claim["cites"])
+            st.caption(f"Grounded in: {cited}")
+        if summary.get("dropped_claims"):
+            st.caption(f"{summary['dropped_claims']} model claim(s) were dropped: not grounded in the facts.")
+    pressed = st.button(
+        "Summarise with the local model", key="i_summarise", disabled=not api.can_write,
+        help="Runs a small model on this machine (Ollama); takes a few seconds to a minute.",
+    )  # fmt: skip
+    if pressed:
+        with st.spinner("The local model is writing a summary..."):
+            out = fetch(lambda: api.post(f"/incidents/{incident_id}/summary", timeout_s=SUMMARY_TIMEOUT_S))
+        if out is not None and out["source"] == "model":
+            _keep(incident_id)
+        elif out is not None:
+            st.info(f"The model could not be used ({out['fallback_reason']}); the template summary is shown.")
 
 
 def _keep(incident_id: int) -> None:

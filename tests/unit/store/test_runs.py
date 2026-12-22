@@ -327,3 +327,53 @@ def test_alert_rows_survive_a_downgrade_to_0001_and_back(tmp_path: Path) -> None
     with db.engine_for(url).connect() as con:
         back = con.execute(text("SELECT channel, status FROM alert ORDER BY id")).all()
     assert [tuple(r) for r in back] == rows
+
+
+def test_anomaly_checks_survive_a_downgrade_to_0002_and_back(tmp_path: Path) -> None:
+    """0002 has no `anomaly` check kind: the downgrade keeps the rows as dataset checks."""
+    from alembic import command
+    from sqlalchemy import make_url
+
+    from pactline.store import db
+
+    url = make_url(f"sqlite:///{tmp_path / 'anomaly.sqlite'}")
+    db.upgrade(url)
+    with db.engine_for(url).begin() as con:
+        con.execute(
+            text(
+                "INSERT INTO pipeline_run (id, orchestrator_run_id, kind, asset_key, object_name, partition_key,"
+                " status, started_at, ended_at, rows_in, rows_valid, rows_quarantined, rows_deduplicated,"
+                " rows_warned, duration_s, code_version, contract_odcs_id, contract_version) VALUES (1, 'r',"
+                " 'load', 'silver/t', 't', 'B', 'succeeded', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1, 1, 0, 0, 0,"
+                " 0, 'x', 'c', '1.0.0')"
+            )
+        )
+        for kind, key in [("anomaly", "anomaly:rows_distinct"), ("dataset", "vol"), ("rule", "t.v:range")]:
+            con.execute(
+                text(
+                    "INSERT INTO check_result (run_id, check_kind, check_key, severity, observed, threshold, evaluated_at)"
+                    " VALUES (1, :k, :key, 'warning', 'null', 'null', CURRENT_TIMESTAMP)"
+                ),
+                {"k": kind, "key": key},
+            )
+    cfg = db.alembic_config(url)
+    with db.engine_for(url).begin() as con:
+        cfg.attributes["connection"] = con
+        command.downgrade(cfg, "0002")
+    with db.engine_for(url).connect() as con:
+        assert (
+            con.execute(text("SELECT count(*) FROM check_result WHERE check_kind = 'dataset'")).scalar() == 2
+        )
+        with pytest.raises(IntegrityError):
+            con.execute(
+                text(
+                    "INSERT INTO check_result (run_id, check_kind, check_key, severity, observed, threshold, evaluated_at)"
+                    " VALUES (1, 'anomaly', 'x', 'warning', 'null', 'null', CURRENT_TIMESTAMP)"
+                )
+            )
+    db.upgrade(url)
+    with db.engine_for(url).connect() as con:
+        back = con.execute(text("SELECT check_kind, check_key FROM check_result ORDER BY id")).all()
+    assert [tuple(r) for r in back] == [
+        ("anomaly", "anomaly:rows_distinct"), ("dataset", "vol"), ("rule", "t.v:range"),
+    ]  # fmt: skip

@@ -67,6 +67,21 @@ class Settings(BaseSettings):
     api_url: str = "http://127.0.0.1:8000"  # where the UI finds the API
     chaos_enabled: bool = True  # POST /chaos; always off when env is demo
 
+    # Anomaly detection (Stage 9, FR-16): median +/- k*MAD over the last `window` load runs of
+    # each metric, judged only after `min_history` runs. Anomalies open medium incidents only.
+    anomaly_enabled: bool = True
+    anomaly_k: float = Field(default=3.5, gt=0, le=20)
+    anomaly_window: int = Field(default=168, ge=3, le=10_000)  # one week of hourly batches (T-MON-005)
+    anomaly_min_history: int = Field(default=14, ge=3, le=10_000)
+
+    # AI incident summaries and drafting (Stage 9, FR-04, FR-20; ADR-0006, ADR-0014). A local Ollama
+    # server only; prompts hold metadata, never data rows. Without it, summaries use the template.
+    ai_enabled: bool = True
+    ollama_url: str = "http://127.0.0.1:11434"
+    ai_model: str = "qwen3:4b"  # chosen by `pactline ai eval` (docs/qa/ai-evaluation.md)
+    ai_timeout_s: float = Field(default=120.0, gt=0, le=600)
+    ai_keep_alive: str = Field(default="0s", pattern=r"^\d+(ms|s|m|h)$")  # unload after answering
+
     # Warehouse (DuckDB). Memory cap per ADR-0007.
     warehouse_path: Path = Path("data/warehouse/pactline.duckdb")
     duckdb_memory_limit: str = Field(default="1.5GB", pattern=r"^\d+(\.\d+)?(MB|GB)$")

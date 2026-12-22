@@ -249,10 +249,36 @@ class AlertPage(BaseModel):
     next_cursor: str | None
 
 
+class SummaryCite(BaseModel):
+    field: str = Field(description="Path of the cited fact, e.g. `checks[0].failed_rows`.")
+    value: Any = Field(description="The fact's value when the summary was written.")
+
+
+class SummaryClaim(BaseModel):
+    text: str
+    cites: list[SummaryCite]
+
+
+class SummaryOut(BaseModel):
+    """An incident summary (FR-20): every claim cites the metadata facts it states."""
+
+    source: Literal["model", "template"] = Field(description="A local model, or the deterministic template.")
+    model: str | None = Field(description="The model that wrote it (also set when its output was rejected).")
+    generated_at: datetime
+    latency_s: float | None
+    fallback_reason: str | None = Field(description="Why the template was used instead of the model.")
+    dropped_claims: int = Field(description="Model claims rejected by the grounding check.")
+    claims: list[SummaryClaim]
+    stale: bool = Field(description="The incident changed after this summary was written.")
+
+
 class IncidentDetail(IncidentOut):
     blast_radius: list[str] = Field(description="Every asset downstream of the incident's asset.")
     alerts: list[AlertOut] = Field(
         default_factory=list, description="Alerts for this incident, oldest first."
+    )
+    summary: SummaryOut | None = Field(
+        default=None, description="The model summary if one was written, else the template."
     )
 
 

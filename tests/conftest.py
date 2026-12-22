@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 from collections.abc import Iterator
 from pathlib import Path
@@ -7,6 +8,14 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+# Never reach a real local model from a test: port 9 (discard) refuses at once, so the summary
+# path falls back to the template; tests of the model path inject a fake chat. Set for the whole
+# session, not per test, so settings built by module- or session-scoped fixtures see it too (D-039).
+NO_MODEL_URL = "http://127.0.0.1:9"
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    os.environ["PACTLINE_OLLAMA_URL"] = NO_MODEL_URL
 
 
 @pytest.fixture(scope="session")
@@ -34,6 +43,7 @@ def metadata_store(
     shutil.copyfile(_metadata_template, path)
     url = f"sqlite:///{path}"
     monkeypatch.setenv("PACTLINE_METADATA_URL", url)
+    monkeypatch.setenv("PACTLINE_OLLAMA_URL", NO_MODEL_URL)  # in case a test changed it
     get_settings.cache_clear()
     yield url
     get_settings.cache_clear()

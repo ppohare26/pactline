@@ -120,8 +120,8 @@ demo: ## The v0.1.0 demo: quarantine -> fix the contract -> replay -> gold (isol
 demo-snapshot: ## Build the hosted demo's snapshot into dist/ (demo + two faulted days; needs `make data`)
 	PACTLINE_CMAPSS_DIR=$(CMAPSS_DIR) ./scripts/demo_snapshot.sh
 
-demo-app: ## Run the hosted demo locally on http://127.0.0.1:8502 (uses dist/ if built, else the pinned download)
-	PACTLINE_DEMO_SNAPSHOT=$(wildcard dist/pactline-demo-snapshot.tar.gz) $(UV) run streamlit run app/demo_app.py \
+demo-app: ## Run the hosted demo locally on http://127.0.0.1:8502 (newest build in dist/, else the pinned download)
+	PACTLINE_DEMO_SNAPSHOT=$(lastword $(sort $(wildcard dist/pactline-demo-snapshot-*.tar.gz))) $(UV) run streamlit run app/demo_app.py \
 	  --server.address 127.0.0.1 --server.port 8502 --server.headless true --browser.gatherUsageStats false
 
 demo-requirements: ## Regenerate app/requirements.txt (the hosted demo's light dependencies) from uv.lock

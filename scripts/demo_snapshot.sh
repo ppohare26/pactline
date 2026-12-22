@@ -5,7 +5,7 @@
 # Summaries are not generated: the demo shows the template built from each incident's facts.
 #
 # Used by the manual-only workflow .github/workflows/demo-snapshot.yml; runs locally the same way:
-#   make demo-snapshot    (needs `make data`; writes dist/pactline-demo-snapshot.tar.gz)
+#   make demo-snapshot    (needs `make data`; writes dist/pactline-demo-snapshot-<built>.tar.gz)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

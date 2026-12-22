@@ -253,3 +253,22 @@ def test_demo_requirements_are_light_and_match_the_lock(repo_root: Path) -> None
     assert {"streamlit", "fastapi", "duckdb", "sqlalchemy"} <= set(pins)
     assert not {n for n in pins if n.startswith(("dagster", "dbt", "scikit", "psycopg"))}
     assert {n: v for n, v in pins.items() if locked.get(n) != v} == {}
+
+
+def test_each_build_is_a_new_asset_and_the_pin_points_at_it(workspace: Path, tmp_path: Path) -> None:
+    """D-052: a rebuild must not replace the asset the live demo is pinned to."""
+    a, _ = snapshot.build(workspace, tmp_path / "o", source="t", now=BUILT)
+    b, _ = snapshot.build(
+        workspace, tmp_path / "o", source="t", now=datetime(2026, 12, 23, 9, 30, tzinfo=UTC)
+    )
+    assert a.name == "pactline-demo-snapshot-20261222T100000Z.tar.gz" and a.exists() and b.exists() and a != b
+    pin = tmp_path / "pin.json"
+    r = CliRunner().invoke(app, ["demo", "snapshot", "--workspace", str(workspace), "--out", str(tmp_path / "c"),
+                                 "--pin", str(pin)])  # fmt: skip
+    assert r.exit_code == 0, r.output
+    doc = json.loads(pin.read_text())
+    assert (
+        doc["url"]
+        == "https://github.com/ppohare26/pactline/releases/download/demo-snapshot/"
+        + Path(json.loads(r.output)["path"]).name
+    )

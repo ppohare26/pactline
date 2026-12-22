@@ -52,7 +52,8 @@ jobs:
             gh release create demo-snapshot --prerelease --title "Demo snapshot" \
               --notes "Data for the hosted demo (ADR-0015). Rebuilt only by the manual Demo snapshot workflow."
           fi
-          gh release upload demo-snapshot dist/pactline-demo-snapshot.tar.gz --clobber
+          # A new name per build (never --clobber): the live demo keeps its pinned asset until the new pin is merged.
+          gh release upload demo-snapshot dist/pactline-demo-snapshot-*.tar.gz
       - name: Pin to commit
         run: |
           {

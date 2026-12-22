@@ -11,7 +11,7 @@ import typer
 from pactline.demo import snapshot
 
 EXIT_OK, EXIT_VIOLATIONS, EXIT_ERROR = 0, 1, 2
-RELEASE_URL = "https://github.com/ppohare26/pactline/releases/download/demo-snapshot/" + snapshot.ASSET
+RELEASE_BASE = "https://github.com/ppohare26/pactline/releases/download/demo-snapshot/"
 
 demo_app = typer.Typer(help="The hosted demo's snapshot (ADR-0015).", no_args_is_help=True)
 
@@ -26,7 +26,9 @@ def build_snapshot(
     pin: Annotated[
         Path | None, typer.Option(help="Also write the pin file (app/demo_snapshot.json).")
     ] = None,
-    url: Annotated[str, typer.Option(help="Where the tarball will be published.")] = RELEASE_URL,
+    url: Annotated[
+        str | None, typer.Option(help="Where it will be published; default: the demo-snapshot release.")
+    ] = None,
 ) -> None:
     """Pack and audit a demo workspace into the snapshot tarball; print its SHA-256."""
     try:
@@ -35,7 +37,7 @@ def build_snapshot(
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(EXIT_ERROR) from exc
     digest = snapshot.sha256_of(tarball)
-    doc = {"url": url, "sha256": digest, "built_at": manifest["built_at"]}
+    doc = {"url": url or RELEASE_BASE + tarball.name, "sha256": digest, "built_at": manifest["built_at"]}
     if pin is not None:
         pin.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
     typer.echo(json.dumps({**doc, "path": str(tarball), "bytes": tarball.stat().st_size}, indent=2))

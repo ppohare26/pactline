@@ -25,7 +25,7 @@ import httpx
 
 from pactline import __version__
 
-ASSET = "pactline-demo-snapshot.tar.gz"
+ASSET = "pactline-demo-snapshot.tar.gz"  # the downloaded file's local name
 METADATA = "metadata.sqlite"
 WAREHOUSE = "warehouse/pactline.duckdb"
 CONTRACTS = "contracts"
@@ -58,6 +58,13 @@ class Pin:
         if not str(doc["url"]).startswith("https://"):
             raise SnapshotError(f"{path}: the snapshot URL must be https")
         return cls(url=str(doc["url"]), sha256=sha, built_at=str(doc["built_at"]))
+
+
+def asset_name(built_at: datetime) -> str:
+    """One release asset per build, e.g. `pactline-demo-snapshot-20261222T164450Z.tar.gz`. A new
+    build never replaces the asset the live demo is pinned to, so the demo switches exactly when the
+    new pin is merged (D-052)."""
+    return f"pactline-demo-snapshot-{built_at.astimezone(UTC):%Y%m%dT%H%M%SZ}.tar.gz"
 
 
 def sha256_of(path: Path) -> str:
@@ -98,7 +105,7 @@ def audit(workspace: Path, files: list[Path]) -> None:
 def build(
     workspace: Path, out_dir: Path, *, source: str, now: datetime | None = None
 ) -> tuple[Path, dict[str, Any]]:
-    """Pack `workspace` into `out_dir/ASSET`; returns the tarball and its manifest."""
+    """Pack `workspace` into `out_dir/asset_name(built_at)`; returns the tarball and its manifest."""
     files = _files(workspace)
     audit(workspace, files)
     built_at = (now or datetime.now(UTC)).replace(microsecond=0)
@@ -112,7 +119,7 @@ def build(
     if LOCAL_PATH.search(source.encode()):
         raise SnapshotError("the source must not be a local path")
     out_dir.mkdir(parents=True, exist_ok=True)
-    target = out_dir / ASSET
+    target = out_dir / asset_name(built_at)
     mtime = int(built_at.timestamp())
     with tarfile.open(target, "w:gz") as tar:
         for rel in files:

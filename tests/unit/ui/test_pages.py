@@ -226,3 +226,11 @@ def test_hosted_demo_explains_a_snapshot_it_cannot_load(
     at.run()
     assert not at.exception
     assert any("could not be loaded" in e.value for e in at.error)
+
+
+def test_hosted_demo_note_does_not_offer_a_key(http: TestClient) -> None:
+    """D-054: on the hosted demo no key can enable actions, so the note must not suggest one."""
+    api = ApiClient("http://testserver", api_key=None, http=http, hosted_demo=True)
+    at = _run("chaos", api)
+    captions = " ".join(c.value for c in at.caption)
+    assert "Read-only demo" in captions and "PACTLINE_API_KEY" not in captions

@@ -60,4 +60,4 @@ def in_process_client(settings: Settings) -> ApiClient:
     from pactline.api.app import create_app
 
     http = TestClient(create_app(settings), base_url=BASE_URL, raise_server_exceptions=False)
-    return ApiClient(BASE_URL, api_key=None, http=http)
+    return ApiClient(BASE_URL, api_key=None, http=http, hosted_demo=True)

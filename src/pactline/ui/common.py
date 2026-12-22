@@ -21,7 +21,9 @@ def fetch[T](call: Callable[[], T]) -> T | None:
 
 
 def write_note(api: ApiClient) -> None:
-    if not api.can_write:
+    if api.hosted_demo:  # no key can turn writes on here (D-054)
+        st.caption("Read-only demo: actions are turned off. Run Pactline locally to try them.")
+    elif not api.can_write:
         st.caption("Read-only: set `PACTLINE_API_KEY` in `.env` (as the API has it) to enable actions.")
 
 

@@ -41,7 +41,7 @@ A data producer renames a column, switches a sensor to Celsius or ships a new ca
 | Effect of skipping enforcement on a downstream RUL model | RMSE **+0.21 cycles** (about 1%): small, and reported as measured | [RUL experiment](docs/qa/rul-experiment.md) |
 | Fresh clone to the first demo incident | **2 min 4 s** (target < 15 min) | [Performance report §5](docs/qa/performance-report.md#5-nfr-10-clone-to-first-demo-incident--15-minutes-t-nfr-003) |
 | Hosted demo memory, 5 concurrent sessions | **227 MB** (limit ~2.7 GB) | [Performance report §4](docs/qa/performance-report.md#4-hosted-demo-memory-community-cloud-limit-27-gb) |
-| Tests | **{{TESTS}}** passing, **{{COV}}%** line coverage | [Stage 11 QA](docs/qa/stage-11-qa-report.md) |
+| Tests | **857** passing (832 unit, property and design + 16 integration + 9 browser), **95%** coverage (lines and branches) | [Stage 11 QA](docs/qa/stage-11-qa-report.md) |
 | Cost | **$0**: no paid service, trial or card | [Cost audit](docs/qa/stage-10-qa-report.md#5-nfr-01-cost-audit-t-nfr-008) |
 
 ## Architecture
@@ -61,6 +61,15 @@ flowchart LR
 ```
 
 DuckDB holds the warehouse; PostgreSQL (SQLite in the demo) holds the metadata; Dagster orchestrates. Details: [architecture](docs/architecture.md), [decisions](docs/adr/README.md), [data model](docs/data-model.md).
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Overview: runs, open incidents, quarantined rows](docs/images/overview.png) **Overview** | ![Incidents: severity, status and a summary per incident](docs/images/incidents.png) **Incidents** |
+| ![Quarantine: rows with the rules they failed](docs/images/quarantine.png) **Quarantine** | ![Contracts: versions and diff](docs/images/contracts.png) **Contracts** |
+| ![Runs and checks](docs/images/runs.png) **Runs & checks** | ![Lineage graph](docs/images/lineage.png) **Lineage** |
+| ![Chaos Lab: injectable faults](docs/images/chaos.png) **Chaos Lab** (off in the hosted demo) | |
 
 ## Demo domain
 

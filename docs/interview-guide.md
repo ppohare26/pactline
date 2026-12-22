@@ -136,6 +136,6 @@ and had to fix again per column after it reappeared on the released snapshot.
 ## 5. Show it
 
 The [live demo](https://pactline-mtqdd45que9rvpn3tacjn3.streamlit.app/) in this order: Overview
-→ Incidents (open the critical one; blast radius and timeline) → Quarantine (rows and failed
+→ Incidents (open #4, the foreign-key failure; its summary, timeline and blast radius) → Quarantine (rows and failed
 rules) → Contracts (diff two versions) → Lineage. Locally, `make demo` shows quarantine → contract
 fix → replay → gold in about two minutes.

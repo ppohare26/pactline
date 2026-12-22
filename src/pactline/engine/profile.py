@@ -19,6 +19,9 @@ from pactline.contracts.models import SchemaObject
 from pactline.engine.sql import q
 from pactline.engine.warehouse import contract_columns
 
+# Parallel float sums differ in the last bits from run to run; 6 decimals keep a rerun's metrics,
+# and so its anomaly verdicts, identical (and are far finer than any sensor's resolution).
+MEAN_DECIMALS = 6
 NUMERIC = ("DOUBLE", "FLOAT", "REAL", "DECIMAL", "INTEGER", "BIGINT", "SMALLINT", "TINYINT", "HUGEINT")
 
 
@@ -34,7 +37,7 @@ def profile_exprs(obj: SchemaObject) -> list[tuple[str, str]]:
         for p in obj.properties
     ]
     out += [
-        (f"mean:{p.name}", f"avg(TRY_CAST({q(p.name)} AS DOUBLE))")
+        (f"mean:{p.name}", f"round(avg(TRY_CAST({q(p.name)} AS DOUBLE)), {MEAN_DECIMALS})")
         for p in obj.properties
         if p.varying_by_design is True and is_numeric(types[p.name])
     ]

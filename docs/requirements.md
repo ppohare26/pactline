@@ -14,7 +14,7 @@ Each requirement has acceptance criteria (AC). Every FR maps to at least one tes
 | O3 | Make reruns and backfills safe | Re-running a partition gives byte-identical silver/gold output |
 | O4 | Detect freshness, volume, distribution and sequence problems | All seeded chaos faults detected within one pipeline run |
 | O5 | Shorten time from failure to understanding | Every failure produces an incident listing affected downstream assets |
-| O6 | Be a credible portfolio asset | Public repo, green CI, hosted demo, docs, demo video |
+| O6 | Be a credible portfolio asset | Public repo, green CI, hosted demo, docs, demo GIF (owner's decision in Stage 11: an animated GIF in the README replaces the demo video) |
 
 **Out of scope for v1.0:** multi-tenant auth/RBAC, streaming (Kafka) validation, cloud-warehouse connectors, contract marketplace, retroactive quarantine of already-published rows.
 
@@ -65,7 +65,7 @@ Each requirement has acceptance criteria (AC). Every FR maps to at least one tes
 | ID | Requirement | Acceptance criteria |
 |---|---|---|
 | FR-21 | CLI | `pactline validate`, `check`, `diff`, `replay`, `draft`. Exit codes 0 pass, 1 violations, 2 error. |
-| FR-22 | REST API | Endpoints in [architecture.md](architecture.md#rest-api), OpenAPI-documented; write endpoints need an API key. |
+| FR-22 | REST API | Endpoints in [architecture.md](architecture.md#5-rest-api), OpenAPI-documented; write endpoints need an API key. |
 | FR-23 | Streamlit UI | Pages: Overview, Contracts, Runs & Checks, Quarantine, Incidents, Lineage, Chaos Lab. Read-only in the hosted demo. |
 | FR-24 | Chaos mode | Scripted fault scenarios (DQ-04 to DQ-19 in the [test plan](qa/master-test-plan.md)) injectable locally on demand. |
 

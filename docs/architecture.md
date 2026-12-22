@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** Stage 1 design, updated as stages land ("As built in Stage N" notes). Components marked with a later stage do not exist as code yet.
+**Status:** as built at v1.0.0. The design was written in Stage 1 and updated as each stage landed; "As built in Stage N" notes record what each stage delivered and where it differed from the plan. The Stage column below is the stage that built each part.
 
 ## 1. Context
 
@@ -34,12 +34,12 @@ flowchart TB
 | `pactline.contracts` | Parse, validate, version and diff ODCS contracts | 3 | Pydantic models checked against the official ODCS JSON Schema; extension schema for `engine: pactline` rules |
 | `pactline.engine` | Compile rules to DuckDB SQL; route rows; reconcile | 3 | One set-based pass building `_failed_rules` ([ADR-0009](adr/0009-single-pass-set-based-evaluation.md)) |
 | `pactline.sources` | Gateway simulator, synthetic registry and work orders, weather client | 4 | Seeded and reproducible; `fsspec` file access |
-| `pactline.pipelines` | Dagster assets, schedules, sensors, retries, asset checks | 4–5 | Hourly partitions; atomic partition swap |
+| `pactline.pipelines` | Dagster assets, jobs, retries, asset checks; two schedules that are **stopped by default** (nothing runs unless someone turns one on while `make dagster` runs) | 4–5 | Hourly partitions; atomic partition swap |
 | `pactline.monitoring` | SLAs, anomalies, incidents, lineage | 5–6, 9 | Incident fingerprint `(asset, rule)` |
 | `pactline.store` | Metadata repositories and migrations | 6 | SQLAlchemy 2 + Alembic; Postgres locally, SQLite in demo |
 | `pactline.api` | FastAPI routes | 6 | Thin routes over services |
 | `pactline.ai` | Incident summaries, contract drafting, RUL experiment | 9 | Metadata-only prompts; JSON-schema output; template fallback |
-| `pactline.cli` | `validate`, `check`, `diff`, `replay`, `draft`, `anomalies study`, `ai eval`, `experiment rul` | 3, 5, 9 | Typer; exit codes 0/1/2 |
+| `pactline.cli` | `validate`, `check`, `diff`, `gate`, `quarantine`, `replay`, `pipeline`, `db`, `contracts`, `incidents`, `lineage`, `serve`, `draft`, `anomalies`, `ai`, `experiment`, `demo` | 3–10 | Typer; exit codes 0/1/2 |
 | `pactline.ui`, `app/` | Streamlit UI (`app/streamlit_app.py`) | 8 | Talks only to the API; key stays server-side ([ADR-0013](adr/0013-ui-alerts-chaos-lab.md)) |
 | `pactline.demo`, `app/demo_app.py` | Hosted demo: snapshot build, audit, pinned download; UI with the API in-process | 10 | One process, read-only, template summaries ([ADR-0015](adr/0015-hosted-demo-snapshot.md)) |
 | `transform/` | dbt project | 4 | `dbt-duckdb` |

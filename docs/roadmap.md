@@ -15,7 +15,7 @@ Effort in focused days (~6 h). Every stage starts with a plan for owner approval
 | 7 | CI breaking-change gate | 3 d | **Done** ([QA report](qa/stage-7-qa-report.md)) |
 | 8 | Streamlit UI, alerts, Chaos Lab → `v0.5.0` | 7–8 d | **Done** ([QA report](qa/stage-8-qa-report.md)) |
 | 9 | AI: anomalies, summaries, drafting, RUL experiment | 7–8 d | **Done** ([QA report](qa/stage-9-qa-report.md)) |
-| 10 | Hardening, performance, security, hosted demo | 4–5 d | **In review** ([QA report](qa/stage-10-qa-report.md)) |
-| 11 | Documentation, `v1.0.0`, career assets | 4–5 d | Not started |
+| 10 | Hardening, performance, security, hosted demo | 4–5 d | Merged; open: the hosted demo's sleep/wake check ([QA report](qa/stage-10-qa-report.md)) |
+| 11 | Documentation, `v1.0.0`, career assets | 4–5 d | **In review** ([QA report](qa/stage-11-qa-report.md)) |
 
 Total: ~62–74 focused days.

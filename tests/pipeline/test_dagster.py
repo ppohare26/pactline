@@ -98,6 +98,15 @@ def test_lazy_entry_point_builds_definitions(
         get_settings.cache_clear()
 
 
+def test_schedules_are_stopped_by_default(tmp_path: Path, cmapss_dir: Path) -> None:
+    # Owner's rule: nothing runs on its own. A schedule fires only if someone turns it on in
+    # the Dagster UI while `make dagster` runs.
+    repo = _defs(make_pipeline(tmp_path, cmapss_dir)).get_repository_def()
+    assert repo.schedule_defs
+    assert all(s.default_status is dg.DefaultScheduleStatus.STOPPED for s in repo.schedule_defs)
+    assert not repo.sensor_defs
+
+
 def test_backfill_equals_incremental_hourly_runs(tmp_path: Path, cmapss_dir: Path) -> None:
     """T-PIPE-007 / DQ-02: 3 days as one backfill vs 3 daily + 72 hourly runs, then gold."""
     incremental = make_pipeline(tmp_path / "incremental", cmapss_dir)

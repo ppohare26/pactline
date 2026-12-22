@@ -115,6 +115,10 @@ code, config or docs. **Recurring runs:** the CI and contract-gate workflows run
 requests and pushes. The snapshot workflow runs only when started by hand. Dependabot (weekly)
 is the only schedule, and it is removed in Stage 11, as the owner asked. **Pass.**
 
+> **Correction (Stage 11, D-055):** Dependabot was not the only schedule. The Dagster definitions
+> have two schedules (daily sources, hourly telemetry), **stopped by default**: they can fire only
+> while `make dagster` runs on the laptop and someone turns one on in its UI. The verdict stands.
+
 ## 6. Defects
 
 | ID | Severity | Finding | Status |

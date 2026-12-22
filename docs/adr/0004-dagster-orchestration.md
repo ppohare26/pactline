@@ -13,7 +13,7 @@ Use open-source **Dagster**: software-defined assets per data product, time part
 ## Alternatives considered
 | Option | Why not |
 |---|---|
-| Apache Airflow | Task-centric rather than asset-centric; heavier to run locally (scheduler, webserver, metadata DB). Concepts covered in interview notes instead. |
+| Apache Airflow | Task-centric rather than asset-centric; heavier to run locally (scheduler, webserver, metadata DB). Concepts covered in the [interview guide](../interview-guide.md#3-likely-questions-and-answers) instead. |
 | Prefect | Good, but its asset and partition model is less direct for "data products with contracts". |
 | Cron + scripts | No backfills, retries, lineage or UI. |
 

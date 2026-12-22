@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** warehouse built (Stages 3–5); metadata store designed, built in Stage 6 (Alembic migrations). Until then, run records live in the warehouse's `ops` schema (§1, Stage 5).
+**Status:** as built at v1.0.0: the warehouse (DuckDB, Stages 3–5) holds data only; run, check, incident, alert and registry records live in the metadata store (PostgreSQL or SQLite, Stage 6 onwards, Alembic migrations `0001`–`0003`).
 
 ## 1. Warehouse (DuckDB)
 

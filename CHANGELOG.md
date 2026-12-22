@@ -18,13 +18,22 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
   - Template summaries in the hosted demo instead of pre-generated ones (ADR-0006 amended).
   - Performance and security reports (`docs/qa/performance-report.md`, `docs/qa/security-report.md`); zizmor in `make security` and CI.
 
+- **Stage 11: documentation and career assets.**
+  - README rewritten for v1.0: the problem, a demo GIF and screenshots (`docs/images/`), an architecture diagram, a two-path quickstart and a Results table in which every number links to its evidence.
+  - `docs/runbook.md`: triage an incident, replay or discard quarantined rows, rerun or backfill partitions, change or roll back a contract, refresh the demo snapshot and reboot the hosted app.
+  - `docs/interview-guide.md` (concepts, likely questions, trade-offs) and `docs/career/` (résumé bullets, LinkedIn post draft).
+
 ### Changed
 - Every GitHub Action is pinned to a commit SHA and every container image used by CI to a digest; checkouts no longer keep the token (D-051).
+- Dependabot is removed: after v1.0.0 nothing in the repository runs on a schedule (owner's rule); dependencies are updated by hand.
+- Objective O6 asks for a demo GIF instead of a demo video (owner's decision in Stage 11).
 - Dependencies: uvicorn 0.58.0, pyyaml 6.0.5, typer 0.29.5, dbt-duckdb 1.12.0 (Dependabot #16–#19).
 
 ### Fixed
 - Contract YAML with aliases is refused: a ~500-byte alias bomb could pin the process through `/contracts/validate` or `/contracts/diff` (D-049). Deeply nested YAML is invalid YAML, not a 500 (D-050).
 - UI tables no longer log an Arrow conversion warning for a check's observed value (D-048).
+- The hosted demo showed version `0+unknown`: the version now falls back to `pyproject.toml` when the package is not installed (D-053).
+- The hosted demo no longer asks for an API key next to disabled actions; it says the demo is read-only (D-054).
 
 ## [0.5.0] - 2026-12-21
 

@@ -107,3 +107,12 @@ def test_demo_mode_ui_is_read_only() -> None:
         "lineage",
         "chaos",
     ]
+
+
+def test_frame_cells_are_one_arrow_type() -> None:
+    """D-048: a check's observed value is a number or a JSON object; tables show objects as text."""
+    from pactline.ui.common import _cell
+
+    assert _cell({"min": 1, "max": 2}) == '{"min": 1, "max": 2}'
+    assert _cell([1, 2]) == "[1, 2]"
+    assert _cell(3.5) == 3.5 and _cell(None) is None and _cell("x") == "x"

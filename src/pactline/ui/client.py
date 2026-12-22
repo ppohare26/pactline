@@ -25,11 +25,16 @@ class ApiCallError(Exception):
 
 class ApiClient:
     def __init__(
-        self, base_url: str, api_key: str | None = None, transport: httpx.BaseTransport | None = None
+        self,
+        base_url: str,
+        api_key: str | None = None,
+        transport: httpx.BaseTransport | None = None,
+        http: httpx.Client | None = None,
     ) -> None:
+        """`http` is a ready-made client, e.g. the hosted demo's in-process one (ADR-0015)."""
         self.base = base_url.rstrip("/") + "/api/v1"
         self.api_key = api_key or None
-        self._http = httpx.Client(timeout=TIMEOUT_S, transport=transport)
+        self._http = http or httpx.Client(timeout=TIMEOUT_S, transport=transport)
 
     @property
     def can_write(self) -> bool:

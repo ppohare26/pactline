@@ -157,3 +157,7 @@ cli_store.register(app)
 from pactline import cli_ai  # noqa: E402 - registers `anomalies`, `draft` and incident summaries
 
 cli_ai.register(app)
+
+from pactline import cli_demo  # noqa: E402 - registers `pactline demo ...`
+
+cli_demo.register(app)

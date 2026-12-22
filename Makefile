@@ -6,7 +6,7 @@ COMPOSE ?= docker compose
 
 .PHONY: help setup env up down up-full logs ps lint format typecheck test test-integration test-all experiment \
         cov cov-gate design-check security check clean data test-data bench parity \
-        pipeline dagster dbt-docs demo api gate ui test-ui
+        pipeline dagster dbt-docs demo api gate ui test-ui demo-snapshot demo-app demo-requirements
 
 CMAPSS_DIR ?= data/landing/cmapss
 DAYS ?= 3
@@ -116,6 +116,16 @@ experiment: ## RUL experiment (FR-25): clean vs enforced vs unenforced, DAYS=60 
 
 demo: ## The v0.1.0 demo: quarantine -> fix the contract -> replay -> gold (isolated in data/demo; needs `make data`)
 	PACTLINE_CMAPSS_DIR=$(CMAPSS_DIR) ./scripts/demo.sh
+
+demo-snapshot: ## Build the hosted demo's snapshot into dist/ (demo + two faulted days; needs `make data`)
+	PACTLINE_CMAPSS_DIR=$(CMAPSS_DIR) ./scripts/demo_snapshot.sh
+
+demo-app: ## Run the hosted demo locally on http://127.0.0.1:8502 (uses dist/ if built, else the pinned download)
+	PACTLINE_DEMO_SNAPSHOT=$(wildcard dist/pactline-demo-snapshot.tar.gz) $(UV) run streamlit run app/demo_app.py \
+	  --server.address 127.0.0.1 --server.port 8502 --server.headless true --browser.gatherUsageStats false
+
+demo-requirements: ## Regenerate app/requirements.txt (the hosted demo's light dependencies) from uv.lock
+	./scripts/demo_requirements.sh
 
 dagster: ## Open the Dagster UI on http://127.0.0.1:3000 (telemetry off, one warehouse writer)
 	@mkdir -p $(DAGSTER_HOME)

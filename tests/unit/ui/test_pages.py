@@ -197,3 +197,20 @@ def test_a_list_cited_whole_is_shown_as_its_items() -> None:
 
     assert _shown(["gold/a", "gold/b"]) == "gold/a, gold/b"
     assert _shown(44) == "44" and _shown("open") == "open"
+
+
+def _main_script(api, notice):  # type: ignore[no-untyped-def]  # runs alone inside AppTest
+    from pactline.config import Environment, Settings
+    from pactline.ui.main import main
+
+    main(Settings(env=Environment.DEMO), api=api, notice=notice)
+
+
+def test_hosted_demo_shows_the_snapshot_banner_and_is_read_only(http: TestClient) -> None:
+    api = ApiClient("http://testserver", api_key=None, http=http)
+    at = AppTest.from_function(_main_script, args=(api, "Demo snapshot built on 2026-12-22 10:00:00 UTC"))
+    at.run(timeout=30)
+    assert not at.exception
+    assert any("Demo snapshot built on" in i.value for i in at.info)
+    captions = " ".join(c.value for c in at.sidebar.caption)
+    assert "in-process demo" in captions and "Read-only" in captions

@@ -36,16 +36,21 @@ def _page(render: Callable[[ApiClient], None], api: ApiClient) -> Callable[[], N
     return run
 
 
-def main(settings: Settings | None = None) -> None:
+def main(settings: Settings | None = None, api: ApiClient | None = None, notice: str | None = None) -> None:
+    """`api` and `notice` come from the hosted demo (app/demo_app.py): an in-process client and the
+    snapshot banner."""
     st.set_page_config(page_title="Pactline", page_icon="📜", layout="wide")
     settings = settings or Settings()
-    api = client(settings)
+    api = api or client(settings)
+    if notice:
+        st.info(notice, icon="📸")
     pages = [
         st.Page(_page(fn, api), title=title, url_path=path, icon=icon, default=path == "overview")
         for fn, title, path, icon in PAGES
     ]
     nav = st.navigation(pages)
     with st.sidebar:
-        st.caption(f"Pactline {__version__} · API {settings.api_url}")
+        where = "in-process demo" if settings.env is Environment.DEMO and notice else settings.api_url
+        st.caption(f"Pactline {__version__} · API {where}")
         st.caption("Writes enabled" if api.can_write else "Read-only")
     nav.run()

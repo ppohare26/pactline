@@ -18,4 +18,4 @@ Use **Ollama as the native macOS app** (Metal GPU) with a small open model (abou
 
 ## Consequences
 - Summary quality is limited by small models; results are reported as measured (FR-20).
-- The hosted demo shows summaries pre-generated at snapshot time.
+- The hosted demo shows template summaries built at read time, not pre-generated ones ([ADR-0015](0015-hosted-demo-snapshot.md), Stage 10).

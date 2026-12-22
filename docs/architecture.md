@@ -8,7 +8,7 @@
 flowchart TB
     subgraph GH[GitHub - free, public repo]
         PR[Pull request] --> CI[GitHub Actions<br/>lint · types · tests · contract diff gate · scans]
-        SNAP[Scheduled snapshot Action] --> REL[Release asset<br/>SQLite + small DuckDB]
+        SNAP[Demo snapshot Action<br/>manual only] --> REL[Release asset<br/>SQLite + small DuckDB<br/>SHA-256 pinned in git]
     end
     subgraph LAPTOP[Laptop - native uv env + Postgres in Docker]
         SRC[Sources<br/>C-MAPSS via gateway simulator<br/>asset registry · work orders<br/>Open-Meteo] --> DAG[Dagster<br/>assets · partitions · retries]
@@ -24,7 +24,7 @@ flowchart TB
         API --> UI[Streamlit UI]
         API --> ALERT[Webhook alerts<br/>optional]
     end
-    REL --> DEMO[Streamlit Community Cloud<br/>read-only demo mode]
+    REL --> DEMO[Streamlit Community Cloud<br/>one process: UI + API in-process<br/>read-only demo mode]
 ```
 
 ## 2. Components
@@ -41,6 +41,7 @@ flowchart TB
 | `pactline.ai` | Incident summaries, contract drafting, RUL experiment | 9 | Metadata-only prompts; JSON-schema output; template fallback |
 | `pactline.cli` | `validate`, `check`, `diff`, `replay`, `draft`, `anomalies study`, `ai eval`, `experiment rul` | 3, 5, 9 | Typer; exit codes 0/1/2 |
 | `pactline.ui`, `app/` | Streamlit UI (`app/streamlit_app.py`) | 8 | Talks only to the API; key stays server-side ([ADR-0013](adr/0013-ui-alerts-chaos-lab.md)) |
+| `pactline.demo`, `app/demo_app.py` | Hosted demo: snapshot build, audit, pinned download; UI with the API in-process | 10 | One process, read-only, template summaries ([ADR-0015](adr/0015-hosted-demo-snapshot.md)) |
 | `transform/` | dbt project | 4 | `dbt-duckdb` |
 | `contracts/` | ODCS contracts | 1 | Validated in CI |
 
@@ -140,7 +141,7 @@ Details and grain in [data-model.md](data-model.md).
 
 ## 5. REST API
 
-Versioned under `/api/v1` ([ADR-0011](adr/0011-rest-api.md)). Error envelope `{"error": {"code", "message", "details"}}`; cursor pagination; 422 with field paths on validation errors; write routes need `X-API-Key` and are not mounted in demo mode (Stage 10).
+Versioned under `/api/v1` ([ADR-0011](adr/0011-rest-api.md)). Error envelope `{"error": {"code", "message", "details"}}`; cursor pagination; 422 with field paths on validation errors; write routes need `X-API-Key` and are not mounted in demo mode: they answer 404 and are absent from OpenAPI (as built in Stage 10, T-API-005).
 
 | Method | Path | Purpose | Auth |
 |---|---|---|---|
@@ -158,7 +159,7 @@ Versioned under `/api/v1` ([ADR-0011](adr/0011-rest-api.md)). Error envelope `{"
 | GET | `/lineage?asset=` | Upstream/downstream graph | read |
 | GET | `/alerts?status=` | Alerts sent, logged, failed or suppressed | read |
 | GET | `/chaos/scenarios`, `/chaos/jobs`, `/chaos/jobs/{id}` | Chaos Lab scenarios and job progress | read |
-| POST | `/chaos/{scenario}` | Inject a fault as a background job (202; 409 if one is running; 403 in demo mode) | write |
+| POST | `/chaos/{scenario}` | Inject a fault as a background job (202; 409 if one is running; 403 when chaos is turned off; not mounted in demo mode) | write |
 
 **As built in Stage 6.** Every route above except `/chaos` (Stage 8). `pactline serve` / `make api` binds to `127.0.0.1:8000`; OpenAPI at `/api/v1/openapi.json`, interactive docs at `/docs`. Read routes need no key; write routes compare `X-API-Key` with `PACTLINE_API_KEY` in constant time (401 missing, 403 wrong or not configured). Lists return `{"items", "next_cursor"}` (`limit` 1–200, default 50); quarantined rows are capped at 100. A locked warehouse is `503 warehouse_busy`, an unreachable store `503 store_unavailable`; an unexpected error is a 500 envelope without internals. The reliability score of a data product is the share of its last 50 load and gold-check runs that succeeded with no failed error-severity check. In the Compose full profile, `migrate` runs `pactline db upgrade`, `api` serves the API and `app` runs `pactline doctor --api-url` against it.
 
@@ -215,6 +216,10 @@ The facts are read and the session closed before the model is called, so a 20–
 ## 6. Runtime layout on the 8 GB M2
 
 See [ADR-0007](adr/0007-hybrid-native-dev-8gb.md). Postgres is the only container in development; everything else runs natively; the full Compose profile runs in CI. Ollama (Stage 9) runs natively on Metal; it is optional, and every page and command works without it.
+
+### 6.1 Hosted demo (as built in Stage 10)
+
+Streamlit Community Cloud runs `app/demo_app.py` as one process with about 2.7 GB. At start it downloads the `demo-snapshot` release asset (~3 MB), refuses it unless its SHA-256 matches `app/demo_snapshot.json`, unpacks it and builds the FastAPI app over it in demo mode. The UI's HTTP client is bound to that app in-process, so there is no server, port or key. Measured: 227 MB with five concurrent sessions ([performance report](qa/performance-report.md#4-hosted-demo-memory-community-cloud-limit-27-gb)). The snapshot is rebuilt only by the manual **Demo snapshot** workflow, and goes live only when its new pin is merged ([ADR-0015](adr/0015-hosted-demo-snapshot.md)).
 
 ## 7. Decisions
 

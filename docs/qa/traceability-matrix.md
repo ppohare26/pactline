@@ -27,20 +27,20 @@ Status values: **designed** (test case written, not implemented) · **executed**
 | FR-19 | T-MON-009, T-MON-010 | 8 | executed (Stage 8): `tests/unit/store/test_alerts.py` (mock webhook server), `tests/pipeline/test_chaos.py` |
 | FR-20 | T-AI-001, T-AI-002, T-AI-003, T-AI-004 | 9 | executed (Stage 9): `tests/unit/ai/test_summary.py`, `test_grounding.py`, `test_facts.py`, `tests/unit/api/test_summaries.py`, UI page tests; T-AI-003 evaluation ([ai-evaluation.md](ai-evaluation.md)) |
 | FR-21 | T-CLI-001, T-CLI-002, T-CLI-003, T-CLI-004, T-CLI-005 | 3, 5, 9 | T-CLI-001…004 executed (Stages 3, 5); T-CLI-005 executed (Stage 9) |
-| FR-22 | T-API-001, T-API-002, T-API-003, T-API-004, T-API-005, T-API-006 | 6, 10 | executed (Stage 6): T-API-001…004, 006; T-API-005 designed (Stage 10) |
-| FR-23 | T-UI-001…005, T-UI-006, T-API-005 | 8, 10 | T-UI-001…006 executed (Stage 8, Playwright in `tests/ui`, AppTest in `tests/unit/ui`); T-API-005 designed (Stage 10) |
+| FR-22 | T-API-001, T-API-002, T-API-003, T-API-004, T-API-005, T-API-006, T-SEC-010 | 6, 10 | executed: T-API-001…004, 006 (Stage 6); T-API-005 and T-SEC-010 (Stage 10, `tests/unit/api/test_demo_mode.py`) |
+| FR-23 | T-UI-001…005, T-UI-006, T-API-005 | 8, 10 | T-UI-001…006 executed (Stage 8, Playwright in `tests/ui`, AppTest in `tests/unit/ui`); T-API-005 executed (Stage 10): the hosted demo is read-only, every page checked in a browser ([performance report](performance-report.md#4-hosted-demo-memory-community-cloud-limit-27-gb)) |
 | FR-24 | T-CHAOS-001 | 8 | executed (Stage 8): all 13 scenarios through the API (`tests/pipeline/test_chaos.py`); CLI path in `tests/pipeline/test_faults.py` |
 | FR-25 | T-EXP-001 | 9 | executed (Stage 9): `tests/unit/ai/test_rul.py`, `tests/data/test_rul_real.py`; full run RMSE +0.21 without enforcement ([rul-experiment.md](rul-experiment.md)) |
-| NFR-01 | T-NFR-008 | 10 | designed |
+| NFR-01 | T-NFR-008 | 10 | executed (Stage 10): no paid service, trial or card ([Stage 10 QA report](stage-10-qa-report.md#5-nfr-01-cost-audit-t-nfr-008)) |
 | NFR-02 | T-NFR-007 | 2, 10 | T-NFR-007 executed locally in Stage 2; CI Compose job since Stage 6 (UI added in Stage 8) |
-| NFR-03 | T-NFR-001 | 3 | executed (Stage 3): 5M rows in 86.7 s |
-| NFR-04 | T-NFR-002 | 3, 9 | executed: without the model (Stage 3) peak 1.7 GiB; with `qwen3:4b` generating summaries (Stage 9) peak 3.28 GB, API + UI + Ollama ([ai-evaluation.md](ai-evaluation.md)) |
+| NFR-03 | T-NFR-001 | 3, 10 | executed: 86.7 s (Stage 3); Stage 10 median 95.2 s over 4 runs, one at 156.6 s on a swapping machine ([performance report](performance-report.md)) |
+| NFR-04 | T-NFR-002 | 3, 9, 10 | executed: without the model peak 1.7 GiB (Stage 3), 1.9 GiB engine and 915 MB whole stack (Stage 10, [performance report](performance-report.md#3-nfr-04-peak-memory-t-nfr-002)); with `qwen3:4b` generating summaries (Stage 9) peak 3.28 GB, API + UI + Ollama ([ai-evaluation.md](ai-evaluation.md)) |
 | NFR-05 | T-PIPE-002, T-PIPE-005, T-PIPE-006, T-PROP-003 | 3, 4 | executed (Stages 3–4) |
 | NFR-06 | T-NFR-006 | 4 | executed (Stage 4) |
-| NFR-07 | T-CON-005, T-CON-006, T-SEC-001, T-SEC-002, T-SEC-003, T-SEC-004, T-SEC-005, T-SEC-006, T-SEC-007, T-SEC-008, T-API-003 | 1–6 | executed: T-CON-005, T-CON-006, T-SEC-001…007 (Stages 1–3); T-SEC-008, T-API-003 (Stage 6) |
+| NFR-07 | T-CON-005, T-CON-006, T-SEC-001, T-SEC-002, T-SEC-003, T-SEC-004, T-SEC-005, T-SEC-006, T-SEC-007, T-SEC-008, T-SEC-009, T-SEC-010, T-API-003 | 1–6, 10 | executed: T-CON-005, T-CON-006, T-SEC-001…007 (Stages 1–3); T-SEC-008, T-API-003 (Stage 6); T-SEC-007, T-SEC-009, T-SEC-010 (Stage 10, [security report](security-report.md)) |
 | NFR-08 | T-NFR-005 | 2 | executed (Stage 2) |
 | NFR-09 | T-NFR-004 | 3 | executed (Stage 3); gate enforced in CI |
-| NFR-10 | T-NFR-003 | 10 | designed |
+| NFR-10 | T-NFR-003 | 10 | executed (Stage 10): fresh clone to the first demo incident in 2 min 4 s with a cold cache ([performance report](performance-report.md#5-nfr-10-clone-to-first-demo-incident--15-minutes-t-nfr-003)) |
 | NFR-11 | T-UI-006 | 8 | executed (Stage 8): every status shown as icon plus word; no colour-only signal |
 
 ## Data-quality scenarios → tests

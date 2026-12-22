@@ -2,7 +2,7 @@
 
 **Contract-driven data reliability for a laptop budget.** Pactline turns data contracts from documents into enforced guarantees: [ODCS](https://bitol-io.github.io/open-data-contract-standard/) contracts checked in CI, at ingestion and in production, with row-level quarantine and replay, SLA monitoring, lineage-aware incidents and evaluated AI summaries. It runs entirely on a laptop for $0.
 
-> **Status: `v0.5.0` (Stages 1–8 of 11 done).** Contracts are validated, versioned and diffed, and enforced on four sources flowing through landing → bronze → silver/quarantine → gold on Dagster. Quarantined rows are replayed after a contract fix, freshness and volume SLAs are checked on every batch, and gold tables are checked against consumer contracts. Every run, check, incident and lineage edge is recorded in PostgreSQL, and a REST API serves them. A CI gate blocks breaking contract changes unless they are versioned and approved. A Streamlit UI shows all of it, alerts go to Slack or Discord, and a Chaos Lab injects 13 data-quality faults on demand. Stage 9 (in review) adds anomaly detection, incident summaries from a local model that cite their facts, contract drafting from a data file and an experiment that measures what enforcement does for a downstream model. See the [roadmap](docs/roadmap.md).
+> **Status: `v0.5.0` (Stages 1–9 of 11 done).** Contracts are validated, versioned and diffed, and enforced on four sources flowing through landing → bronze → silver/quarantine → gold on Dagster. Quarantined rows are replayed after a contract fix, freshness and volume SLAs are checked on every batch, and gold tables are checked against consumer contracts. Every run, check, incident and lineage edge is recorded in PostgreSQL, and a REST API serves them. A CI gate blocks breaking contract changes unless they are versioned and approved. A Streamlit UI shows all of it, alerts go to Slack or Discord, and a Chaos Lab injects 13 data-quality faults on demand. Stage 9 adds anomaly detection, incident summaries from a local model that cite their facts, contract drafting from a data file and an experiment that measures what enforcement does for a downstream model. Stage 10 (in review) hardens it (performance, security) and adds a read-only hosted demo. See the [roadmap](docs/roadmap.md).
 
 [![CI](https://github.com/ppohare26/pactline/actions/workflows/ci.yml/badge.svg)](https://github.com/ppohare26/pactline/actions/workflows/ci.yml)
 
@@ -141,6 +141,21 @@ make experiment                                # RUL model: clean vs enforced vs
 ```
 
 **Anomalies** are on by default: after 14 hours of history, each telemetry batch's volume, null rates and sensor means are compared with the last week (median ± 3.5·MAD). An outlier opens a medium incident and never quarantines rows ([study](docs/qa/anomaly-study.md)). **Summaries:** every incident shows a template summary; the button asks the local model, and only claims whose numbers, names and states match the fields they cite are kept, each shown with those fields ([evaluation](docs/qa/ai-evaluation.md)). Without Ollama everything still works with the template. **Drafts** have `status: draft` and are never published as they are. Design: [ADR-0014](docs/adr/0014-ai-anomalies-summaries-drafting.md).
+
+### The hosted demo (Stage 10)
+
+A read-only copy runs on Streamlit Community Cloud (free, GitHub login only). It is the same UI over a snapshot of one demo run on real C-MAPSS data: the scripted incident that was fixed and replayed, plus two days with faults still open. One process serves it: the UI calls the API in-process, so there is no server and no key. Write routes are not mounted (404), chaos and the model are off, and summaries are the template built from each incident's facts. The snapshot (~3 MB) is a release asset whose SHA-256 is pinned in [`app/demo_snapshot.json`](app/demo_snapshot.json); the app refuses any other file.
+
+```bash
+make demo-snapshot     # build dist/pactline-demo-snapshot-<time>.tar.gz the way the workflow does (needs `make data`)
+make demo-app          # run the hosted demo locally on http://127.0.0.1:8502
+```
+
+Nothing rebuilds it on a schedule: the **Demo snapshot** workflow runs only when started by hand from the Actions tab, and a new snapshot goes live only after its pin is merged. Design: [ADR-0015](docs/adr/0015-hosted-demo-snapshot.md).
+
+**Deploying it (once, by the repository owner):** sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub, choose **Create app → Deploy a public app from GitHub**, and enter repository `ppohare26/pactline`, branch `main`, main file `app/demo_app.py`; under **Advanced settings** pick Python 3.12 and add no secrets. Community Cloud installs `app/requirements.txt` and redeploys on every push to `main`. An app with no visitors for 12 hours sleeps; the next visitor wakes it with one click, and it downloads and verifies the same pinned snapshot again.
+
+**Refreshing the snapshot:** Actions → **Demo snapshot** → **Run workflow**; copy the JSON from the run summary into `app/demo_snapshot.json` and merge that one-line change.
 
 ## Stack ($0)
 

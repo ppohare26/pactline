@@ -11,6 +11,21 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
   - Contract drafting (FR-04): `pactline draft FILE --object NAME` profiles a CSV or Parquet file and writes an ODCS draft (`status: draft`) with types, required, unique, ranges, small enums and `varyingByDesign`; `--describe` adds column descriptions from the local model. The registry refuses to publish a draft.
   - RUL experiment (FR-25): `pactline experiment rul` / `make experiment` trains a gradient-boosting RUL model on clean, enforced and unenforced gold under the same faults (5 seeds). Measured: RMSE +0.21 cycles (about 1%) without enforcement (`docs/qa/rul-experiment.md`). scikit-learn is a dev dependency.
 
+- **Stage 10: hardening, performance, security, hosted demo** (FR-22, FR-23, NFR-01, NFR-03, NFR-04, NFR-07, NFR-10, ADR-0015).
+  - Hosted demo for Streamlit Community Cloud: `app/demo_app.py` serves the same UI with the API called in-process (one process, no server, no key) over a read-only snapshot. `app/requirements.txt` lists only what the API and UI import (no Dagster, dbt or scikit-learn), pinned to `uv.lock` (`make demo-requirements`).
+  - Demo snapshot: `pactline demo snapshot` packs the metadata store, warehouse and contracts of `scripts/demo_snapshot.sh` (the scripted demo plus two faulted days on real C-MAPSS data) with a manifest of SHA-256s; the audit refuses local paths and stored model summaries. `pactline demo verify` checks a snapshot against its pin. The demo downloads the `demo-snapshot` release asset, refuses it unless its SHA-256 matches `app/demo_snapshot.json`, and unpacks it safely. Workflow **Demo snapshot**: manual only (`workflow_dispatch`), `contents: write` on its one job. `make demo-snapshot`, `make demo-app`.
+  - Demo mode (`PACTLINE_ENV=demo`) no longer mounts routes that need the API key: they answer 404 and are absent from OpenAPI (T-API-005). Before, summary and chaos answered 403.
+  - Template summaries in the hosted demo instead of pre-generated ones (ADR-0006 amended).
+  - Performance and security reports (`docs/qa/performance-report.md`, `docs/qa/security-report.md`); zizmor in `make security` and CI.
+
+### Changed
+- Every GitHub Action is pinned to a commit SHA and every container image used by CI to a digest; checkouts no longer keep the token (D-051).
+- Dependencies: uvicorn 0.58.0, pyyaml 6.0.5, typer 0.29.5, dbt-duckdb 1.12.0 (Dependabot #16–#19).
+
+### Fixed
+- Contract YAML with aliases is refused: a ~500-byte alias bomb could pin the process through `/contracts/validate` or `/contracts/diff` (D-049). Deeply nested YAML is invalid YAML, not a 500 (D-050).
+- UI tables no longer log an Arrow conversion warning for a check's observed value (D-048).
+
 ## [0.5.0] - 2026-12-21
 
 The usable-platform milestone (Stages 6–8): run history, incidents and lineage in PostgreSQL behind a REST API, a CI gate for breaking contract changes, and a Streamlit UI with alerts and a Chaos Lab.

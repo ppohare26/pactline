@@ -172,6 +172,8 @@ Columns: **ID · what is checked · expected result · requirement · stage impl
 | T-SEC-006 | Planted fake key on a throwaway branch | gitleaks fails the build | NFR-07 | 2 |
 | T-SEC-007 | bandit + pip-audit | No high/critical findings | NFR-07 | 2 |
 | T-SEC-008 | Postgres roles | UI role cannot write; app role cannot run DDL | NFR-07 | 6 |
+| T-SEC-009 | Workflow audit (zizmor, auditor persona) | No findings: actions pinned by SHA, least-privilege permissions, no persisted credentials | NFR-07 | 10 |
+| T-SEC-010 | Hostile YAML on the public read-only routes (alias bomb, deep nesting, 1 MB contract) | Refused or answered within seconds; never a 500 or unbounded memory | NFR-07, FR-22 | 10 |
 | T-NFR-001 | Benchmark 5M rows | < 120 s on M2 8 GB, DuckDB capped at 1.5 GB; real number recorded | NFR-03 | 3 |
 | T-NFR-002 | Peak memory | ≤ 4.5 GB without model; ≤ 6.5 GB with model | NFR-04 | 3, 9 |
 | T-NFR-003 | Fresh clone to demo incident | < 15 minutes following the README | NFR-10 | 10 |

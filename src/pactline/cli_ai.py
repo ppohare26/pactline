@@ -4,14 +4,17 @@
     pactline ai eval --models qwen3:4b,phi4-mini # summary models on the labelled set (T-AI-003)
     pactline incidents summarize 12              # ask the local model; template if it cannot answer
     pactline draft data/sample.parquet --object pump_readings   # contract draft (FR-04)
+    pactline experiment rul --days 60            # does enforcement help a model? (FR-25)
 
 Exit codes: 0 ok, 1 a check failed (e.g. a draft that does not validate), 2 error.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
+import shutil
 from datetime import date
 from pathlib import Path
 from typing import Annotated
@@ -20,7 +23,7 @@ import duckdb
 import typer
 
 from pactline.ai import draft as drafting
-from pactline.ai import evaluation, ollama
+from pactline.ai import evaluation, ollama, rul
 from pactline.ai import service as summaries
 from pactline.ai.summary import ModelError
 from pactline.cli_store import incidents_app
@@ -35,6 +38,7 @@ OBJECT_NAME = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 
 anomalies_app = typer.Typer(help="Anomaly detection (FR-16).", no_args_is_help=True)
 ai_app = typer.Typer(help="Incident summaries: evaluation (FR-20).", no_args_is_help=True)
+experiment_app = typer.Typer(help="Experiments (FR-25).", no_args_is_help=True)
 EVAL_SET = Path("evaluation/ai/incidents.json")
 
 
@@ -193,7 +197,49 @@ def draft(
     raise typer.Exit(EXIT_OK)
 
 
+@experiment_app.command("rul")
+def experiment_rul(
+    days: Annotated[int, typer.Option(min=8, max=366, help="Simulated days per arm.")] = 60,
+    seeds: Annotated[int, typer.Option(min=1, max=20, help="Model seeds (0..N-1).")] = 5,
+    work: Annotated[
+        Path, typer.Option(help="Scratch folder for the three arms (replaced on each run).")
+    ] = Path("data/experiment/rul"),
+    out: Annotated[Path | None, typer.Option(help="Also write the Markdown report here.")] = None,
+    out_json: Annotated[Path | None, typer.Option(help="Also write the full result as JSON.")] = None,
+    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
+) -> None:
+    """Train an RUL model on clean, enforced and unenforced data and compare test error."""
+    if importlib.util.find_spec("sklearn") is None:  # a dev dependency, not a runtime one
+        typer.echo("error: the experiment needs scikit-learn (uv sync --group dev)", err=True)
+        raise typer.Exit(EXIT_ERROR)
+    settings = get_settings()
+    if not (settings.cmapss_dir / "train_FD001.txt").exists():
+        typer.echo(f"error: no C-MAPSS data in {settings.cmapss_dir} (run `make data` first)", err=True)
+        raise typer.Exit(EXIT_ERROR)
+    if work.exists():
+        foreign = sorted(p.name for p in work.iterdir() if p.name not in rul.ARMS)
+        if foreign:  # never delete a folder this command did not make
+            typer.echo(f"error: {work} holds files that are not experiment arms: {foreign[:3]}", err=True)
+            raise typer.Exit(EXIT_ERROR)
+        shutil.rmtree(work)
+    config = rul.ExperimentConfig(days=days, model_seeds=tuple(range(seeds)))
+    try:
+        result = rul.run(settings, work, config, progress=lambda m: typer.echo(m, err=True))
+    except (rul.ExperimentError, StoreError, OSError, duckdb.Error) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(EXIT_ERROR) from exc
+    report = rul.report_markdown(result)
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(report, encoding="utf-8")
+    if out_json is not None:
+        out_json.parent.mkdir(parents=True, exist_ok=True)
+        out_json.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+    typer.echo(json.dumps(result, indent=1) if as_json else report)
+
+
 def register(app: typer.Typer) -> None:
     app.command("draft")(draft)
     app.add_typer(anomalies_app, name="anomalies")
     app.add_typer(ai_app, name="ai")
+    app.add_typer(experiment_app, name="experiment")

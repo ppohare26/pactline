@@ -4,7 +4,7 @@ SHELL := /bin/bash
 UV ?= uv
 COMPOSE ?= docker compose
 
-.PHONY: help setup env up down up-full logs ps lint format typecheck test test-integration test-all \
+.PHONY: help setup env up down up-full logs ps lint format typecheck test test-integration test-all experiment \
         cov cov-gate design-check security check clean data test-data bench parity \
         pipeline dagster dbt-docs demo api gate ui test-ui
 
@@ -109,6 +109,10 @@ api: ## Serve the REST API on http://127.0.0.1:8000 (docs at /docs; needs `make 
 ui: ## Open the UI on http://127.0.0.1:8501 (needs the API: run `make api` in another terminal)
 	$(UV) run streamlit run app/streamlit_app.py --server.address 127.0.0.1 --server.port 8501 \
 	  --server.headless true --browser.gatherUsageStats false
+
+experiment: ## RUL experiment (FR-25): clean vs enforced vs unenforced, DAYS=60 SEEDS=5 (needs `make data`)
+	$(UV) run pactline experiment rul --days $(or $(EXP_DAYS),60) --seeds $(or $(SEEDS),5) \
+	  --out data/experiment/rul-report.md --out-json data/experiment/rul-result.json
 
 demo: ## The v0.1.0 demo: quarantine -> fix the contract -> replay -> gold (isolated in data/demo; needs `make data`)
 	PACTLINE_CMAPSS_DIR=$(CMAPSS_DIR) ./scripts/demo.sh

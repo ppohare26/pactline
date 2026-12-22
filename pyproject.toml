@@ -54,6 +54,7 @@ dev = [
   "dagster-webserver>=1.13.32",
   "schemathesis>=4.0",
   "pytest-playwright>=0.10",
+  "scikit-learn>=1.6",
 ]
 
 [build-system]
@@ -96,6 +97,8 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # allow typographic characters (â€¦, â†
 # Drafting profiles a user's file: column names are quoted with `"` doubled (any name is safe);
 # the reader is chosen from a fixed list and the path is a string literal with `'` doubled.
 "src/pactline/ai/draft.py" = ["S608"]
+# The RUL experiment reads its own warehouses: fixed table names, columns from DESCRIBE, quoted.
+"src/pactline/ai/rul.py" = ["S608"]
 "benchmarks/**" = ["S608", "S101", "T201"]
 
 [tool.ruff.lint.pycodestyle]
@@ -119,7 +122,7 @@ disallow_untyped_defs = false
 # Third-party packages without type information (fsspec ships no py.typed marker; dbt's runner
 # API is untyped). Our own code that calls them is still checked.
 [[tool.mypy.overrides]]
-module = ["fsspec", "fsspec.*", "dbt.*"]
+module = ["fsspec", "fsspec.*", "dbt.*", "sklearn", "sklearn.*"]
 ignore_missing_imports = true
 
 # Dagster's decorators are typed through overloads that mypy cannot resolve when options are

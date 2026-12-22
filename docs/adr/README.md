@@ -17,5 +17,6 @@ Each record captures one decision: the context, the choice, the alternatives and
 | [0011](0011-rest-api.md) | REST API: FastAPI on the metadata store, API key for writes, one data layer for PostgreSQL and SQLite | Accepted |
 | [0012](0012-ci-breaking-change-gate.md) | CI breaking-change gate: `pactline gate` run by its own workflow, compared with git `main` | Accepted |
 | [0013](0013-ui-alerts-chaos-lab.md) | Streamlit UI over the REST API, rate-limited webhook alerts, Chaos Lab as background jobs | Accepted |
+| [0014](0014-ai-anomalies-summaries-drafting.md) | Anomaly detection on batch profiles, grounded on-demand summaries, deterministic drafting, an RUL experiment | Accepted |
 
 New records use [template.md](template.md).

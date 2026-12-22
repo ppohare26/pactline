@@ -4,6 +4,13 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+- **Stage 9: AI features** (FR-04, FR-16, FR-20, FR-25, ADR-0014).
+  - Anomaly detection (FR-16): each telemetry batch is profiled (null rate per column, mean of each varying sensor, distinct rows) and judged against the last 168 batches with median ± 3.5·MAD after 14 batches of history. An anomaly is a `warning` check of kind `anomaly` and a **medium** incident; it never quarantines. Migration `0003_anomaly_checks`. `pactline anomalies study` measures the false-positive rate (0.48% of clean hours; `docs/qa/anomaly-study.md`). Settings `PACTLINE_ANOMALY_ENABLED`, `_K`, `_WINDOW`, `_MIN_HISTORY`.
+  - Incident summaries (FR-20): every incident has a template summary built from its metadata. A model summary from a local Ollama model (`qwen3:4b`) is on demand: `POST /api/v1/incidents/{id}/summary` (Writer key; off in demo mode), the **Summarise** button on the Incidents page, or `pactline incidents summarize ID`. The prompt holds metadata only, never data rows. The model must answer in a JSON schema, and each claim must cite fact fields. A grounding check drops any claim with a number, identifier or state its cited facts do not hold; with none left, the template is used. Each claim is shown with the fields it is grounded in; a stored summary is marked stale when the incident changes. `pactline ai eval` scores models on 28 labelled incidents (`evaluation/ai/incidents.json`, `docs/qa/ai-evaluation.md`). Settings `PACTLINE_AI_ENABLED`, `PACTLINE_OLLAMA_URL`, `PACTLINE_AI_MODEL`, `PACTLINE_AI_TIMEOUT_S`, `PACTLINE_AI_KEEP_ALIVE`.
+  - Contract drafting (FR-04): `pactline draft FILE --object NAME` profiles a CSV or Parquet file and writes an ODCS draft (`status: draft`) with types, required, unique, ranges, small enums and `varyingByDesign`; `--describe` adds column descriptions from the local model. The registry refuses to publish a draft.
+  - RUL experiment (FR-25): `pactline experiment rul` / `make experiment` trains a gradient-boosting RUL model on clean, enforced and unenforced gold under the same faults (5 seeds). Measured: RMSE +0.21 cycles (about 1%) without enforcement (`docs/qa/rul-experiment.md`). scikit-learn is a dev dependency.
+
 ## [0.5.0] - 2026-12-21
 
 The usable-platform milestone (Stages 6–8): run history, incidents and lineage in PostgreSQL behind a REST API, a CI gate for breaking contract changes, and a Streamlit UI with alerts and a Chaos Lab.

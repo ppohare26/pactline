@@ -39,7 +39,7 @@ flowchart TB
 | `pactline.store` | Metadata repositories and migrations | 6 | SQLAlchemy 2 + Alembic; Postgres locally, SQLite in demo |
 | `pactline.api` | FastAPI routes | 6 | Thin routes over services |
 | `pactline.ai` | Incident summaries, contract drafting, RUL experiment | 9 | Metadata-only prompts; JSON-schema output; template fallback |
-| `pactline.cli` | `validate`, `check`, `diff`, `replay`, `draft` | 3, 5, 9 | Typer; exit codes 0/1/2 |
+| `pactline.cli` | `validate`, `check`, `diff`, `replay`, `draft`, `anomalies study`, `ai eval`, `experiment rul` | 3, 5, 9 | Typer; exit codes 0/1/2 |
 | `pactline.ui`, `app/` | Streamlit UI (`app/streamlit_app.py`) | 8 | Talks only to the API; key stays server-side ([ADR-0013](adr/0013-ui-alerts-chaos-lab.md)) |
 | `transform/` | dbt project | 4 | `dbt-duckdb` |
 | `contracts/` | ODCS contracts | 1 | Validated in CI |
@@ -186,9 +186,35 @@ sequenceDiagram
     API-->>UI: done: quarantined rows, blocked, incidents
 ```
 
+### 5.2 Anomalies and summaries (Stage 9)
+
+**Anomalies.** After staging, the engine profiles the batch in the same DuckDB connection (`engine/profile.py`). When the run is recorded, `store/anomalies.py` reads the last `PACTLINE_ANOMALY_WINDOW` (168) judged batches of each metric from `metric_observation` and flags a value outside median ± k·max(1.4826·MAD, floor) once there are `PACTLINE_ANOMALY_MIN_HISTORY` (14) of them. A flag is a `warning` check of kind `anomaly` and a medium incident; it never quarantines ([ADR-0014](adr/0014-ai-anomalies-summaries-drafting.md)).
+
+**Summaries.** Every incident shows a summary.
+
+```mermaid
+sequenceDiagram
+    participant UI as Streamlit (Incidents)
+    participant API as FastAPI
+    participant S as Metadata store
+    participant O as Ollama (native, 127.0.0.1)
+    UI->>API: GET /incidents/{id}
+    API->>S: incident + stored ai_summary
+    API-->>UI: model summary (stale?) or template from facts
+    UI->>API: POST /incidents/{id}/summary (X-API-Key)
+    API->>S: facts: incident, timeline counts, 3 checks, blast radius (session closed)
+    API->>O: /api/chat, facts + JSON schema (no data rows)
+    O-->>API: claims with cites
+    API->>API: grounding check per claim; none left -> template
+    API->>S: store a grounded model summary
+    API-->>UI: summary with "Grounded in" fields
+```
+
+The facts are read and the session closed before the model is called, so a 20–40 s generation holds no database connection. The model is loaded per request (`keep_alive 0s`) and unloaded after, so it takes no memory between summaries. `pactline incidents summarize ID` does the same from the CLI.
+
 ## 6. Runtime layout on the 8 GB M2
 
-See [ADR-0007](adr/0007-hybrid-native-dev-8gb.md). Postgres is the only container in development; everything else runs natively; the full Compose profile runs in CI.
+See [ADR-0007](adr/0007-hybrid-native-dev-8gb.md). Postgres is the only container in development; everything else runs natively; the full Compose profile runs in CI. Ollama (Stage 9) runs natively on Metal; it is optional, and every page and command works without it.
 
 ## 7. Decisions
 

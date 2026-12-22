@@ -204,7 +204,7 @@ erDiagram
 The tables above, with these additions:
 
 * `pipeline_run`: `kind` (`load`, `replay`, `gold_check`, `check`), `object_name`, `duration_s`, `contract_odcs_id`, `contract_version` (kept even when the contract is not registered; `contract_id` is set when it is). `orchestrator_run_id` is the engine run id (Dagster's run id under Dagster). `asset_key` is `silver/<object>` or `gold/<table>`, `partition_key` the batch id. `status`: `succeeded`, `blocked`, `no_delivery`, `nothing_to_replay`, `failed`.
-* `check_result`: `check_kind` (`schema`, `rule`, `dataset`, `sla`, `reconciliation`), `check_key` (the rule key), `severity`, `detail`; `rule_id` is set when the contract is registered. `passed` NULL = not evaluated.
+* `check_result`: `check_kind` (`schema`, `rule`, `dataset`, `sla`, `reconciliation`; `anomaly` from Stage 9), `check_key` (the rule key), `severity`, `detail`; `rule_id` is set when the contract is registered. `passed` NULL = not evaluated.
 * `quarantine_batch`: `batch_id`, unique per `(table_ref, batch_id)`; `status` adds `cleared` (a later load of the partition quarantined nothing). `row_count` is the rows still open.
 * `incident`: `asset_key`, `rule_key`, `last_seen_at`, `occurrences`. `incident_event.event_type`: `opened`, `recurred`, `passed_again`, `acknowledged`, `resolved`, `auto_resolved`, `note`; `actor` says who.
 * `metric_observation`: per run, `rows_*`, `quarantine_rate`, `duration_s` and every numeric dataset and SLA observation (for Stage 9 baselines).
@@ -222,6 +222,17 @@ Migration `0002_alert_sending` changes `alert` only ([ADR-0013](adr/0013-ui-aler
 * The webhook URL is never stored. Rate limits count only `logged` and `sent` alerts.
 
 Downgrade restores the Stage 6 table; `logged` alerts become `sent` on channel `log`, and an upgrade maps them back (D-031).
+
+### As built in Stage 9
+
+Migration `0003_anomaly_checks` changes one CHECK constraint ([ADR-0014](adr/0014-ai-anomalies-summaries-drafting.md)):
+
+* `check_result.check_kind` adds `anomaly`. An anomaly check has `check_key` `anomaly:<metric>` (`rows_distinct`, `null_rate:<column>`, `mean:<column>`), severity `warning`, the value in `observed`, `{lower, upper, median, history, k}` in `threshold` and the explanation (`value outside [lower, upper]`) in `detail`. Rows are written only for a metric that is anomalous now or has an open anomaly incident, so a later pass adds `passed_again`.
+* `metric_observation` gains `rows_distinct` and the batch profile (`null_rate:<column>` for every column, `mean:<column>` for numeric `varyingByDesign` columns): the history the baselines read.
+* Anomaly incidents are `medium`, rule `anomaly:<metric>`, and never quarantine.
+* `incident.ai_summary` holds the stored model summary (`claims` with their `cites`, `model`, `generated_at`), with `ai_model` and `ai_generated_at`. It is written only for a grounded model summary; the API marks it `stale` when the incident changed after it was written, and shows a template built from the current facts when there is none.
+
+Downgrade maps `anomaly` checks to `dataset` (the constraint before 0003 has no `anomaly`); an upgrade maps rows whose key starts with `anomaly:` back.
 
 ### Constraints and indexes
 

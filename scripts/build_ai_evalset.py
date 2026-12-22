@@ -42,16 +42,32 @@ RUNS = {
     "sequence": (6, ("dq07-stuck-sensor@2026-01-01T06", "dq16-cycle-reset@2026-01-02T04",
                      "dq17-late-beyond-window@2026-01-02T08", "dq18-t50-spike@2026-01-05T14")),
 }  # fmt: skip
-ROOT_CAUSES = (
-    "Gateway firmware update changed the unit of one sensor; rolled back by the vendor.",
-    "A gateway lost its uplink for several hours; the backlog was delivered on reconnection.",
-    "The asset registry export skipped one engine after a base transfer; re-exported.",
-    "The CMMS added a new work-order type before the contract was updated.",
-    "A sensor harness fault froze one channel; the sensor was replaced.",
-    "The gateway's buffer was replayed after a restart.",
-    "A maintenance record reset the cycle counter by mistake; corrected at source.",
-    "Upstream schema change shipped without notice; reverted.",
+ROOT_CAUSES = (  # (part of the rule key, a plausible cause for that kind of failure); first match wins
+    ("work_order_type", "The CMMS added a new work-order type before the contract was updated."),
+    ("engine_serial:fk", "The asset registry export skipped one engine after a base transfer; re-exported."),
+    (":schema.", "An upstream schema change shipped without notice; reverted."),
+    ("anomaly:mean:", "A gateway firmware update changed the unit of one sensor; rolled back by the vendor."),
+    ("t50_lpt_outlet_temp_r:range", "A gateway firmware update changed the unit of one sensor; rolled back."),
+    ("anomaly:rows_distinct", "A network fault dropped most readings of one hour at the gateway."),
+    (
+        "tel_batch_volume",
+        "A gateway lost its uplink for several hours; the backlog was delivered on reconnection.",
+    ),
+    (
+        "tel_freshness",
+        "A gateway lost its uplink for several hours; the backlog was delivered on reconnection.",
+    ),
+    ("tel_cycle_monotonic", "A maintenance record reset the cycle counter by mistake; corrected at source."),
+    ("tel_late_arrival", "The gateway's buffer was replayed after a restart."),
+    ("tel_t50_spike", "A loose thermocouple connector caused a one-cycle spike; reseated."),
+    ("tel_stuck_sensor", "A sensor harness fault froze one channel; the sensor was replaced."),
 )
+
+
+def root_cause(rule_key: str) -> str:
+    return next(cause for part, cause in ROOT_CAUSES if part in rule_key)
+
+
 BATCH = re.compile(r"^(?:GW-(\d{8})T(\d{2})|[A-Z]+-(\d{8}))$")
 
 
@@ -141,7 +157,7 @@ def build(work: Path) -> dict[str, Any]:
         items.append({"id": f"E{len(items) + 1:02d}", "scenario": scenario, "state": "open", "facts": facts})
     for i, (scenario, facts) in enumerate(base):
         status = "acknowledged" if i % 2 == 0 else "resolved"
-        cause = ROOT_CAUSES[i % len(ROOT_CAUSES)] if status == "resolved" else None
+        cause = root_cause(facts["incident"]["rule"]) if status == "resolved" else None
         items.append({"id": f"E{len(items) + 1:02d}", "scenario": scenario, "state": status,
                       "facts": variant(facts, status, cause)})  # fmt: skip
     for item in items:

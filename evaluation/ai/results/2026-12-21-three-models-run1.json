@@ -1,0 +1,3745 @@
+{
+ "scores": [
+  {
+   "model": "qwen3:4b",
+   "items": 28,
+   "unavailable": 0,
+   "schema_valid_rate": 1.0,
+   "claims": 104,
+   "grounded_claims": 84,
+   "grounded_claim_rate": 0.8077,
+   "fallback_rate": 0.0,
+   "required_fact_recall": 0.7696,
+   "latency_mean_s": 22.4,
+   "latency_max_s": 34.4
+  },
+  {
+   "model": "phi4-mini",
+   "items": 28,
+   "unavailable": 0,
+   "schema_valid_rate": 1.0,
+   "claims": 127,
+   "grounded_claims": 63,
+   "grounded_claim_rate": 0.4961,
+   "fallback_rate": 0.1786,
+   "required_fact_recall": 0.5994,
+   "latency_mean_s": 29.21,
+   "latency_max_s": 56.95
+  },
+  {
+   "model": "qwen3:1.7b",
+   "items": 28,
+   "unavailable": 0,
+   "schema_valid_rate": 1.0,
+   "claims": 56,
+   "grounded_claims": 28,
+   "grounded_claim_rate": 0.5,
+   "fallback_rate": 0.0,
+   "required_fact_recall": 0.0917,
+   "latency_mean_s": 5.65,
+   "latency_max_s": 6.97
+  }
+ ],
+ "template": {
+  "model": "template",
+  "items": 28,
+  "claims": 117,
+  "grounded_claims": 117,
+  "grounded_claim_rate": 1.0,
+  "required_fact_recall": 0.9393
+ },
+ "outputs": {
+  "qwen3:4b": [
+   {
+    "item": "E01",
+    "scenario": "faults:work_orders.work_order_type:enum",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 14.274,
+    "kept": [
+     {
+      "text": "work_orders.work_order_type:enum failed on silver/work_orders for 136 of 264 rows in batch WOX-20260101.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open and has been open for 1 minute.",
+      "cites": [
+       "incident.status",
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     },
+     {
+      "text": "The incident has 4 downstream assets: gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets[0]",
+       "blast_radius.assets[1]",
+       "blast_radius.assets[2]",
+       "blast_radius.assets[3]"
+      ]
+     }
+    ],
+    "dropped": []
+   },
+   {
+    "item": "E02",
+    "scenario": "faults:tel_batch_volume",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 22.961,
+    "kept": [
+     {
+      "text": "tel_batch_volume failed on silver/engine_telemetry for 0 of 0 rows in batch GW-20260101T17.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[1].observed",
+       "checks[1].run.rows_in",
+       "checks[1].run.batch_id"
+      ]
+     },
+     {
+      "text": "tel_batch_volume failed on silver/engine_telemetry for 0 of 0 rows in batch GW-20260101T16.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[2].observed",
+       "checks[2].run.rows_in",
+       "checks[2].run.batch_id"
+      ]
+     },
+     {
+      "text": "tel_batch_volume failed on silver/engine_telemetry for 649 of 649 rows in batch GW-20260101T18.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].observed",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The incident has 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E03",
+    "scenario": "faults:tel_freshness",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 21.596,
+    "kept": [
+     {
+      "text": "tel_freshness failed on silver/engine_telemetry with observed freshness 6.051 seconds (threshold 2 seconds) in batch GW-20260101T17.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].observed",
+       "checks[0].threshold",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open since 2026-01-01 16:00 UTC.",
+      "cites": [
+       "incident.opened_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The incident has occurred 5 times in the last 24 hours.",
+      "cites": [
+       "incident.occurrences"
+      ],
+      "reason": "numbers not in the cited facts: 24"
+     },
+     {
+      "text": "The incident affects 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E04",
+    "scenario": "faults:work_orders.engine_serial:fk",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 10.444,
+    "kept": [
+     {
+      "text": "work_orders.engine_serial:fk failed on silver/work_orders for 1 row in 270 rows in batch WOX-20260102.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "4 downstream assets are affected.",
+      "cites": [
+       "blast_radius.count"
+      ]
+     }
+    ],
+    "dropped": []
+   },
+   {
+    "item": "E05",
+    "scenario": "faults:engine_telemetry.engine_serial:fk",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 14.447,
+    "kept": [
+     {
+      "text": "engine_telemetry.engine_serial:fk failed on silver/engine_telemetry for 1 row in 95 rows in batch GW-20260102T23.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident has occurred 5 times since 2026-01-02 16:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.occurrences"
+      ]
+     },
+     {
+      "text": "The incident has a blast radius of 4 downstream assets.",
+      "cites": [
+       "blast_radius.count"
+      ]
+     }
+    ],
+    "dropped": []
+   },
+   {
+    "item": "E06",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 16.706,
+    "kept": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required failed on silver/engine_telemetry for 0 of 97 rows in batch GW-20260102T03.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].run.rows_in",
+       "checks[0].run.rows_valid",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred once and was opened at 2026-01-02 04:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.occurrences"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "4 downstream assets are affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E07",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 17.674,
+    "kept": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch failed on silver/engine_telemetry with 0 of 0 rows in batch GW-20260102T05.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].run.rows_in",
+       "checks[0].run.rows_valid",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred once and was opened at 2026-01-02 06:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.occurrences"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "4 downstream assets are affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E08",
+    "scenario": "faults:anomaly:rows_distinct",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 25.497,
+    "kept": [
+     {
+      "text": "anomaly:rows_distinct failed on silver/engine_telemetry with 22 observed rows (expected 59.6763 to 132.324, median 96 of last 23 runs, k=3.5) in batch GW-20260102T07.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].observed",
+       "checks[0].detail",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open and was opened at 2026-01-02 08:00 UTC.",
+      "cites": [
+       "incident.status",
+       "incident.opened_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "4 downstream assets are affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E09",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:range",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 24.406,
+    "kept": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:range failed on silver/engine_telemetry for 107 of 107 rows in batch GW-20260102T10.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred once and was last seen at 2026-01-02 11:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     },
+     {
+      "text": "4 downstream assets are affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets[0]",
+       "blast_radius.assets[1]",
+       "blast_radius.assets[2]",
+       "blast_radius.assets[3]"
+      ]
+     }
+    ],
+    "dropped": []
+   },
+   {
+    "item": "E10",
+    "scenario": "faults:anomaly:mean:t50_lpt_outlet_temp_r",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 25.022,
+    "kept": [
+     {
+      "text": "anomaly:mean:t50_lpt_outlet_temp_r failed on silver/engine_telemetry with 0 valid rows in batch GW-20260102T10.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].run.rows_valid",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open and was opened at 2026-01-02 11:00 UTC.",
+      "cites": [
+       "incident.status",
+       "incident.opened_at"
+      ]
+     },
+     {
+      "text": "The incident has a blast radius of 4 downstream assets.",
+      "cites": [
+       "blast_radius.count"
+      ]
+     }
+    ],
+    "dropped": []
+   },
+   {
+    "item": "E11",
+    "scenario": "sequence:tel_cycle_monotonic",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 18.039,
+    "kept": [
+     {
+      "text": "tel_cycle_monotonic failed on silver/engine_telemetry for 1 row in 66 rows in batch GW-20260102T04.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "4 downstream assets are affected.",
+      "cites": [
+       "blast_radius.count"
+      ]
+     }
+    ],
+    "dropped": []
+   },
+   {
+    "item": "E12",
+    "scenario": "sequence:tel_late_arrival",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 20.168,
+    "kept": [
+     {
+      "text": "tel_late_arrival failed on silver/engine_telemetry for 1 row in 85 rows in batch GW-20260102T08.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident has a blast radius of 4 downstream assets.",
+      "cites": [
+       "blast_radius.count"
+      ]
+     }
+    ],
+    "dropped": []
+   },
+   {
+    "item": "E13",
+    "scenario": "sequence:tel_t50_spike",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 27.27,
+    "kept": [
+     {
+      "text": "tel_t50_spike failed on silver/engine_telemetry for 1 row in 80 rows in batch GW-20260105T14.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred once and has been passed again 33 times since it was opened.",
+      "cites": [
+       "incident.occurrences",
+       "timeline.passed_again_events"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "4 downstream assets are affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E14",
+    "scenario": "sequence:tel_stuck_sensor[htbleed_bleed_enthalpy]",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 25.192,
+    "kept": [
+     {
+      "text": "tel_stuck_sensor[htbleed_bleed_enthalpy] failed on silver/engine_telemetry for 1 row in 75 rows in batch GW-20260106T22.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident has occurred 5 times since 2026-01-06 14:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.occurrences"
+      ]
+     },
+     {
+      "text": "The incident has a blast radius of 4 downstream assets.",
+      "cites": [
+       "blast_radius.count"
+      ]
+     }
+    ],
+    "dropped": []
+   },
+   {
+    "item": "E15",
+    "scenario": "faults:work_orders.work_order_type:enum",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 23.3,
+    "kept": [
+     {
+      "text": "work_orders.work_order_type:enum failed on silver/work_orders for 136 of 264 rows in batch WOX-20260101.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The incident occurred once and was resolved after 1 hour.",
+      "cites": [
+       "incident.occurrences",
+       "incident.opened_at",
+       "incident.acknowledged_at"
+      ],
+      "reason": "states not in the cited facts: resolved"
+     },
+     {
+      "text": "4 downstream assets are affected: gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E16",
+    "scenario": "faults:tel_batch_volume",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 28.929,
+    "kept": [
+     {
+      "text": "tel_batch_volume failed on silver/engine_telemetry for 0 of 0 rows in batch GW-20260101T16, GW-20260101T17, and GW-20260101T18.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[0].observed",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id",
+       "checks[1].observed",
+       "checks[1].run.rows_in",
+       "checks[1].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The incident occurred 7 times in the past 24 hours.",
+      "cites": [
+       "incident.occurrences"
+      ],
+      "reason": "numbers not in the cited facts: 24"
+     }
+    ]
+   },
+   {
+    "item": "E17",
+    "scenario": "faults:tel_freshness",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 34.4,
+    "kept": [
+     {
+      "text": "tel_freshness failed on silver/engine_telemetry with observed freshness 6.051 seconds (threshold 2 seconds) in batch GW-20260101T17.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].observed",
+       "checks[0].threshold",
+       "checks[0].run.batch_id"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The incident is acknowledged and has been open for 3 hours since 2026-01-01 16:00 UTC.",
+      "cites": [
+       "incident.status",
+       "incident.opened_at",
+       "incident.acknowledged_at"
+      ],
+      "reason": "numbers not in the cited facts: 3"
+     },
+     {
+      "text": "The incident has recurred 4 times since 2026-01-01 16:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.opened_at"
+      ],
+      "reason": "numbers not in the cited facts: 4; states not in the cited facts: recurred"
+     },
+     {
+      "text": "The incident has a blast radius of 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E18",
+    "scenario": "faults:work_orders.engine_serial:fk",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 23.467,
+    "kept": [
+     {
+      "text": "work_orders.engine_serial:fk failed on silver/work_orders for 1 row in 270 rows in batch WOX-20260102.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident was resolved at 2026-01-02 10:00 UTC.",
+      "cites": [
+       "incident.resolved_at"
+      ]
+     },
+     {
+      "text": "The incident occurred once and was acknowledged at 2026-01-02 07:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.acknowledged_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The incident affected 4 downstream assets: gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E19",
+    "scenario": "faults:engine_telemetry.engine_serial:fk",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 22.534,
+    "kept": [
+     {
+      "text": "engine_telemetry.engine_serial:fk failed on silver/engine_telemetry for 1 of 95 rows in batch GW-20260102T23.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident has occurred 5 times since 2026-01-02 16:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.occurrences"
+      ]
+     },
+     {
+      "text": "The incident has a blast radius of 4 downstream assets.",
+      "cites": [
+       "blast_radius.count"
+      ]
+     }
+    ],
+    "dropped": []
+   },
+   {
+    "item": "E20",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 21.792,
+    "kept": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required failed on silver/engine_telemetry for 0 of 97 rows in batch GW-20260102T03.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].run.rows_in",
+       "checks[0].run.rows_valid",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred once and was acknowledged at 2026-01-02 05:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.acknowledged_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "4 downstream assets are affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E21",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 23.424,
+    "kept": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch failed on silver/engine_telemetry for 0 of 0 rows in batch GW-20260102T05.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].run.rows_in",
+       "checks[0].run.rows_valid",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred once and was acknowledged at 2026-01-02 07:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.acknowledged_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "4 downstream assets are affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E22",
+    "scenario": "faults:anomaly:rows_distinct",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 23.841,
+    "kept": [
+     {
+      "text": "anomaly:rows_distinct failed on silver/engine_telemetry with 22 observed rows (expected 59.6763 to 132.324) in batch GW-20260102T07.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].observed",
+       "checks[0].detail",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident was resolved at 2026-01-02 12:00 UTC after being acknowledged at 2026-01-02 09:00 UTC.",
+      "cites": [
+       "incident.resolved_at",
+       "incident.acknowledged_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The incident affected 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E23",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:range",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 28.68,
+    "kept": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:range failed on silver/engine_telemetry for 107 of 107 rows in batch GW-20260102T10.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred once and was acknowledged at 2026-01-02 12:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.acknowledged_at"
+      ]
+     },
+     {
+      "text": "4 downstream assets are affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets[0]",
+       "blast_radius.assets[1]",
+       "blast_radius.assets[2]",
+       "blast_radius.assets[3]"
+      ]
+     }
+    ],
+    "dropped": []
+   },
+   {
+    "item": "E24",
+    "scenario": "faults:anomaly:mean:t50_lpt_outlet_temp_r",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 28.82,
+    "kept": [
+     {
+      "text": "anomaly:mean:t50_lpt_outlet_temp_r failed on silver/engine_telemetry for 0 of 107 rows in batch GW-20260102T10.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].run.rows_valid",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred once and was acknowledged at 2026-01-02 12:00 UTC.",
+      "cites": [
+       "incident.acknowledged_at",
+       "incident.occurrences"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The incident affected 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E25",
+    "scenario": "sequence:tel_cycle_monotonic",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 20.291,
+    "kept": [
+     {
+      "text": "tel_cycle_monotonic failed on silver/engine_telemetry for 1 of 66 rows in batch GW-20260102T04.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "4 downstream assets are affected.",
+      "cites": [
+       "blast_radius.count"
+      ]
+     }
+    ],
+    "dropped": []
+   },
+   {
+    "item": "E26",
+    "scenario": "sequence:tel_late_arrival",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 21.693,
+    "kept": [
+     {
+      "text": "tel_late_arrival failed on silver/engine_telemetry for 1 row in 85 rows in batch GW-20260102T08.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident was resolved at 2026-01-02 13:00 UTC.",
+      "cites": [
+       "incident.resolved_at"
+      ]
+     },
+     {
+      "text": "The incident occurred once and was acknowledged at 2026-01-02 10:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.acknowledged_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The incident affected 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E27",
+    "scenario": "sequence:tel_t50_spike",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 20.877,
+    "kept": [
+     {
+      "text": "tel_t50_spike failed on silver/engine_telemetry for 1 of 80 rows in batch GW-20260105T14.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred once and was acknowledged at 2026-01-05 16:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.acknowledged_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "4 downstream assets are affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E28",
+    "scenario": "sequence:tel_stuck_sensor[htbleed_bleed_enthalpy]",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 21.574,
+    "kept": [
+     {
+      "text": "tel_stuck_sensor[htbleed_bleed_enthalpy] failed on silver/engine_telemetry for 1 row in 75 rows in batch GW-20260106T22.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred 5 times since 2026-01-06 14:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.occurrences"
+      ]
+     },
+     {
+      "text": "The incident affected 4 downstream assets.",
+      "cites": [
+       "blast_radius.count"
+      ]
+     }
+    ],
+    "dropped": []
+   }
+  ],
+  "phi4-mini": [
+   {
+    "item": "E01",
+    "scenario": "faults:work_orders.work_order_type:enum",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 32.509,
+    "kept": [
+     {
+      "text": "work_orders.work_order_type:enum failed on silver/work_orders for 136 of 264 rows in batch WOX-20260101.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].passed"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The severity of the incident is high.",
+      "cites": [
+       "incident.severity"
+      ]
+     },
+     {
+      "text": "The incident has occurred once.",
+      "cites": [
+       "incident.occurrences",
+       "timeline.opened_events"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The incident occurred on 2026-01-01 06:00 UTC and was passed again on the same day.",
+      "cites": [
+       "incident.opened_at",
+       "incident.last_seen_at",
+       "timeline.opened_at",
+       "timeline.passed_again_events",
+       "timeline.last_event_at"
+      ],
+      "reason": "cites unknown fields timeline.opened_at"
+     },
+     {
+      "text": "The failure affected 4 downstream assets: gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E02",
+    "scenario": "faults:tel_batch_volume",
+    "source": "template",
+    "fallback_reason": "no grounded claim in the model output",
+    "latency_s": 56.949,
+    "kept": [
+     {
+      "text": "tel_batch_volume failed on silver/engine_telemetry (severity high, status open).",
+      "cites": [
+       "incident.title",
+       "incident.severity",
+       "incident.status"
+      ]
+     },
+     {
+      "text": "Seen 7 time(s) since 2026-01-01 17:00 UTC; last seen 2026-01-01 19:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     },
+     {
+      "text": "4 downstream asset(s) may be affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets[0]",
+       "blast_radius.assets[1]",
+       "blast_radius.assets[2]",
+       "blast_radius.assets[3]"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_batch_volume failed on silver/engine_telemetry for 649 rows in batch GW-20260101T18, observed against expected 20-250, error severity, incident opened at 2026-01-01 17:00 UTC and last seen at 2026-01-01 19:00 UTC, affecting 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].observed",
+       "checks[0].threshold",
+       "checks[0].evaluated_at",
+       "checks[0].run.batch_id"
+      ],
+      "reason": "cites unknown fields checks[0].threshold; numbers not in the cited facts: 20, 250, 17, 4; names not in the cited facts: 17:00, gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     },
+     {
+      "text": "tel_batch_volume failed with no delivery for 0 rows in batch GW-20260101T17, observed against expected 20-250, error severity, incident opened at 2026-01-01 17:00 UTC and last seen at 2026-01-01 19:00 UTC, affecting 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[1].kind",
+       "checks[1].key",
+       "checks[1].observed",
+       "checks[1].threshold",
+       "checks[1].evaluated_at",
+       "checks[1].run.batch_id"
+      ],
+      "reason": "cites unknown fields checks[1].threshold; numbers not in the cited facts: 20, 250, 17, 19, 4; names not in the cited facts: 17:00, 19:00, gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features; states not in the cited facts: no delivery"
+     },
+     {
+      "text": "tel_batch_volume failed with no delivery for 0 rows in batch GW-20260101T16, observed against expected 20-250, error severity, incident opened at 2026-01-01 17:00 UTC and last seen at 2026-01-01 19:00 UTC, affecting 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[2].kind",
+       "checks[2].key",
+       "checks[2].observed",
+       "checks[2].threshold",
+       "checks[2].evaluated_at",
+       "checks[2].run.batch_id"
+      ],
+      "reason": "cites unknown fields checks[2].threshold; numbers not in the cited facts: 20, 250, 19, 4; names not in the cited facts: 19:00, gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features; states not in the cited facts: no delivery"
+     }
+    ]
+   },
+   {
+    "item": "E03",
+    "scenario": "faults:tel_freshness",
+    "source": "template",
+    "fallback_reason": "no grounded claim in the model output",
+    "latency_s": 46.977,
+    "kept": [
+     {
+      "text": "tel_freshness failed on silver/engine_telemetry (severity high, status open).",
+      "cites": [
+       "incident.title",
+       "incident.severity",
+       "incident.status"
+      ]
+     },
+     {
+      "text": "Seen 5 time(s) since 2026-01-01 16:00 UTC; last seen 2026-01-01 18:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     },
+     {
+      "text": "Latest failure in batch GW-20260101T17: tel_freshness: newest event_time = 2026-01-01 11:56:58, as of 2026-01-01 18:00:00",
+      "cites": [
+       "checks[0].key",
+       "checks[0].detail",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "4 downstream asset(s) may be affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets[0]",
+       "blast_radius.assets[1]",
+       "blast_radius.assets[2]",
+       "blast_radius.assets[3]"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_freshness failed on silver/engine_telemetry for 6 rows in batch GW-20260101T17, observed against expected threshold of 2, with no delivery and 0 valid rows.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].observed",
+       "checks[0].threshold"
+      ],
+      "reason": "numbers not in the cited facts: 20260101, 0; states not in the cited facts: no delivery"
+     },
+     {
+      "text": "tel_freshness failed on silver/engine_telemetry for 5 rows in batch GW-20260101T16, observed against expected threshold of 2, with no delivery and 0 valid rows.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[1].kind",
+       "checks[1].key",
+       "checks[1].severity",
+       "checks[1].passed",
+       "checks[1].observed",
+       "checks[1].threshold"
+      ],
+      "reason": "numbers not in the cited facts: 20260101, 0; states not in the cited facts: no delivery"
+     },
+     {
+      "text": "tel_freshness failed on silver/engine_telemetry for 4 rows in batch GW-20260101T15, observed against expected threshold of 2, with no delivery and 0 valid rows.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[2].kind",
+       "checks[2].key",
+       "checks[2].severity",
+       "checks[2].passed",
+       "checks[2].observed",
+       "checks[2].threshold"
+      ],
+      "reason": "numbers not in the cited facts: 20260101, 0; states not in the cited facts: no delivery"
+     },
+     {
+      "text": "The incident is open since 2026-01-01 16:00 UTC with 5 occurrences, 4 recurred events, and last event passed again at 2026-01-01 18:00 UTC.",
+      "cites": [
+       "incident.id",
+       "incident.title",
+       "incident.severity",
+       "incident.status",
+       "incident.opened_at",
+       "incident.occurrences",
+       "timeline.opened_events",
+       "timeline.passed_again_events"
+      ],
+      "reason": "numbers not in the cited facts: 4, 18; names not in the cited facts: 18:00; states not in the cited facts: recurred"
+     },
+     {
+      "text": "Downstream assets affected by the incident: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E04",
+    "scenario": "faults:work_orders.engine_serial:fk",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 19.759,
+    "kept": [
+     {
+      "text": "work_orders.engine_serial:fk failed on silver/work_orders for 1 of 270 rows in batch WOX-20260102.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred on 2026-01-02 06:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The incident affects 4 downstream assets: gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E05",
+    "scenario": "faults:engine_telemetry.engine_serial:fk",
+    "source": "template",
+    "fallback_reason": "no grounded claim in the model output",
+    "latency_s": 25.253,
+    "kept": [
+     {
+      "text": "engine_telemetry.engine_serial:fk failed on silver/engine_telemetry (severity high, status open).",
+      "cites": [
+       "incident.title",
+       "incident.severity",
+       "incident.status"
+      ]
+     },
+     {
+      "text": "Seen 5 time(s) since 2026-01-02 16:00 UTC; last seen 2026-01-03 00:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     },
+     {
+      "text": "Latest failure: 1 of 95 rows in batch GW-20260102T23 failed engine_telemetry.engine_serial:fk.",
+      "cites": [
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id",
+       "checks[0].key"
+      ]
+     },
+     {
+      "text": "4 downstream asset(s) may be affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets[0]",
+       "blast_radius.assets[1]",
+       "blast_radius.assets[2]",
+       "blast_radius.assets[3]"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "engine_telemetry.engine_serial:fk failed on silver/engine_telemetry for 1 of 95 rows in batch GW-20260102T23, 1 of 99 rows in batch GW-20260102T19, and 1 of 92 rows in batch GW-20260102T15. The incident is high severity, open, and has occurred 5 times since it was opened on 2026-01-02 16:00 UTC.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "incident.severity",
+       "incident.status",
+       "incident.occurrences",
+       "incident.opened_at",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in"
+      ],
+      "reason": "numbers not in the cited facts: 20260102, 99, 20260102, 92, 20260102"
+     },
+     {
+      "text": "The downstream assets affected by the incident are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E06",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 22.684,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident was opened on 2026-01-02 04:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "timeline.opened_events",
+       "timeline.last_event_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "Critical schema missing required column 't50_lpt_outlet_temp_r' on silver/engine_telemetry for 97 of 97 rows in batch GW-20260102T03.",
+      "cites": [
+       "incident.severity",
+       "incident.asset",
+       "incident.rule",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].passed",
+       "checks[0].detail",
+       "checks[0].run.status"
+      ],
+      "reason": "numbers not in the cited facts: 97, 97, 20260102"
+     },
+     {
+      "text": "The incident occurred once.",
+      "cites": [
+       "incident.occurrences",
+       "timeline.occurrences"
+      ],
+      "reason": "cites unknown fields timeline.occurrences"
+     },
+     {
+      "text": "The downstream assets affected are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E07",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 21.133,
+    "kept": [
+     {
+      "text": "The incident is open since it was opened on 2026-01-02 06:00 UTC.",
+      "cites": [
+       "incident.status",
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "Critical schema type mismatch failed on silver/engine_telemetry for the field engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch, with 0 valid rows in batch GW-20260102T05.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].passed",
+       "checks[0].run.status",
+       "checks[0].run.rows_in"
+      ],
+      "reason": "numbers not in the cited facts: 20260102"
+     },
+     {
+      "text": "The downstream assets affected by this incident are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     },
+     {
+      "text": "The incident occurred once and was last seen at 2026-01-02 06:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.last_seen_at",
+       "timeline.occurrences",
+       "timeline.last_event",
+       "timeline.last_event_at"
+      ],
+      "reason": "cites unknown fields timeline.occurrences"
+     }
+    ]
+   },
+   {
+    "item": "E08",
+    "scenario": "faults:anomaly:rows_distinct",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 42.443,
+    "kept": [
+     {
+      "text": "The incident is open and was last seen at 2026-01-02 08:00 UTC.",
+      "cites": [
+       "incident.status",
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     },
+     {
+      "text": "The incident was opened in batch GW-20260102T07 and passed again 16 times.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "timeline.opened_events",
+       "timeline.passed_again_events",
+       "timeline.last_event",
+       "timeline.last_event_at",
+       "checks[0].evaluated_at",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open and was last seen at 2026-01-02 08:00 UTC.",
+      "cites": [
+       "incident.status",
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "anomaly:rows_distinct failed on silver/engine_telemetry for 22 rows, observed against expected range of 59.6763 to 132.3237, with a median of 96.0 from the last 23 runs, k = 3.5. This incident was opened on 2026-01-02 08:00 UTC and has 1 occurrence. The downstream assets affected are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features, with a total of 4.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "checks[0].failed_rows",
+       "checks[0].observed",
+       "checks[0].threshold.lower",
+       "checks[0].threshold.upper",
+       "checks[0].threshold.median"
+      ],
+      "reason": "cites unknown fields checks[0].failed_rows; numbers not in the cited facts: 23, 3.5, 2026, 01, 02, 08, 00, 1, 4; names not in the cited facts: 08:00, gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     },
+     {
+      "text": "The downstream assets affected by this incident are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features, with a total of 4.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     },
+     {
+      "text": "The anomaly:rows_distinct rule failed on silver/engine_telemetry for 22 rows, observed against expected range of 59.6763 to 132.3237, with a median of 96.0 from the last 23 runs, k = 3.5. This incident was opened on 2026-01-02 08:00 UTC and has 1 occurrence. The downstream assets affected are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features, with a total ",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "checks[0].failed_rows",
+       "checks[0].observed",
+       "checks[0].threshold.lower",
+       "checks[0].threshold.upper",
+       "checks[0].threshold.median"
+      ],
+      "reason": "cites unknown fields checks[0].failed_rows; numbers not in the cited facts: 23, 3.5, 2026, 01, 02, 08, 00, 1; names not in the cited facts: 08:00, gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E09",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:range",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 17.791,
+    "kept": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:range failed on silver/engine_telemetry for 107 of 107 rows in batch GW-20260102T10.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred on 2026-01-02 11:00 UTC and was passed again on the same day at 11:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.last_seen_at",
+       "timeline.opened_events",
+       "timeline.passed_again_events",
+       "timeline.last_event",
+       "timeline.last_event_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The failed rule affected 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "checks[0].kind",
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E10",
+    "scenario": "faults:anomaly:mean:t50_lpt_outlet_temp_r",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 31.566,
+    "kept": [
+     {
+      "text": "The incident is open since 2026-01-02 11:00 UTC.",
+      "cites": [
+       "incident.status",
+       "incident.opened_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "Anomaly rule 'anomaly:mean:t50_lpt_outlet_temp_r' failed on asset 'silver/engine_telemetry' for 107 of 107 rows in batch 'GW-20260102T10'.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ],
+      "reason": "cites unknown fields checks[0].failed_rows"
+     },
+     {
+      "text": "The anomaly rule 'anomaly:mean:t50_lpt_outlet_temp_r' failed with a mean value of 753.6063551401868, which is below the lower threshold of 1169.46 and above the upper threshold of 1254.29.",
+      "cites": [
+       "checks[0].observed",
+       "checks[0].threshold.lower",
+       "checks[0].threshold.upper"
+      ],
+      "reason": "names not in the cited facts: anomaly:mean:t50_lpt_outlet_temp_r"
+     },
+     {
+      "text": "The anomaly rule 'anomaly:mean:t50_lpt_outlet_temp_r' failed on 'silver/engine_telemetry' affecting 4 downstream assets: 'gold/dim_date', 'gold/fct_flight_cycle', 'gold/agg_asset_health_daily', 'gold/ml_rul_features'.",
+      "cites": [
+       "checks[0].detail",
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: anomaly:mean:t50_lpt_outlet_temp_r, silver/engine_telemetry, gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E11",
+    "scenario": "sequence:tel_cycle_monotonic",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 28.315,
+    "kept": [
+     {
+      "text": "The incident 'tel_cycle_monotonic failed on silver/engine_telemetry' is high severity and open since 2026-01-02 05:00 UTC.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.severity",
+       "incident.status",
+       "incident.opened_at"
+      ]
+     },
+     {
+      "text": "The incident was opened and last seen at 2026-01-02 05:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The rule 'tel_cycle_monotonic' failed on silver/engine_telemetry for 1 of 66 rows in batch GW-20260102T04.",
+      "cites": [
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ],
+      "reason": "names not in the cited facts: silver/engine_telemetry"
+     },
+     {
+      "text": "The downstream assets affected by this incident are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     },
+     {
+      "text": "The incident has occurred once and was passed again 115 times since it was opened.",
+      "cites": [
+       "incident.occurrences",
+       "timeline.occurrences",
+       "timeline.passed_again_events",
+       "timeline.last_event",
+       "timeline.last_event_at"
+      ],
+      "reason": "cites unknown fields timeline.occurrences"
+     }
+    ]
+   },
+   {
+    "item": "E12",
+    "scenario": "sequence:tel_late_arrival",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 24.525,
+    "kept": [
+     {
+      "text": "The incident 'tel_late_arrival failed on silver/engine_telemetry' is high severity and open since 2026-01-02 09:00 UTC.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.severity",
+       "incident.status",
+       "incident.opened_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The rule 'tel_late_arrival' failed on silver/engine_telemetry for 1 of 85 rows in batch GW-20260102T08 evaluated at 2026-01-02 09:00 UTC.",
+      "cites": [
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].failed_rows",
+       "checks[0].evaluated_at",
+       "checks[0].run.batch_id",
+       "checks[0].run.rows_in"
+      ],
+      "reason": "names not in the cited facts: silver/engine_telemetry"
+     },
+     {
+      "text": "The incident occurred once and was passed again 111 times, with the last event being 'passed_again' at 2026-01-02 09:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "timeline.occurrences",
+       "timeline.last_event",
+       "timeline.last_event_at"
+      ],
+      "reason": "cites unknown fields timeline.occurrences; numbers not in the cited facts: 111"
+     },
+     {
+      "text": "The downstream assets affected by this incident are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E13",
+    "scenario": "sequence:tel_t50_spike",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 23.217,
+    "kept": [
+     {
+      "text": "The incident 'tel_t50_spike failed on silver/engine_telemetry' is high severity and open since 2026-01-05 15:00 UTC.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.severity",
+       "incident.status",
+       "incident.opened_at"
+      ]
+     },
+     {
+      "text": "The incident was opened and last seen at 2026-01-05 15:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The rule 'tel_t50_spike' failed on silver/engine_telemetry for 1 of 80 rows in batch GW-20260105T14.",
+      "cites": [
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].failed_rows",
+       "checks[0].run.batch_id",
+       "checks[0].run.rows_in"
+      ],
+      "reason": "names not in the cited facts: silver/engine_telemetry"
+     },
+     {
+      "text": "The downstream assets affected by the incident are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     },
+     {
+      "text": "The incident has occurred once and was passed again 33 times since it was opened.",
+      "cites": [
+       "incident.occurrences",
+       "timeline.occurrences",
+       "timeline.passed_again_events",
+       "timeline.last_event",
+       "timeline.last_event_at"
+      ],
+      "reason": "cites unknown fields timeline.occurrences"
+     }
+    ]
+   },
+   {
+    "item": "E14",
+    "scenario": "sequence:tel_stuck_sensor[htbleed_bleed_enthalpy]",
+    "source": "template",
+    "fallback_reason": "no grounded claim in the model output",
+    "latency_s": 46.685,
+    "kept": [
+     {
+      "text": "tel_stuck_sensor[htbleed_bleed_enthalpy] failed on silver/engine_telemetry (severity high, status open).",
+      "cites": [
+       "incident.title",
+       "incident.severity",
+       "incident.status"
+      ]
+     },
+     {
+      "text": "Seen 5 time(s) since 2026-01-06 14:00 UTC; last seen 2026-01-06 23:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     },
+     {
+      "text": "Latest failure: 1 of 75 rows in batch GW-20260106T22 failed tel_stuck_sensor[htbleed_bleed_enthalpy].",
+      "cites": [
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id",
+       "checks[0].key"
+      ]
+     },
+     {
+      "text": "4 downstream asset(s) may be affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets[0]",
+       "blast_radius.assets[1]",
+       "blast_radius.assets[2]",
+       "blast_radius.assets[3]"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_stuck_sensor[htbleed_bleed_enthalpy] failed on silver/engine_telemetry for 1 of 75 rows in batch GW-20260106T22 at 2026-01-06 23:00 UTC. This incident is high severity and has occurred 5 times since it was opened at 2026-01-06 14:00 UTC. The downstream assets affected are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.severity",
+       "incident.status",
+       "incident.opened_at",
+       "incident.occurrences",
+       "checks[0].kind, checks[0].key, checks[0].failed_rows, checks[0].run.batch_id, checks[0].run.status, checks[0].run.rows_in, checks[0].evaluated_at, blast_radius.count, blast_radius.assets[0], blast_radius.assets[1], blast_radius.assets[2], blast_radius.assets[3]"
+      ],
+      "reason": "cites unknown fields checks[0].kind, checks[0].key, checks[0].failed_rows, checks[0].run.batch_id, checks[0].run.status, checks[0].run.rows_in, checks[0].evaluated_at, blast_radius.count, blast_radius.assets[0], blast_radius.assets[1], blast_radius.assets[2], blast_radius.assets[3]; numbers not in the cited facts: 75, 20260106, 23; names not in the cited facts: 23:00, gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     },
+     {
+      "text": "tel_stuck_sensor[htbleed_bleed_enthalpy] failed on silver/engine_telemetry for 1 of 87 rows in batch GW-20260106T18 at 2026-01-06 19:00 UTC. This incident is high severity and has occurred 5 times since it was opened at 2026-01-06 14:00 UTC. The downstream assets affected are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.severity",
+       "incident.status",
+       "incident.opened_at",
+       "incident.occurrences",
+       "checks[1].kind, checks[1].key, checks[1].failed_rows, checks[1].run.batch_id, checks[1].run.status, checks[1].run.rows_in, checks[1].evaluated_at, blast_radius.count, blast_radius.assets[0], blast_radius.assets[1], blast_radius.assets[2], blast_radius.assets[3]"
+      ],
+      "reason": "cites unknown fields checks[1].kind, checks[1].key, checks[1].failed_rows, checks[1].run.batch_id, checks[1].run.status, checks[1].run.rows_in, checks[1].evaluated_at, blast_radius.count, blast_radius.assets[0], blast_radius.assets[1], blast_radius.assets[2], blast_radius.assets[3]; numbers not in the cited facts: 87, 20260106, 19; names not in the cited facts: 19:00, gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     },
+     {
+      "text": "tel_stuck_sensor[htbleed_bleed_enthalpy] failed on silver/engine_telemetry for 1 of 67 rows in batch GW-20260106T13 at 2026-01-06 14:00 UTC. This incident is high severity and has occurred 5 times since it was opened at 2026-01-06 14:00 UTC. The downstream assets affected are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.severity",
+       "incident.status",
+       "incident.opened_at",
+       "incident.occurrences",
+       "checks[2].kind, checks[2].key, checks[2].failed_rows, checks[2].run.batch_id, checks[2].run.status, checks[2].run.rows_in, checks[2].evaluated_at, blast_radius.count, blast_radius.assets[0], blast_radius.assets[1], blast_radius.assets[2], blast_radius.assets[3]"
+      ],
+      "reason": "cites unknown fields checks[2].kind, checks[2].key, checks[2].failed_rows, checks[2].run.batch_id, checks[2].run.status, checks[2].run.rows_in, checks[2].evaluated_at, blast_radius.count, blast_radius.assets[0], blast_radius.assets[1], blast_radius.assets[2], blast_radius.assets[3]; numbers not in the cited facts: 67, 20260106; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E15",
+    "scenario": "faults:work_orders.work_order_type:enum",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 24.139,
+    "kept": [
+     {
+      "text": "work_orders.work_order_type:enum failed on silver/work_orders for 136 of 264 rows in batch WOX-20260101.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id",
+       "incident.severity"
+      ]
+     },
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status",
+       "incident.acknowledged_at"
+      ]
+     },
+     {
+      "text": "The incident occurred on 2026-01-01 06:00 UTC and was last seen at the same time.",
+      "cites": [
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     },
+     {
+      "text": "The rule work_orders.work_order_type:enum failed with an error severity.",
+      "cites": [
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed"
+      ]
+     },
+     {
+      "text": "The rule failed on 2026-01-01 06:00 UTC.",
+      "cites": [
+       "checks[0].evaluated_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The downstream assets affected are gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E16",
+    "scenario": "faults:tel_batch_volume",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 25.295,
+    "kept": [
+     {
+      "text": "A gateway lost its uplink for several hours; the backlog was delivered on reconnection. This incident affected 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "incident.root_cause",
+       "blast_radius.count",
+       "blast_radius.assets[0]",
+       "blast_radius.assets[1]",
+       "blast_radius.assets[2]",
+       "blast_radius.assets[3]"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_batch_volume failed on silver/engine_telemetry for 649 rows in batch GW-20260101T18, observed against expected 250 rows, with a threshold of 20 rows. The incident is resolved.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].observed",
+       "checks[0].threshold",
+       "checks[0].run.rows_in",
+       "incident.status"
+      ],
+      "reason": "cites unknown fields checks[0].threshold; numbers not in the cited facts: 20260101, 250, 20"
+     }
+    ]
+   },
+   {
+    "item": "E17",
+    "scenario": "faults:tel_freshness",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 35.464,
+    "kept": [
+     {
+      "text": "The incident is acknowledged and has occurred 5 times since 2026-01-01 16:00 UTC.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.severity",
+       "incident.status",
+       "incident.occurrences",
+       "incident.opened_at"
+      ]
+     },
+     {
+      "text": "The incident was acknowledged at 2026-01-01 19:00 UTC after being opened at 2026-01-01 16:00 UTC.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.severity",
+       "incident.status",
+       "incident.opened_at",
+       "incident.acknowledged_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_freshness failed on silver/engine_telemetry for 6 rows in batch GW-20260101T17, observed against expected threshold of 2, with no delivery and 0 valid rows.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].observed",
+       "checks[0].threshold"
+      ],
+      "reason": "numbers not in the cited facts: 20260101, 0; states not in the cited facts: no delivery"
+     },
+     {
+      "text": "The downstream assets affected by the incident are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     },
+     {
+      "text": "The incident has recurred 4 times since it was opened.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.severity",
+       "incident.status",
+       "incident.occurrences",
+       "incident.recurred_events"
+      ],
+      "reason": "cites unknown fields incident.recurred_events; numbers not in the cited facts: 4"
+     }
+    ]
+   },
+   {
+    "item": "E18",
+    "scenario": "faults:work_orders.engine_serial:fk",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 21.392,
+    "kept": [
+     {
+      "text": "work_orders.engine_serial:fk failed on silver/work_orders for 1 of 270 rows in batch WOX-20260102.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred on 2026-01-02 06:00 UTC and was acknowledged on 2026-01-02 07:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.acknowledged_at"
+      ]
+     },
+     {
+      "text": "The root cause was 'The CMMS added a new work-order type before the contract was updated.'",
+      "cites": [
+       "incident.root_cause"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The downstream assets affected are gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_work_order, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E19",
+    "scenario": "faults:engine_telemetry.engine_serial:fk",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 28.599,
+    "kept": [
+     {
+      "text": "engine_telemetry.engine_serial:fk failed on silver/engine_telemetry for 1 of 99 rows in batch GW-20260102T19.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[1].failed_rows",
+       "checks[1].run.rows_in",
+       "checks[1].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred 5 times since it was opened on 2026-01-02 16:00 UTC and was last seen on 2026-01-03 00:00 UTC.",
+      "cites": [
+       "incident.id",
+       "incident.title",
+       "incident.opened_at",
+       "incident.last_seen_at",
+       "incident.occurrences"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "engine_telemetry.engine_serial:fk failed on silver/engine_telemetry for 1 of 95 rows in batch GW-20260102T15.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[2].failed_rows",
+       "checks[2].run.rows_in",
+       "checks[2].run.batch_id"
+      ],
+      "reason": "numbers not in the cited facts: 95"
+     },
+     {
+      "text": "engine_telemetry.engine_serial:fk failed on silver/engine_telemetry for 1 of 94 rows in batch GW-20260102T15.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[2].failed_rows",
+       "checks[2].run.rows_in",
+       "checks[2].run.batch_id"
+      ],
+      "reason": "numbers not in the cited facts: 94"
+     },
+     {
+      "text": "The incident affected 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E20",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 24.212,
+    "kept": [
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred on 2026-01-02 04:00 UTC and was acknowledged on 2026-01-02 05:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.acknowledged_at"
+      ]
+     },
+     {
+      "text": "The root cause was the gateway's buffer being replayed after a restart.",
+      "cites": [
+       "incident.root_cause"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The schema.missing_required rule failed on silver/engine_telemetry for 97 of 97 rows in batch GW-20260102T03 due to a missing column 't50_lpt_outlet_temp_r'.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ],
+      "reason": "cites unknown fields checks[0].failed_rows"
+     },
+     {
+      "text": "The downstream assets affected are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E21",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 21.232,
+    "kept": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch failed on silver/engine_telemetry for 0 of 0 rows in batch GW-20260102T05.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred on 2026-01-02 06:00 UTC and was last seen at the same time.",
+      "cites": [
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     },
+     {
+      "text": "The incident severity is critical and it has occurred once.",
+      "cites": [
+       "incident.severity",
+       "incident.occurrences"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The downstream assets affected are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E22",
+    "scenario": "faults:anomaly:rows_distinct",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 25.35,
+    "kept": [
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred on 2026-01-02 08:00 UTC and was acknowledged on 2026-01-02 09:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.acknowledged_at"
+      ]
+     },
+     {
+      "text": "The anomaly:rows_distinct failed with 22 observed rows against an expected range of 59.6763 to 132.3237.",
+      "cites": [
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].observed",
+       "checks[0].threshold.lower",
+       "checks[0].threshold.upper"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "anomaly:rows_distinct failed on silver/engine_telemetry for 22 rows in batch GW-20260102T07.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ],
+      "reason": "cites unknown fields checks[0].failed_rows"
+     },
+     {
+      "text": "The downstream assets affected are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E23",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:range",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 27.896,
+    "kept": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:range failed on silver/engine_telemetry for 107 of 107 rows in batch GW-20260102T10.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred on 2026-01-02 11:00 UTC and was acknowledged on 2026-01-02 12:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.last_seen_at",
+       "incident.acknowledged_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The failed rule engine_telemetry.t50_lpt_outlet_temp_r:range affected 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "checks[0].kind",
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: engine_telemetry.t50_lpt_outlet_temp_r:range, gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     },
+     {
+      "text": "The rule engine_telemetry.t50_lpt_outlet_temp_r:range failed with an error severity for 107 rows, all of which were invalid, quarantined, and deduplicated.",
+      "cites": [
+       "checks[0].kind",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_valid",
+       "checks[0].run.rows_quarantined",
+       "checks[0].run.rows_deduplicated"
+      ],
+      "reason": "names not in the cited facts: engine_telemetry.t50_lpt_outlet_temp_r:range"
+     }
+    ]
+   },
+   {
+    "item": "E24",
+    "scenario": "faults:anomaly:mean:t50_lpt_outlet_temp_r",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 26.604,
+    "kept": [
+     {
+      "text": "The incident with anomaly rule 'anomaly:mean:t50_lpt_outlet_temp_r' on asset 'silver/engine_telemetry' was resolved on 2026-01-02 15:00 UTC after being acknowledged on 2026-01-02 12:00 UTC.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.status",
+       "incident.acknowledged_at",
+       "incident.resolved_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "Anomaly rule 'anomaly:mean:t50_lpt_outlet_temp_r' failed on asset 'silver/engine_telemetry' for 107 of 107 rows in batch 'GW-20260102T10', observed mean temperature 753.6063551401868 against expected range 1169.46 to 1254.29.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].observed",
+       "checks[0].threshold.lower",
+       "checks[0].threshold.upper"
+      ],
+      "reason": "cites unknown fields checks[0].failed_rows; numbers not in the cited facts: 20260102"
+     },
+     {
+      "text": "The anomaly on 'silver/engine_telemetry' affected downstream assets 'gold/dim_date', 'gold/fct_flight_cycle', 'gold/agg_asset_health_daily', and 'gold/ml_rul_features' with a blast radius of 4.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E25",
+    "scenario": "sequence:tel_cycle_monotonic",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 22.531,
+    "kept": [
+     {
+      "text": "The incident 'tel_cycle_monotonic failed on silver/engine_telemetry' is high severity and acknowledged.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.severity",
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The rule 'tel_cycle_monotonic' failed on silver/engine_telemetry for 1 of 66 rows in batch GW-20260102T04.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident occurred on 2026-01-02 05:00 UTC and was acknowledged on 2026-01-02 06:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.last_seen_at",
+       "incident.acknowledged_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The downstream assets affected by this incident are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E26",
+    "scenario": "sequence:tel_late_arrival",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 21.88,
+    "kept": [
+     {
+      "text": "The rule 'tel_late_arrival' failed on silver/engine_telemetry for 1 of 85 rows in batch GW-20260102T08.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id"
+      ]
+     },
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident occurred on 2026-01-02 09:00 UTC and was acknowledged on 2026-01-02 10:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.acknowledged_at"
+      ]
+     },
+     {
+      "text": "The root cause of the incident was 'The CMMS added a new work-order type before the contract was updated.'",
+      "cites": [
+       "incident.root_cause"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The downstream assets affected by this incident are gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, and gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   },
+   {
+    "item": "E27",
+    "scenario": "sequence:tel_t50_spike",
+    "source": "template",
+    "fallback_reason": "no grounded claim in the model output",
+    "latency_s": 29.559,
+    "kept": [
+     {
+      "text": "tel_t50_spike failed on silver/engine_telemetry (severity high, status acknowledged).",
+      "cites": [
+       "incident.title",
+       "incident.severity",
+       "incident.status"
+      ]
+     },
+     {
+      "text": "Seen 1 time(s) since 2026-01-05 15:00 UTC; last seen 2026-01-05 15:00 UTC.",
+      "cites": [
+       "incident.occurrences",
+       "incident.opened_at",
+       "incident.last_seen_at"
+      ]
+     },
+     {
+      "text": "Latest failure: 1 of 80 rows in batch GW-20260105T14 failed tel_t50_spike.",
+      "cites": [
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id",
+       "checks[0].key"
+      ]
+     },
+     {
+      "text": "4 downstream asset(s) may be affected: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "blast_radius.count",
+       "blast_radius.assets[0]",
+       "blast_radius.assets[1]",
+       "blast_radius.assets[2]",
+       "blast_radius.assets[3]"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The high severity incident 'tel_t50_spike failed on silver/engine_telemetry' for 1 of 80 rows in batch GW-20260105T14 is acknowledged.",
+      "cites": [
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].failed_rows",
+       "checks[0].run.batch_id",
+       "incident.severity"
+      ],
+      "reason": "numbers not in the cited facts: 80; states not in the cited facts: acknowledged"
+     },
+     {
+      "text": "The incident 'tel_t50_spike failed on silver/engine_telemetry' affected 4 downstream assets: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     },
+     {
+      "text": "The incident 'tel_t50_spike failed on silver/engine_telemetry' was opened on 2026-01-05 15:00 UTC and acknowledged on 2026-01-05 16:00 UTC.",
+      "cites": [
+       "incident.opened_at",
+       "incident.last_seen_at",
+       "incident.acknowledged_at"
+      ],
+      "reason": "names not in the cited facts: tel_t50_spike, silver/engine_telemetry"
+     },
+     {
+      "text": "The incident 'tel_t50_spike failed on silver/engine_telemetry' occurred once and passed 33 times.",
+      "cites": [
+       "incident.occurrences",
+       "timeline.passed_again_events",
+       "timeline.opened_events"
+      ],
+      "reason": "names not in the cited facts: tel_t50_spike, silver/engine_telemetry"
+     },
+     {
+      "text": "The incident 'tel_t50_spike failed on silver/engine_telemetry' failed on 1 row out of 80 evaluated at 2026-01-05 15:00 UTC.",
+      "cites": [
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].failed_rows",
+       "checks[0].evaluated_at",
+       "checks[0].run.rows_in"
+      ],
+      "reason": "names not in the cited facts: silver/engine_telemetry"
+     }
+    ]
+   },
+   {
+    "item": "E28",
+    "scenario": "sequence:tel_stuck_sensor[htbleed_bleed_enthalpy]",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 43.846,
+    "kept": [
+     {
+      "text": "The rule 'tel_stuck_sensor[htbleed_bleed_enthalpy]' failed on the asset 'silver/engine_telemetry' for 1 of 75 rows in batch 'GW-20260106T22' at 2026-01-06 23:00 UTC.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.batch_id",
+       "checks[0].evaluated_at"
+      ]
+     },
+     {
+      "text": "The rule 'tel_stuck_sensor[htbleed_bleed_enthalpy]' failed on the asset 'silver/engine_telemetry' for 1 of 87 rows in batch 'GW-20260106T18' at 2026-01-06 19:00 UTC.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[1].failed_rows",
+       "checks[1].run.rows_in",
+       "checks[1].run.batch_id",
+       "checks[1].evaluated_at"
+      ]
+     },
+     {
+      "text": "The rule 'tel_stuck_sensor[htbleed_bleed_enthalpy]' failed on the asset 'silver/engine_telemetry' for 1 of 67 rows in batch 'GW-20260106T13' at 2026-01-06 14:00 UTC.",
+      "cites": [
+       "incident.asset",
+       "incident.rule",
+       "checks[2].failed_rows",
+       "checks[2].run.rows_in",
+       "checks[2].run.batch_id",
+       "checks[2].evaluated_at"
+      ]
+     },
+     {
+      "text": "The incident with ID 14 titled 'tel_stuck_sensor[htbleed_bleed_enthalpy] failed on silver/engine_telemetry' is resolved.",
+      "cites": [
+       "incident.id",
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.status"
+      ]
+     },
+     {
+      "text": "The incident with ID 14 titled 'tel_stuck_sensor[htbleed_bleed_enthalpy] failed on silver/engine_telemetry' occurred 5 times since 2026-01-06 14:00 UTC and was acknowledged at 2026-01-07 00:00 UTC.",
+      "cites": [
+       "incident.id",
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "incident.occurrences",
+       "incident.opened_at",
+       "incident.acknowledged_at"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "The downstream assets affected by the incident with ID 14 are 'gold/dim_date', 'gold/fct_flight_cycle', 'gold/agg_asset_health_daily', and 'gold/ml_rul_features' with a total of 4 affected assets.",
+      "cites": [
+       "incident.id",
+       "incident.title",
+       "incident.asset",
+       "incident.rule",
+       "blast_radius.count",
+       "blast_radius.assets"
+      ],
+      "reason": "cites unknown fields blast_radius.assets; names not in the cited facts: gold/dim_date, gold/fct_flight_cycle, gold/agg_asset_health_daily, gold/ml_rul_features"
+     }
+    ]
+   }
+  ],
+  "qwen3:1.7b": [
+   {
+    "item": "E01",
+    "scenario": "faults:work_orders.work_order_type:enum",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 6.966,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "work_orders.work_order_type:enum failed on silver/work_orders for 136 of 264 rows in batch WOX-20260101.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.rows_deduplicated',"
+      ],
+      "reason": "cites unknown fields checks[0].run.rows_deduplicated',; numbers not in the cited facts: 20260101"
+     }
+    ]
+   },
+   {
+    "item": "E02",
+    "scenario": "faults:tel_batch_volume",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 6.915,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_batch_volume failed on silver/engine_telemetry for 649 of 649 rows in batch GW-20260101T18.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].observed",
+       "checks[0].threshold[0], checks[0].threshold[1],"
+      ],
+      "reason": "cites unknown fields checks[0].threshold[0], checks[0].threshold[1],; numbers not in the cited facts: 20260101"
+     }
+    ]
+   },
+   {
+    "item": "E03",
+    "scenario": "faults:tel_freshness",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 6.927,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_freshness failed on silver/engine_telemetry for 6.051 of 0 rows in batch GW-20260101T17.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].observed",
+       "checks[0].threshold',"
+      ],
+      "reason": "cites unknown fields checks[0].threshold',; numbers not in the cited facts: 0, 20260101"
+     }
+    ]
+   },
+   {
+    "item": "E04",
+    "scenario": "faults:work_orders.engine_serial:fk",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 5.524,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "work_orders.engine_serial:fk failed on silver/work_orders for 1 of 270 rows in batch WOX-20260102.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].key",
+       "checks[0].kind",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in',"
+      ],
+      "reason": "cites unknown fields checks[0].run.rows_in',; numbers not in the cited facts: 270, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E05",
+    "scenario": "faults:engine_telemetry.engine_serial:fk",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 6.56,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "engine_telemetry.engine_serial:fk failed on silver/engine_telemetry for 1 of 95 rows in batch GW-20260102T23.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].evaluated_at',"
+      ],
+      "reason": "cites unknown fields checks[0].evaluated_at',; numbers not in the cited facts: 95, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E06",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 5.968,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required failed on silver/engine_telemetry for 0 of 97 rows in batch GW-20260102T03.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].detail",
+       "checks[0].evaluated_at',"
+      ],
+      "reason": "cites unknown fields checks[0].evaluated_at',; numbers not in the cited facts: 0, 97, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E07",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 5.858,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch failed on silver/engine_telemetry for 0 of 0 rows in batch GW-20260102T05.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].detail",
+       "checks[0].evaluated_at',"
+      ],
+      "reason": "cites unknown fields checks[0].evaluated_at',; numbers not in the cited facts: 0, 0, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E08",
+    "scenario": "faults:anomaly:rows_distinct",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 5.935,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "anomaly:rows_distinct failed on silver/engine_telemetry for 22 of 22 rows in batch GW-20260102T07.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].observed",
+       "checks[0].run.rows_in',"
+      ],
+      "reason": "cites unknown fields checks[0].run.rows_in',; numbers not in the cited facts: 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E09",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:range",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 5.967,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:range failed on silver/engine_telemetry for 107 of 107 rows in batch GW-20260102T10.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in',"
+      ],
+      "reason": "cites unknown fields checks[0].run.rows_in',; numbers not in the cited facts: 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E10",
+    "scenario": "faults:anomaly:mean:t50_lpt_outlet_temp_r",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 6.506,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "anomaly:mean:t50_lpt_outlet_temp_r failed on silver/engine_telemetry for 753.606 of 107 rows in batch GW-20260102T10.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].observed",
+       "checks[0].threshold.lower',"
+      ],
+      "reason": "cites unknown fields checks[0].threshold.lower',; numbers not in the cited facts: 107, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E11",
+    "scenario": "sequence:tel_cycle_monotonic",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 5.568,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_cycle_monotonic failed on silver/engine_telemetry for 1 of 66 rows in batch GW-20260102T04.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in',"
+      ],
+      "reason": "cites unknown fields checks[0].run.rows_in',; numbers not in the cited facts: 66, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E12",
+    "scenario": "sequence:tel_late_arrival",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 5.608,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_late_arrival failed on silver/engine_telemetry for 1 of 85 rows in batch GW-20260102T08.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in",
+       "checks[0].run.rows_valid',"
+      ],
+      "reason": "cites unknown fields checks[0].run.rows_valid',; numbers not in the cited facts: 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E13",
+    "scenario": "sequence:tel_t50_spike",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 5.838,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_t50_spike failed on silver/engine_telemetry for 1 of 80 rows in batch GW-20260105T14.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].evaluated_at',"
+      ],
+      "reason": "cites unknown fields checks[0].evaluated_at',; numbers not in the cited facts: 80, 20260105"
+     }
+    ]
+   },
+   {
+    "item": "E14",
+    "scenario": "sequence:tel_stuck_sensor[htbleed_bleed_enthalpy]",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 6.484,
+    "kept": [
+     {
+      "text": "The incident is open.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_stuck_sensor[htbleed_bleed_enthalpy] failed on silver/engine_telemetry for 1 of 75 rows in batch GW-20260106T22.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].evaluated_at',"
+      ],
+      "reason": "cites unknown fields checks[0].evaluated_at',; numbers not in the cited facts: 75, 20260106"
+     }
+    ]
+   },
+   {
+    "item": "E15",
+    "scenario": "faults:work_orders.work_order_type:enum",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 6.756,
+    "kept": [
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "work_orders.work_order_type:enum failed on silver/work_orders for 136 of 264 rows in batch WOX-20260101.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in',"
+      ],
+      "reason": "cites unknown fields checks[0].run.rows_in',; numbers not in the cited facts: 264, 20260101"
+     }
+    ]
+   },
+   {
+    "item": "E16",
+    "scenario": "faults:tel_batch_volume",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 5.35,
+    "kept": [
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_batch_volume failed on silver/engine_telemetry for 649 of 649 rows in batch GW-20260101T18.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].observed",
+       "checks[0].threshold[0], checks[0].threshold[1],"
+      ],
+      "reason": "cites unknown fields checks[0].threshold[0], checks[0].threshold[1],; numbers not in the cited facts: 20260101"
+     }
+    ]
+   },
+   {
+    "item": "E17",
+    "scenario": "faults:tel_freshness",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 5.64,
+    "kept": [
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_freshness failed on silver/engine_telemetry for 6.051 of 2 rows in batch GW-20260101T17.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].observed",
+       "checks[0].threshold',"
+      ],
+      "reason": "cites unknown fields checks[0].threshold',; numbers not in the cited facts: 2, 20260101"
+     }
+    ]
+   },
+   {
+    "item": "E18",
+    "scenario": "faults:work_orders.engine_serial:fk",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 4.829,
+    "kept": [
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "work_orders.engine_serial:fk failed on silver/work_orders for 1 of 270 rows in batch WOX-20260102.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in',"
+      ],
+      "reason": "cites unknown fields checks[0].run.rows_in',; numbers not in the cited facts: 270, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E19",
+    "scenario": "faults:engine_telemetry.engine_serial:fk",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 6.833,
+    "kept": [
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "engine_telemetry.engine_serial:fk failed on silver/engine_telemetry for 1 of 95 rows in batch GW-20260102T23.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].evaluated_at',"
+      ],
+      "reason": "cites unknown fields checks[0].evaluated_at',; numbers not in the cited facts: 95, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E20",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 5.029,
+    "kept": [
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:schema.missing_required failed on silver/engine_telemetry for 0 of 97 rows in batch GW-20260102T03.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].detail",
+       "checks[0].evaluated_at',"
+      ],
+      "reason": "cites unknown fields checks[0].evaluated_at',; numbers not in the cited facts: 0, 97, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E21",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 4.614,
+    "kept": [
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:schema.type_mismatch failed on silver/engine_telemetry for 0 of 0 rows in batch GW-20260102T05.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].detail",
+       "checks[0].evaluated_at',"
+      ],
+      "reason": "cites unknown fields checks[0].evaluated_at',; numbers not in the cited facts: 0, 0, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E22",
+    "scenario": "faults:anomaly:rows_distinct",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 4.716,
+    "kept": [
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "anomaly:rows_distinct failed on silver/engine_telemetry for 22 of 22 rows in batch GW-20260102T07.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].observed",
+       "checks[0].run.rows_in',"
+      ],
+      "reason": "cites unknown fields checks[0].run.rows_in',; numbers not in the cited facts: 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E23",
+    "scenario": "faults:engine_telemetry.t50_lpt_outlet_temp_r:range",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 4.656,
+    "kept": [
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "engine_telemetry.t50_lpt_outlet_temp_r:range failed on silver/engine_telemetry for 107 of 107 rows in batch GW-20260102T10.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in',"
+      ],
+      "reason": "cites unknown fields checks[0].run.rows_in',; numbers not in the cited facts: 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E24",
+    "scenario": "faults:anomaly:mean:t50_lpt_outlet_temp_r",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 4.808,
+    "kept": [
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "anomaly:mean:t50_lpt_outlet_temp_r failed on silver/engine_telemetry for 753.606 of 107 rows in batch GW-20260102T10.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].observed",
+       "checks[0].threshold.lower',"
+      ],
+      "reason": "cites unknown fields checks[0].threshold.lower',; numbers not in the cited facts: 107, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E25",
+    "scenario": "sequence:tel_cycle_monotonic",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 4.361,
+    "kept": [
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_cycle_monotonic failed on silver/engine_telemetry for 1 row of 66 rows in batch GW-20260102T04.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in',"
+      ],
+      "reason": "cites unknown fields checks[0].run.rows_in',; numbers not in the cited facts: 66, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E26",
+    "scenario": "sequence:tel_late_arrival",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 4.447,
+    "kept": [
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_late_arrival failed on silver/engine_telemetry for 1 of 85 rows in batch GW-20260102T08.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].run.rows_in',"
+      ],
+      "reason": "cites unknown fields checks[0].run.rows_in',; numbers not in the cited facts: 85, 20260102"
+     }
+    ]
+   },
+   {
+    "item": "E27",
+    "scenario": "sequence:tel_t50_spike",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 4.412,
+    "kept": [
+     {
+      "text": "The incident is acknowledged.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_t50_spike failed on silver/engine_telemetry for 1 of 80 rows in batch GW-20260105T14.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].evaluated_at',"
+      ],
+      "reason": "cites unknown fields checks[0].evaluated_at',; numbers not in the cited facts: 80, 20260105"
+     }
+    ]
+   },
+   {
+    "item": "E28",
+    "scenario": "sequence:tel_stuck_sensor[htbleed_bleed_enthalpy]",
+    "source": "model",
+    "fallback_reason": null,
+    "latency_s": 5.016,
+    "kept": [
+     {
+      "text": "The incident is resolved.",
+      "cites": [
+       "incident.status"
+      ]
+     }
+    ],
+    "dropped": [
+     {
+      "text": "tel_stuck_sensor[htbleed_bleed_enthalpy] failed on silver/engine_telemetry for 1 of 75 rows in batch GW-20260106T22.",
+      "cites": [
+       "incident.rule",
+       "incident.asset",
+       "checks[0].kind",
+       "checks[0].key",
+       "checks[0].severity",
+       "checks[0].passed",
+       "checks[0].failed_rows",
+       "checks[0].evaluated_at',"
+      ],
+      "reason": "cites unknown fields checks[0].evaluated_at',; numbers not in the cited facts: 75, 20260106"
+     }
+    ]
+   }
+  ]
+ }
+}

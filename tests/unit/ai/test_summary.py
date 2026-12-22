@@ -84,6 +84,18 @@ def test_a_grounded_model_reply_is_kept() -> None:
     assert schema == output_schema() and messages[1]["content"].startswith("Facts:")
 
 
+def test_a_list_cited_whole_is_kept_and_served_with_its_values() -> None:
+    reply = {"claims": [{"text": "Downstream: gold/fct_flight_cycle and gold/ml_rul_features.",
+                         "cites": ["blast_radius.assets"]}]}  # fmt: skip
+    s = summarize(FACTS, _chat(json.dumps(reply)), "m")
+    assert s.source == "model" and len(s.claims) == 1
+    cite = s.as_json(flat(FACTS))["claims"][0]["cites"][0]
+    assert cite == {
+        "field": "blast_radius.assets",
+        "value": ["gold/fct_flight_cycle", "gold/ml_rul_features"],
+    }
+
+
 def test_ungrounded_claims_are_dropped_and_counted() -> None:
     reply = {
         "claims": [*GOOD["claims"], {"text": "It was resolved after 3 hours.", "cites": ["incident.status"]}]

@@ -18,7 +18,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from pactline.ai.facts import Facts, flat
-from pactline.ai.grounding import ClaimCheck, check_claim
+from pactline.ai.grounding import ClaimCheck, check_claim, cited_value
 
 TEMPLATE = "template"
 EXAMPLE_REPLY = {
@@ -33,16 +33,19 @@ EXAMPLE_REPLY = {
     ]
 }  # fmt: skip
 SYSTEM_PROMPT = """You summarise data-quality incidents for an on-call data engineer.
-Use ONLY the facts you are given. Write 2 to 4 claims, each one short sentence:
-what failed and where; how bad (failing rows, or observed against expected); how often and since
-when; what is downstream.
+Use ONLY the facts you are given. Write 2 to 5 claims, each one short sentence:
+what failed and where; how bad; its state, and the root cause if incident.root_cause is given;
+what is downstream.
+How bad: when checks[0].detail is given, state it (it says what was observed against what was
+expected); otherwise the failing rows out of the rows in the batch.
 
 Rules:
 - "cites" lists the fact paths a claim uses: only the path, the text left of the colon.
 - Every number, name (asset, rule, batch) and state (open, acknowledged, resolved) in a claim
   must come from a fact it cites. Naming the asset means citing incident.asset; naming the rule
   means citing incident.rule; a count of downstream assets means citing blast_radius.count.
-- Copy numbers and names exactly. Do not round, guess causes or suggest fixes.
+- Copy numbers and names exactly. Do not round, guess causes beyond incident.root_cause, or suggest
+  fixes.
 - Call the incident resolved or acknowledged only if incident.status says so.
 
 Example facts:
@@ -104,7 +107,7 @@ class Summary:
             "fallback_reason": self.fallback_reason,
             "dropped_claims": len(self.dropped),
             "claims": [
-                {"text": c.text, "cites": [{"field": p, "value": facts.get(p)} for p in c.cites]}
+                {"text": c.text, "cites": [{"field": p, "value": cited_value(p, facts)} for p in c.cites]}
                 for c in self.claims
             ],
         }

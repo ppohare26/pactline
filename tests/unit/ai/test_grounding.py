@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from pactline.ai.grounding import check_claim, cite_path
+from pactline.ai.grounding import check_claim, cite_path, list_items
 
 FACTS = {
     "incident.rule": "engine_telemetry.t50:range",
@@ -18,6 +18,8 @@ FACTS = {
     "checks[0].observed": 0.2,
     "checks[0].threshold.lower": 59.8654,
     "blast_radius.count": 4,
+    "blast_radius.assets[0]": "gold/fct_engine_cycle",
+    "blast_radius.assets[1]": "gold/ml_rul_features",
 }
 
 
@@ -99,3 +101,39 @@ def test_cite_path(cite: str, path: str) -> None:
 def test_a_cite_written_with_a_wrong_value_still_checks_the_real_value() -> None:
     c = check_claim("45 rows failed.", ["checks[0].failed_rows: 45"], FACTS)  # the model's value is ignored
     assert c.cites == ("checks[0].failed_rows",) and c.unsupported_numbers == ("45",)
+
+
+def test_a_list_of_plain_values_may_be_cited_whole() -> None:
+    c = check_claim(
+        "Downstream: gold/fct_engine_cycle and gold/ml_rul_features.", ["blast_radius.assets"], FACTS
+    )
+    assert c.grounded, c.reason
+    other = check_claim("Downstream: gold/dim_date.", ["blast_radius.assets"], FACTS)
+    assert other.unsupported_names == ("gold/dim_date",)
+
+
+def test_a_list_of_objects_is_not_a_citation_of_everything_in_it() -> None:
+    assert list_items("checks", FACTS) == []
+    c = check_claim("44 rows failed.", ["checks"], FACTS)
+    assert c.missing_paths == ("checks",) and not c.grounded
+    assert list_items("blast_radius", FACTS) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["It failed for 0 of 1,250 rows.", "It failed for 1 row out of 1,250 rows.", "1250 in 1250 rows failed."],
+)
+def test_a_share_of_rows_needs_a_cited_failed_rows(text: str) -> None:
+    """A check without failing rows (volume, freshness, anomaly) cannot be told as "N of M rows"."""
+    c = check_claim(
+        text, ["checks[0].run.rows_in", "incident.occurrences"], FACTS | {"incident.occurrences": 0}
+    )
+    assert not c.grounded and c.unsupported_shares and "failed_rows" in (c.reason or "")
+
+
+def test_a_share_of_rows_with_failed_rows_cited_is_grounded() -> None:
+    c = check_claim("44 of 1,250 rows failed.", ["checks[0].failed_rows", "checks[0].run.rows_in"], FACTS)
+    assert c.grounded, c.reason
+    other = check_claim("0 valid rows out of 1,250.", ["checks[0].run.rows_in", "incident.occurrences"],
+                        FACTS | {"incident.occurrences": 0})  # fmt: skip
+    assert other.unsupported_shares == ()  # "valid rows out of" is not a failure share

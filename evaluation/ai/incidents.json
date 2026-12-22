@@ -666,11 +666,11 @@
       "key": "anomaly:mean:t50_lpt_outlet_temp_r",
       "severity": "warning",
       "passed": false,
-      "observed": 753.6063551401868,
+      "observed": 753.606355,
       "threshold": {
-       "lower": 1169.456126373334,
-       "upper": 1254.287140721659,
-       "median": 1211.8716335474965,
+       "lower": 1169.4561263275,
+       "upper": 1254.2871406724998,
+       "median": 1211.8716335,
        "history": 26,
        "k": 3.5
       },
@@ -1251,7 +1251,7 @@
      "occurrences": 1,
      "acknowledged_at": "2026-01-02 07:00 UTC",
      "resolved_at": "2026-01-02 10:00 UTC",
-     "root_cause": "The CMMS added a new work-order type before the contract was updated."
+     "root_cause": "The asset registry export skipped one engine after a base transfer; re-exported."
     },
     "timeline": {
      "acknowledged_events": 1,
@@ -1407,7 +1407,7 @@
      "occurrences": 1,
      "acknowledged_at": "2026-01-02 05:00 UTC",
      "resolved_at": "2026-01-02 08:00 UTC",
-     "root_cause": "The gateway's buffer was replayed after a restart."
+     "root_cause": "An upstream schema change shipped without notice; reverted."
     },
     "timeline": {
      "acknowledged_events": 1,
@@ -1529,7 +1529,7 @@
      "occurrences": 1,
      "acknowledged_at": "2026-01-02 09:00 UTC",
      "resolved_at": "2026-01-02 12:00 UTC",
-     "root_cause": "Upstream schema change shipped without notice; reverted."
+     "root_cause": "A network fault dropped most readings of one hour at the gateway."
     },
     "timeline": {
      "acknowledged_events": 1,
@@ -1661,7 +1661,7 @@
      "occurrences": 1,
      "acknowledged_at": "2026-01-02 12:00 UTC",
      "resolved_at": "2026-01-02 15:00 UTC",
-     "root_cause": "A gateway lost its uplink for several hours; the backlog was delivered on reconnection."
+     "root_cause": "A gateway firmware update changed the unit of one sensor; rolled back by the vendor."
     },
     "timeline": {
      "acknowledged_events": 1,
@@ -1677,11 +1677,11 @@
       "key": "anomaly:mean:t50_lpt_outlet_temp_r",
       "severity": "warning",
       "passed": false,
-      "observed": 753.6063551401868,
+      "observed": 753.606355,
       "threshold": {
-       "lower": 1169.456126373334,
-       "upper": 1254.287140721659,
-       "median": 1211.8716335474965,
+       "lower": 1169.4561263275,
+       "upper": 1254.2871406724998,
+       "median": 1211.8716335,
        "history": 26,
        "k": 3.5
       },
@@ -1793,7 +1793,7 @@
      "occurrences": 1,
      "acknowledged_at": "2026-01-02 10:00 UTC",
      "resolved_at": "2026-01-02 13:00 UTC",
-     "root_cause": "The CMMS added a new work-order type before the contract was updated."
+     "root_cause": "The gateway's buffer was replayed after a restart."
     },
     "timeline": {
      "acknowledged_events": 1,
@@ -1917,7 +1917,7 @@
      "occurrences": 5,
      "acknowledged_at": "2026-01-07 00:00 UTC",
      "resolved_at": "2026-01-07 03:00 UTC",
-     "root_cause": "The gateway's buffer was replayed after a restart."
+     "root_cause": "A sensor harness fault froze one channel; the sensor was replaced."
     },
     "timeline": {
      "acknowledged_events": 1,

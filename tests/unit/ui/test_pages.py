@@ -190,3 +190,10 @@ def test_incident_summary_shows_its_grounding_and_can_be_regenerated(
 
 def test_summarise_needs_a_key(http: TestClient) -> None:
     assert _run("incidents", _api(http, key=None)).button(key="i_summarise").disabled
+
+
+def test_a_list_cited_whole_is_shown_as_its_items() -> None:
+    from pactline.ui.pages.incidents import _shown
+
+    assert _shown(["gold/a", "gold/b"]) == "gold/a, gold/b"
+    assert _shown(44) == "44" and _shown("open") == "open"

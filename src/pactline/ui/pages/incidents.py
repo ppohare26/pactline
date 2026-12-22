@@ -129,6 +129,10 @@ def render(api: ApiClient) -> None:
 SUMMARY_TIMEOUT_S = 300.0  # a small model on a laptop: usually 10-40 s
 
 
+def _shown(value: object) -> str:
+    return ", ".join(map(str, value)) if isinstance(value, list) else str(value)
+
+
 def _summary(api: ApiClient, incident_id: int, summary: dict[str, Any] | None) -> None:
     """The summary (FR-20): each claim with the facts it is grounded in."""
     st.subheader("Summary")
@@ -142,7 +146,7 @@ def _summary(api: ApiClient, incident_id: int, summary: dict[str, Any] | None) -
             st.warning("The incident changed after this summary was written: summarise again for the latest.")
         for claim in summary["claims"]:
             st.markdown(f"- {claim['text']}")
-            cited = " · ".join(f"`{c['field']}` = {c['value']}" for c in claim["cites"])
+            cited = " · ".join(f"`{c['field']}` = {_shown(c['value'])}" for c in claim["cites"])
             st.caption(f"Grounded in: {cited}")
         if summary.get("dropped_claims"):
             st.caption(f"{summary['dropped_claims']} model claim(s) were dropped: not grounded in the facts.")

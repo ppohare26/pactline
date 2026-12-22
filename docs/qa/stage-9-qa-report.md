@@ -5,7 +5,7 @@
 - **Date:** 2026-12-21
 - **Scope (approved plan, decisions A–E):** Ollama installed natively with up to three small models evaluated and one kept (A); anomaly detection with median ± k·MAD, k = 3.5, minimum history 14, medium incidents only, never quarantine (B); template summaries always, model summaries on demand through the API, UI and CLI (C); `pactline draft` as deterministic profiling, the model only with `--describe` (D); an RUL experiment with scikit-learn gradient boosting, 5 seeds, `make experiment` (E). Also: migration 0003, ADR-0014 and docs.
 - **Changes to the approved plan:** the anomaly window is **168** batches, not 48 (the false-positive study halved the rate, see §5). gemma4:e2b was downloaded and deleted (7.5 GB, over budget); qwen3:1.7b took its place in the evaluation.
-- **Verdict:** **Pass, with one target missed and reported.** No open Critical or High defects. 11 defects found and fixed (D-036…D-046); 2 of them High (D-037, a summary calling an open incident resolved; D-041, the experiment could delete any folder). The summary evaluation's grounded-claim rate is 89.6% against a 90% target (T-AI-003 asks for the rate to be reported; see §7).
+- **Verdict:** **Pass, with one target missed and reported.** No open Critical or High defects. 12 defects found (D-036…D-047): 11 fixed, 1 mitigated with a time-limited risk acceptance (D-047, owner to confirm); 2 of them High (D-037, a summary calling an open incident resolved; D-041, the experiment could delete any folder). The summary evaluation's grounded-claim rate is 89.6% against a 90% target (T-AI-003 asks for the rate to be reported; see §7).
 
 ## 1. Deliverables
 
@@ -43,7 +43,7 @@ The first full run had **1 failure**: the API fuzz test timed out on `POST /inci
 | Check | Result |
 |---|---|
 | `pre-commit run --all-files` (ruff, ruff format, mypy strict, gitleaks, contract validation, …) | Pass |
-| `make security` (gitleaks on history, bandit, dependency audit) | Pass after marking the experiment's seeded fault schedule `nosec B311` (bandit Low; the project's convention for seeded generators). Only the accepted orjson exceptions (D-017); scikit-learn 1.10.0, scipy and threadpoolctl have no known vulnerabilities |
+| `make security` (gitleaks on history, bandit, dependency audit) | Pass after marking the experiment's seeded fault schedule `nosec B311` (bandit Low; the project's convention for seeded generators). Only the accepted exceptions: orjson (D-017) and, from CI on PR #22, pillow CVE-2026-137940 (D-047, no fix, not exposed); scikit-learn 1.10.0, scipy and threadpoolctl have no known vulnerabilities |
 | `scripts/check_traceability.py` | Pass: 25 FR + 11 NFR, 143 tests, 19 DQ scenarios |
 
 ## 3. Migration 0003 on PostgreSQL 16
@@ -104,6 +104,7 @@ The first full run had **1 failure**: the API fuzz test timed out on `POST /inci
 | D-044 | Low | Evaluation-set root causes did not match their scenarios |
 | D-045 | Medium | Grounded claims told dataset-level failures as "0 of 107 rows" |
 | D-046 | Low | Evaluation-set rebuild changed float digits (parallel sums) |
+| D-047 | Medium | New pillow advisory (no fix; via Streamlit; not exposed) failed CI security scans: time-limited exception, owner to confirm |
 
 ## 7. Observations (not defects)
 

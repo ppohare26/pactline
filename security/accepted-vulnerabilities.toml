@@ -23,3 +23,18 @@ transform/ project. The advisories need attacker-controlled input to loads (hash
 confusion; released memoryview) or to dumps (buffer overflow on crafted lists). Pactline never
 passes untrusted JSON to orjson and does not call dumps. Upgrade as soon as a fix is released.
 """
+
+[[accepted]]
+package = "pillow"
+version = "13.0.0"
+ids = ["CVE-2026-137940"]
+aliases = ["GHSA-rr9w-vmjp-9cg9"]
+added = 2026-12-21
+review_by = 2027-01-21
+reason = """
+No fixed release exists (the advisory lists no patched version). The flaw is a crash in
+PIL.ImageMath's integer divide and modulo (INT32_MIN / -1), reachable with a crafted 32-bit
+signed TIFF. Pillow is only a transitive dependency of Streamlit. Pactline never imports PIL,
+never decodes images, has no upload control, and Streamlit does not use ImageMath. Upgrade as
+soon as a fix is released.
+"""

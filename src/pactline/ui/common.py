@@ -33,10 +33,21 @@ def _cell(value: Any) -> Any:
     )
 
 
+def one_type(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Rows whose columns each hold one Arrow type: JSON objects and lists become text, and a column
+    that then mixes text with numbers or booleans becomes all text (D-048)."""
+    rows = [{k: _cell(v) for k, v in r.items()} for r in rows]
+    mixed = {
+        k
+        for k in {k for r in rows for k in r}
+        if len({type(r.get(k)) for r in rows if r.get(k) is not None}) > 1
+    }
+    return [{k: (str(v) if k in mixed and v is not None else v) for k, v in r.items()} for r in rows]
+
+
 def frame(rows: list[dict[str, Any]], **kw: Any) -> None:
     if rows:
-        rows = [{k: _cell(v) for k, v in r.items()} for r in rows]
-        st.dataframe(rows, hide_index=True, width="stretch", **kw)
+        st.dataframe(one_type(rows), hide_index=True, width="stretch", **kw)
     else:
         st.info("Nothing to show yet.", icon="ℹ️")
 

@@ -13,7 +13,7 @@ demo with its snapshot. Reviewed and tested 2026-12-22. Related: NFR-07, [SECURI
 | **Contract engine** | Contract authors (pull requests) | The warehouse | SQL injection through identifiers or values; writes through `sql` rules | Identifiers validated by lint and quoted; values bound as parameters; read-only sandbox for `sql` rules (T-SEC-001…005) |
 | **CI and release workflows** | Pull-request authors; whoever controls an action's tag | The repository token, the demo-snapshot release | A moved action tag running new code; token theft through artifacts; script injection | Every action pinned to a commit SHA, images by digest; `persist-credentials: false`; least-privilege `permissions`; no `pull_request_target`; zizmor in CI |
 | **Snapshot pipeline** | The owner (manual workflow) | Privacy (paths, names, secrets in published files) | Publishing local paths, secrets or model output | Builder audit refuses absolute local paths and stored model summaries; manifest of SHA-256s; extraction with the tarfile `data` filter; gitleaks and a pattern scan on the snapshot (§3) |
-| **Dependencies** | Upstream maintainers | Everything | Known vulnerabilities; typosquats | `uv.lock` with hashes; pip-audit with time-limited, reasoned exceptions; Dependabot during the build (removed in Stage 11) |
+| **Dependencies** | Upstream maintainers | Everything | Known vulnerabilities; typosquats | `uv.lock` with hashes; pip-audit with time-limited, reasoned exceptions; Dependabot during the build, removed in Stage 11; updates are now by hand |
 
 ## 2. Tool results
 

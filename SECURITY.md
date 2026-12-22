@@ -9,7 +9,7 @@ Please use GitHub's **private vulnerability reporting** (Security tab → *Repor
 ## Practices
 
 - No secrets in git: `.env` is ignored; gitleaks runs in pre-commit and in CI over the full history.
-- Dependencies are locked (`uv.lock`), audited with pip-audit in CI and updated by Dependabot. A known vulnerability with **no released fix** can be accepted only in [`security/accepted-vulnerabilities.toml`](security/accepted-vulnerabilities.toml), with a reason why Pactline is not exposed and a review date within about a month. `scripts/audit_dependencies.py` fails the build again as soon as a fix is published, the review date passes or the installed version changes.
+- Dependencies are locked (`uv.lock`), audited with pip-audit in CI (and `make security`), and updated by hand: nothing updates them on a schedule (Dependabot ran during the build and was removed at v1.0.0). A known vulnerability with **no released fix** can be accepted only in [`security/accepted-vulnerabilities.toml`](security/accepted-vulnerabilities.toml), with a reason why Pactline is not exposed and a review date within about a month. `scripts/audit_dependencies.py` fails the build again as soon as a fix is published, the review date passes or the installed version changes.
 
 ### Accepted vulnerabilities
 

@@ -11,7 +11,7 @@ Scope: FR-09 (replay), FR-15 (SLAs: freshness and volume), FR-21 (`pactline repl
 | Replay: re-evaluate open quarantined rows in their original batch and scope; publish once; idempotent; reconciled in one transaction | `src/pactline/engine/replay.py`, [spec §8](../specs/rule-compilation.md#8-replay-fr-09-stage-5) | Done |
 | `pactline quarantine`, `pactline replay TABLE [--batch] [--contract] [--gold]` | `src/pactline/cli_replay.py`, `src/pactline/pipelines/recovery.py` | Done |
 | SLAs: freshness (latency, simulated clock) and volume (`rowCount`); undelivered partitions | `src/pactline/monitoring/sla.py` | Done |
-| Run and check records (`ops.run_log`, `ops.check_result`); incident candidates with fingerprints | `src/pactline/monitoring/runlog.py`, [data model](../data-model.md#run-records-the-ops-schema-stage-5-until-stage-6) | Done |
+| Run and check records (`ops.run_log`, `ops.check_result`); incident candidates with fingerprints | `src/pactline/monitoring/runlog.py`, [data model](../data-model.md#run-records) | Done |
 | Contract checks as Dagster asset checks (5 per silver asset, 1 per gold contract); one enforcement path for CLI and Dagster | `src/pactline/pipelines/definitions.py`, `Pipeline.enforce` | Done |
 | Consumer contracts on gold (deferred from Stage 4) | `contracts/gold/fct_flight_cycle.odcs.yaml`, `contracts/gold/ml_rul_features.odcs.yaml`, `gold.check_contracts` | Done |
 | Fault injection, 10 scenarios (DQ-04…DQ-11, DQ-19, demo) | `src/pactline/sources/faults.py`, `--fault`, `pactline pipeline faults` | Done |

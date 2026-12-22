@@ -135,3 +135,15 @@ uv run pactline doctor               # settings, database, warehouse, contracts
 uv run pactline db current           # schema revision vs the newest this code knows
 make security                        # secrets, static analysis, workflow audit, dependency audit
 ```
+
+## 9. Troubleshooting
+
+* **`make up` fails with `password authentication failed for user "pactline"`:** the Docker volume
+  `pactline_pg_data` was created with the passwords of another `.env` (a regenerated `.env`, or a
+  second clone, since every clone uses the Compose project name `pactline`). Use the `.env` that
+  created the volume; for a second clone, set `COMPOSE_PROJECT_NAME=pactline2` so it gets its own
+  volume; or, if the metadata does not matter, erase it with `docker compose down -v` and run
+  `make up` again.
+* **The hosted demo shows old behaviour after a merge:** reboot it (§7).
+* **`make data` is slow or times out:** NASA's server is sometimes slow; run it again. Files are
+  checked against their SHA-256, so a partial download is never used.

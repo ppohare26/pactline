@@ -72,3 +72,26 @@ def test_demo_app_does_not_change_the_shared_routers(demo: Settings, settings: S
     create_app(demo)
     with TestClient(create_app(settings)) as local:
         assert local.post(f"{V1}/contracts", content="x", headers=WRITE).status_code != 404
+
+
+def test_read_only_checks_refuse_a_yaml_alias_bomb_quickly(demo_client: TestClient) -> None:
+    """D-049: validate and diff are public in the hosted demo (the draft box on the Contracts page)."""
+    import time
+
+    from tests.unit.contracts.test_loader import _alias_bomb
+
+    start = time.perf_counter()
+    v = demo_client.post(f"{V1}/contracts/validate", json={"yaml": _alias_bomb()})
+    d = demo_client.post(f"{V1}/contracts/diff", json={"old": as_yaml(readings()), "new": _alias_bomb()})
+    assert time.perf_counter() - start < 5
+    assert v.status_code == 200 and v.json()["valid"] is False and "aliases" in " ".join(v.json()["problems"])
+    assert d.status_code == 422
+
+
+def test_a_deeply_nested_document_is_a_client_error(demo_client: TestClient) -> None:
+    """D-050."""
+    deep = "a: " + "[" * 5000 + "]" * 5000
+    v = demo_client.post(f"{V1}/contracts/validate", json={"yaml": deep})
+    assert v.status_code == 200 and v.json()["valid"] is False
+    d = demo_client.post(f"{V1}/contracts/diff", json={"old": as_yaml(readings()), "new": deep})
+    assert d.status_code == 422

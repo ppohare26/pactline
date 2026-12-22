@@ -16,6 +16,7 @@ from pactline.contracts.loader import (
     load_contract,
     load_contracts,
     parse_yaml,
+    read_yaml,
     validate_document,
     validate_paths,
 )
@@ -168,3 +169,30 @@ def test_packaged_schemas_match_repo_copies() -> None:
     assert (pkg / "pactline-rule-v1.schema.json").read_bytes() == (
         ROOT / "schemas/pactline/pactline-rule-v1.schema.json"
     ).read_bytes()
+
+
+def _alias_bomb(levels: int = 9) -> str:
+    lines = ['a0: &a0 ["x","x","x","x","x","x","x","x","x","x"]']
+    lines += [f"a{i}: &a{i} [" + ",".join([f"*a{i - 1}"] * 10) + "]" for i in range(1, levels)]
+    return "\n".join(lines) + f"\nbomb: *a{levels - 1}\n"
+
+
+def test_yaml_aliases_are_refused_so_a_tiny_document_cannot_expand(tmp_path: Path) -> None:
+    """D-049: ~500 bytes of nested aliases would expand to 10^9 values."""
+    bomb = _alias_bomb()
+    assert len(bomb) < 600
+    with pytest.raises(ContractError, match="aliases"):
+        parse_yaml(bomb)
+    (tmp_path / "bomb.odcs.yaml").write_text(bomb)
+    with pytest.raises(ContractError, match="aliases"):
+        read_yaml(tmp_path / "bomb.odcs.yaml")
+
+
+def test_an_anchor_without_an_alias_still_parses() -> None:
+    assert parse_yaml("a: &x 1\nb: 2\n") == {"a": 1, "b": 2}
+
+
+def test_a_deeply_nested_document_is_invalid_yaml_not_a_crash() -> None:
+    """D-050: about 10 KB of nested brackets overflowed the parser's recursion (an API 500)."""
+    with pytest.raises(ContractError, match="nested too deeply"):
+        parse_yaml("a: " + "[" * 5000 + "]" * 5000)

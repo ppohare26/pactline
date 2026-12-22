@@ -21,7 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from pactline.contracts.diff import diff_contracts
-from pactline.contracts.loader import ContractError, known_objects, validate_document
+from pactline.contracts.loader import ContractError, known_objects, safe_yaml, validate_document
 from pactline.contracts.models import Contract
 from pactline.contracts.registry import RegistryError, parse_semver
 from pactline.engine.rules import CompileContext, compile_implicit
@@ -73,7 +73,7 @@ def _jsonable(value: Any) -> Any:
 
 def load_yaml(text: str, source: str = "request") -> dict[str, Any]:
     try:
-        doc = yaml.safe_load(text)
+        doc = safe_yaml(text)  # no aliases (D-049)
     except yaml.YAMLError as exc:
         raise ContractError(source, [f"not valid YAML: {exc}"]) from exc
     if not isinstance(doc, dict):

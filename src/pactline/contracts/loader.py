@@ -72,12 +72,36 @@ def checksum(doc: Mapping[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+class _NoAliasLoader(yaml.SafeLoader):
+    """`yaml.SafeLoader` without aliases. An alias (`*name`) re-uses a node, so a few hundred bytes
+    of nested aliases expand into billions of values ("billion laughs") once anything walks the
+    document: a public read-only route could be made to spin and exhaust memory (D-049). Contracts
+    never need aliases."""
+
+    def compose_node(self, parent: Any, index: Any) -> Any:
+        if self.check_event(yaml.AliasEvent):
+            mark = self.peek_event().start_mark  # type: ignore[no-untyped-call]
+            raise yaml.composer.ComposerError(
+                None, None, "aliases (*name) are not allowed in a contract", mark
+            )
+        return super().compose_node(parent, index)
+
+
+def safe_yaml(text: str) -> Any:
+    """Parse YAML with the safe loader and no aliases (D-049). Raises yaml.YAMLError, also for a
+    document nested too deeply for the parser's recursion (D-050)."""
+    try:
+        return yaml.load(text, Loader=_NoAliasLoader)  # noqa: S506  # nosec B506 - a SafeLoader subclass
+    except RecursionError as exc:
+        raise yaml.YAMLError("the document is nested too deeply") from exc
+
+
 def parse_yaml(text: str, source: str = "<string>") -> dict[str, Any]:
     """Parse contract YAML safely. Raises ContractError on size, syntax or shape problems."""
     if len(text.encode("utf-8")) > MAX_CONTRACT_BYTES:
         raise ContractError(source, [f"file is larger than {MAX_CONTRACT_BYTES} bytes"])
     try:
-        doc = yaml.safe_load(text)
+        doc = safe_yaml(text)
     except yaml.YAMLError as exc:
         raise ContractError(source, [f"invalid YAML: {exc}"]) from exc
     if not isinstance(doc, dict):

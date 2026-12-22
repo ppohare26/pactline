@@ -38,7 +38,7 @@ pydeck==0.9.4
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.4
 python-multipart==0.0.37
-pyyaml==6.0.4
+pyyaml==6.0.5
 referencing==0.37.0
 requests==2.34.2
 rpds-py==2026.9.1
@@ -50,5 +50,5 @@ tenacity==9.2.1
 typing-extensions==4.16.0
 typing-inspection==0.4.5
 urllib3==2.8.0
-uvicorn==0.56.0
+uvicorn==0.58.0
 websockets==17.4

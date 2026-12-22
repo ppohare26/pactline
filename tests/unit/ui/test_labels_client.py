@@ -116,3 +116,17 @@ def test_frame_cells_are_one_arrow_type() -> None:
     assert _cell({"min": 1, "max": 2}) == '{"min": 1, "max": 2}'
     assert _cell([1, 2]) == "[1, 2]"
     assert _cell(3.5) == 3.5 and _cell(None) is None and _cell("x") == "x"
+
+
+def test_a_column_mixing_objects_and_numbers_becomes_one_type() -> None:
+    """D-048 (reopened): objects became text but numbers stayed numbers, so the column still mixed."""
+    import pyarrow as pa
+
+    from pactline.ui.common import one_type
+
+    rows = one_type(
+        [{"Observed": {"mean": 1.5}, "N": 1}, {"Observed": 3, "N": 2}, {"Observed": None, "N": 3}]
+    )
+    assert [r["Observed"] for r in rows] == ['{"mean": 1.5}', "3", None]
+    assert [r["N"] for r in rows] == [1, 2, 3]  # a one-type column is left alone
+    pa.Table.from_pylist(rows)  # converts without error

@@ -118,7 +118,7 @@ is the only schedule, and it is removed in Stage 11, as the owner asked. **Pass.
 
 | ID | Severity | Finding | Status |
 |---|---|---|---|
-| D-048 | Low | UI tables logged an Arrow warning for mixed observed values (since Stage 8) | Fixed |
+| D-048 | Low | UI tables logged an Arrow warning for mixed observed values (since Stage 8) | Fixed; reopened and fixed again after merge (see defect log) |
 | D-049 | **High** | ~500-byte YAML alias bomb pinned the process through public read-only routes | Fixed |
 | D-050 | Medium | Deeply nested YAML answered 500 | Fixed |
 | D-051 | Medium | Workflows: unpinned actions and image, persisted credentials, template expansion | Fixed |

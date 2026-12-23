@@ -20,13 +20,7 @@ import typer
 from sqlalchemy import select
 
 from pactline.config import Settings, get_settings
-from pactline.contracts.loader import (
-    CONTRACT_GLOB,
-    ContractError,
-    ValidationReport,
-    read_yaml,
-    validate_document,
-)
+from pactline.contracts.loader import read_documents, validate_document
 from pactline.contracts.registry import RegistryError
 from pactline.store import db, incidents, lineage, registry
 from pactline.store.db import Role, StoreError, session
@@ -115,20 +109,11 @@ def publish(
     from pactline.cli_contracts import default_paths
 
     settings = get_settings()
-    files: list[Path] = []
-    for p in paths or default_paths(settings):
-        files += sorted(p.glob(CONTRACT_GLOB)) if p.is_dir() else [p]
+    docs, reports = read_documents(paths or default_paths(settings))
     refused = 0
     try:
         db.ready_engine(settings)
         with session(settings) as s:
-            docs: dict[Path, dict[str, Any]] = {}
-            reports: list[ValidationReport] = []
-            for f in files:
-                try:
-                    docs[f] = read_yaml(f)
-                except ContractError as exc:
-                    reports.append(ValidationReport(str(f), exc.problems, io_error=True))
             # Relationships resolve against these files and every contract already registered.
             known = registry.registered_known(s, *docs.values())
             reports += [validate_document(doc, str(f), known, f) for f, doc in docs.items()]

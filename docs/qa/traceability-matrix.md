@@ -7,7 +7,7 @@ Status values: **designed** (test case written, not implemented) · **executed**
 | Requirement | Tests | Stage | Status |
 |---|---|---|---|
 | FR-01 | T-CON-001, T-CON-002, T-CON-003, T-CON-004, T-CON-005, T-CON-006, T-PAR-001 | 1, 3 | executed (Stage 3): T-CON-001…006 pytest; T-PAR-001 parity 56/56 |
-| FR-02 | T-CON-007, T-CON-008 | 3, 6 | executed: T-CON-007 (Stage 3, file store); T-CON-008 (Stage 6: store, CLI, API, PostgreSQL trigger) |
+| FR-02 | T-CON-007, T-CON-008 | 3, 6 | executed: T-CON-007 (Stage 3, file store; since the cleanup before v1.0.0, version rules and checksums only, the store being the one registry); T-CON-008 (Stage 6: store, CLI, API, PostgreSQL trigger) |
 | FR-03 | T-DIFF-001…016, T-DIFF-017, T-GATE-001…016 | 3, 7 | executed: T-DIFF (Stage 3, plus BC-17); T-GATE (Stage 7: CI gate, objective O1) |
 | FR-04 | T-DRAFT-001, T-DRAFT-002, T-CLI-005 | 9 | executed (Stage 9): `tests/unit/ai/test_draft.py` (T-DRAFT-001, T-CLI-005), `tests/data/test_draft_real.py` (T-DRAFT-002: 21/21 FD001 sensors match the curated contract) |
 | FR-05 | T-ENG-001, T-ENG-002, T-ENG-003, T-ENG-004, T-ENG-005 | 3 | executed (Stage 3) |

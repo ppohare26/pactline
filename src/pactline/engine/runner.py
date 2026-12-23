@@ -201,9 +201,7 @@ class Engine:
             if blocking:  # schemaFailureMode = quarantineAll
                 self._quarantine_all(obj, stage, run_id, [s.key for s in blocking], result, scope)
             else:
-                self._evaluate_and_route(
-                    contract, obj, stage, rows, evaluated, run_id, watermark, result, scope
-                )
+                self._evaluate_and_route(obj, stage, rows, evaluated, run_id, watermark, result, scope)
         finally:
             for t in (stage, rows, evaluated):
                 con.execute(f"DROP TABLE IF EXISTS {q(t)}")
@@ -247,7 +245,6 @@ class Engine:
 
     def _evaluate_and_route(
         self,
-        contract: Contract,
         obj: SchemaObject,
         stage: str,
         rows: str,

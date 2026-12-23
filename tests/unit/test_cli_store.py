@@ -62,6 +62,9 @@ def test_publish_the_contracts_folder_twice_then_a_conflict(tmp_path: Path) -> N
     assert r.exit_code == EXIT_VIOLATIONS and "refused" in r.output  # T-CON-008
     path.write_text(yaml.safe_dump(contract_doc([prop("Bad")], name="x")))
     assert runner.invoke(app, ["contracts", "publish", str(path)]).exit_code == EXIT_VIOLATIONS
+    path.write_text("a: [unclosed\n")  # unreadable: reported, nothing published
+    r = runner.invoke(app, ["contracts", "publish", str(path)])
+    assert r.exit_code == EXIT_VIOLATIONS and f"invalid   {path}" in r.output
 
 
 def _incident() -> int:

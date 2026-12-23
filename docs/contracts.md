@@ -127,7 +127,7 @@ Adding or removing the label reruns the check. Run the same gate on local edits 
 * publishing an `active` version deprecates the earlier active ones; an active version cannot be edited or deleted in the database (trigger);
 * relationships resolve against the files published together and every contract already registered.
 
-The Stage 3 file-backed registry (`pactline.contracts.registry`) is kept for its version rules and tests.
+`pactline.contracts.registry` holds the version rules (MAJOR.MINOR.PATCH, `parse_semver`) that the store, the diff and the API share; the Stage 3 file-backed registry was removed before v1.0.0, so the metadata store is the only registry.
 
 ## Shipped contracts
 

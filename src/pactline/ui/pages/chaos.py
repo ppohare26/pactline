@@ -13,7 +13,7 @@ from pactline.ui.common import fetch, frame, write_note
 POLL_S = 2
 
 
-def _job_view(api: ApiClient, job: dict[str, Any]) -> None:
+def _job_view(job: dict[str, Any]) -> None:
     st.markdown(
         f"**Job {job['id']}** · {job['dq']} `{job['scenario']}` from {job['start']} · "
         f"{labels.status(job['status'])}"
@@ -111,7 +111,7 @@ def _follow(api: ApiClient, job_id: str) -> None:
     job = fetch(lambda: api.get(f"/chaos/jobs/{job_id}"))
     if job is None:
         return
-    _job_view(api, job)
+    _job_view(job)
     if job["status"] in ("succeeded", "failed") and st.session_state.get("chaos_done") != job_id:
         st.session_state["chaos_done"] = job_id
         st.rerun()  # refresh "Recent jobs" once, then the fragment idles on a finished job

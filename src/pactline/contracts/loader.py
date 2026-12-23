@@ -169,19 +169,26 @@ def load_contract(path: Path, known: Mapping[str, set[str]] | None = None) -> Co
     return report.contract
 
 
-def validate_paths(paths: Iterable[Path]) -> list[ValidationReport]:
-    """Validate files (directories are expanded to `*.odcs.yaml`), resolving relationships across
-    all of them. Unreadable files produce a report with the read error."""
+def read_documents(paths: Iterable[Path]) -> tuple[dict[Path, dict[str, Any]], list[ValidationReport]]:
+    """Read contract files (directories are expanded to `*.odcs.yaml`). Returns the documents read
+    and a report for each file that could not be read."""
     files: list[Path] = []
     for p in paths:
         files.extend(sorted(p.glob(CONTRACT_GLOB)) if p.is_dir() else [p])
     docs: dict[Path, dict[str, Any]] = {}
-    reports: list[ValidationReport] = []
+    unreadable: list[ValidationReport] = []
     for f in files:
         try:
             docs[f] = read_yaml(f)
         except ContractError as exc:
-            reports.append(ValidationReport(str(f), exc.problems, io_error=True))
+            unreadable.append(ValidationReport(str(f), exc.problems, io_error=True))
+    return docs, unreadable
+
+
+def validate_paths(paths: Iterable[Path]) -> list[ValidationReport]:
+    """Validate files (directories are expanded to `*.odcs.yaml`), resolving relationships across
+    all of them. Unreadable files produce a report with the read error."""
+    docs, reports = read_documents(paths)
     known = known_objects(docs.values())
     reports.extend(validate_document(doc, str(f), known, f) for f, doc in docs.items())
     return sorted(reports, key=lambda r: r.source)

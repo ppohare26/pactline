@@ -166,11 +166,12 @@ class Pipeline:
                     value = None
                     if f.id == "dq07-stuck-sensor" and engine:
                         value = sim.first_value(engine, STUCK_COLUMN, f.start)
-                    f = f.resolved(engine, value)
+                    out.append(f.resolved(engine, value))
                 elif f.id == "dq11-missing-engine" and sim is not None:
                     start = datetime.combine(self.as_of(f.start), datetime.min.time())
-                    f = f.resolved(sim.busiest_engine(start, start + timedelta(days=1)))
-                out.append(f)
+                    out.append(f.resolved(sim.busiest_engine(start, start + timedelta(days=1))))
+                else:
+                    out.append(f)
             self.faults, self._resolved = out, True
         return self.faults
 

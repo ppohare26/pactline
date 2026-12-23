@@ -26,11 +26,16 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 ### Changed
 - Every GitHub Action is pinned to a commit SHA and every container image used by CI to a digest; checkouts no longer keep the token (D-051).
 - Dependabot is removed: after v1.0.0 nothing in the repository runs on a schedule (owner's rule); dependencies are updated by hand.
+- Code review before v1.0.0: contract files are read by one helper (`contracts.loader.read_documents`) instead of two copies; unused parameters removed; NaN check written as `math.isnan`; no loop variable is reassigned. No behaviour change. The data model states the time-zone convention.
 - Objective O6 asks for a demo GIF instead of a demo video (owner's decision in Stage 11).
 - Dependencies: uvicorn 0.58.0, pyyaml 6.0.5, typer 0.29.5, dbt-duckdb 1.12.0 (Dependabot #16–#19).
 
+### Removed
+- The Stage 3 file-backed `ContractRegistry` (replaced by the metadata-store registry in Stage 6; only its own tests used it), and two functions nothing called (`params_snapshot`, `simulation.utc_now`). Code review before v1.0.0 ([report](docs/qa/cleanup-before-v1-qa-report.md)).
+
 ### Fixed
 - Contract YAML with aliases is refused: a ~500-byte alias bomb could pin the process through `/contracts/validate` or `/contracts/diff` (D-049). Deeply nested YAML is invalid YAML, not a 500 (D-050).
+- A chaos job is never reported as finished without its end time: the worker set the status before `ended_at` (D-057).
 - UI tables no longer log an Arrow conversion warning for a check's observed value (D-048).
 - The hosted demo showed version `0+unknown`: the version now falls back to `pyproject.toml` when the package is not installed (D-053).
 - The hosted demo no longer asks for an API key next to disabled actions; it says the demo is read-only (D-054).

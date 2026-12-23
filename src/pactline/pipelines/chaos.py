@@ -184,10 +184,12 @@ class ChaosLab:
             keys = [(p.batch_id, spec.parse_batch(p.batch_id)) for p in parts if p.source == spec.name]
             job.affected = [batch for batch, key in keys if key is not None and fault.covers(spec, key)]
             job.incident_ids = sorted({i for p in parts if p.record for i in p.record.opened})
-            job.status = "succeeded"
+            status = "succeeded"
         except Exception as exc:  # the job reports any failure; the API stays up
-            job.status, job.error = "failed", f"{type(exc).__name__}: {exc}"
+            job.error = f"{type(exc).__name__}: {exc}"
+            status = "failed"
             log.exception("chaos job failed", extra={"job": job.id, "scenario": job.scenario})
-        finally:
-            job.ended_at = datetime.now(UTC)
+        # The status goes last: a reader that sees a finished job also sees its end time (D-057).
+        job.ended_at = datetime.now(UTC)
+        job.status = status
         log.info("chaos job finished", extra={"job": job.id, "status": job.status})

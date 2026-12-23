@@ -21,7 +21,7 @@ from pactline.contracts.loader import (
     validate_paths,
 )
 from pactline.contracts.models import SchemaFailureMode, Severity
-from pactline.contracts.registry import ContractRegistry, RegistryError
+from pactline.contracts.registry import RegistryError, parse_semver
 from tests.engine_helpers import contract_doc, make_contract, prop
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -119,37 +119,11 @@ def test_checksum_ignores_formatting(tmp_path: Path) -> None:  # T-CON-007
     assert checksum(changed) != checksum(doc)
 
 
-def test_registry_versions_are_immutable(tmp_path: Path) -> None:  # T-CON-007 (file store)
-    reg = ContractRegistry(tmp_path)
-    v1 = make_contract(_doc())
-    first = reg.register(v1)
-    assert first.created and reg.register(v1).created is False  # idempotent
-    tampered = copy.deepcopy(_doc())
-    tampered["schema"][0]["properties"][0]["required"] = False
-    with pytest.raises(RegistryError, match="immutable"):
-        reg.register(make_contract(tampered))
-    older = contract_doc([prop("id", "VARCHAR")], version="0.9.0")
-    with pytest.raises(RegistryError, match="not newer"):
-        reg.register(make_contract(older))
-    v2 = contract_doc([prop("id", "VARCHAR")], version="1.1.0")
-    reg.register(make_contract(v2))
-    assert reg.versions("test-t") == ["1.0.0", "1.1.0"]
-    assert reg.get("test-t", "1.0.0").checksum == v1.checksum
-    with pytest.raises(RegistryError, match="not registered"):
-        reg.get("test-t", "9.9.9")
-    with pytest.raises(RegistryError, match=r"MAJOR\.MINOR\.PATCH"):
-        reg.register(make_contract(contract_doc([prop("id", "VARCHAR")], version="2.0")))
-
-
-def test_registry_detects_tampering(tmp_path: Path) -> None:
-    reg = ContractRegistry(tmp_path)
-    reg.register(make_contract(_doc()))
-    stored = tmp_path / "test-t" / "1.0.0.json"
-    stored.write_text(stored.read_text().replace('"required": true', '"required": false'))
-    with pytest.raises(RegistryError, match="checksum"):
-        reg.get("test-t", "1.0.0")
-    with pytest.raises(RegistryError, match="registry key"):
-        reg.versions("../escape")
+def test_versions_are_semver() -> None:  # T-CON-007; the store's rules: tests/unit/store/test_registry.py
+    assert parse_semver("1.10.0") > parse_semver("1.9.3")
+    for bad in ("2.0", "01.0.0", "1.0.0-rc1", "v1.0.0"):
+        with pytest.raises(RegistryError, match=r"MAJOR\.MINOR\.PATCH"):
+            parse_semver(bad)
 
 
 def test_severity_defaults() -> None:

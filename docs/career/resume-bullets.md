@@ -22,8 +22,8 @@ PostgreSQL, Dagster, dbt, FastAPI, Streamlit) · github.com/ppohare26/pactline
   claims) and reported the miss against the 90% target.
 - Shipped a read-only hosted demo (Streamlit Community Cloud, $0) from a SHA-256-pinned snapshot,
   with write routes removed at the router level; 227 MB for 5 concurrent sessions.
-- Ran the project as staged releases with a QA gate per stage: 857 automated tests,
-  95% coverage (lines and branches), 56 logged defects with root causes, 15 architecture decision records.
+- Ran the project as staged releases with a QA gate per stage: 858 automated tests,
+  95% coverage (lines and branches), 57 logged defects with root causes, 15 architecture decision records.
 
 ## Shorter version (one line each)
 

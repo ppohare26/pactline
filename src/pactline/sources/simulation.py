@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import threading
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 
@@ -344,7 +344,3 @@ class Simulation:
 def get_simulation(cmapss_dir: str, config: SimConfig) -> Simulation:
     """One plan per process and configuration (building it takes about a second)."""
     return Simulation(Path(cmapss_dir), config)
-
-
-def utc_now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)

@@ -13,6 +13,7 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+import math
 from collections.abc import Iterator
 from datetime import date, datetime
 from decimal import Decimal
@@ -386,7 +387,7 @@ def _cell(v: Any) -> Any:
         return v.isoformat()
     if isinstance(v, Decimal):
         return float(v)
-    if isinstance(v, float) and v != v:  # NaN is not JSON
+    if isinstance(v, float) and math.isnan(v):  # NaN is not JSON
         return None
     if isinstance(v, list | tuple):
         return [_cell(x) for x in v]
@@ -640,12 +641,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.chaos = ChaosLab(app.state.settings)
     demo = app.state.settings.env is Environment.DEMO
     for router in (health, catalog, runs, quarantine, incident_routes, lineage_routes, chaos_routes):
-        if demo:
-            # Demo mode is read-only by construction: routes that need the API key are not mounted,
-            # so they are absent from the router and the OpenAPI document and answer 404
-            # (T-API-005). A filtered copy keeps the module-level routers intact for other apps.
-            router = _read_only(router)
-        app.include_router(router, prefix=PREFIX)
+        # Demo mode is read-only by construction: routes that need the API key are not mounted,
+        # so they are absent from the router and the OpenAPI document and answer 404
+        # (T-API-005). A filtered copy keeps the module-level routers intact for other apps.
+        app.include_router(_read_only(router) if demo else router, prefix=PREFIX)
 
     @app.exception_handler(ApiError)
     def api_error(_r: Request, exc: ApiError) -> JSONResponse:

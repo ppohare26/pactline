@@ -9,7 +9,7 @@ evaluated frame in the single-pass query; helper window expressions they need ar
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Mapping
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -204,7 +204,3 @@ def duration_minutes(value: str) -> int:
 def require_numeric(ctx: CompileContext, rule_id: str, col: str) -> None:
     if ctx.types[col] not in NUMERIC:
         raise CompileError(f"{rule_id}: column {col!r} must be numeric (is {ctx.types[col]})")
-
-
-def params_snapshot(params: Params) -> Mapping[str, Any]:
-    return dict(params.values)

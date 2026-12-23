@@ -6,6 +6,8 @@
 
 ### Bronze, silver, quarantine
 
+**Time zone.** Every warehouse timestamp is UTC, stored as DuckDB `TIMESTAMP` (no zone): the simulator, the work orders and the audit columns use UTC, and weather is requested from Open-Meteo in GMT. The metadata store (§2) keeps zone-aware timestamps (`TIMESTAMPTZ` on PostgreSQL; UTC restored on read from SQLite).
+
 | Schema | Tables | Extra columns |
 |---|---|---|
 | `bronze` | `engine_telemetry`, `asset_registry`, `work_orders`, `weather_hourly` | `_batch_id`, `_source_file`, `_ingested_at`, `_row_hash` |

@@ -41,7 +41,7 @@ A data producer renames a column, switches a sensor to Celsius or ships a new ca
 | Effect of skipping enforcement on a downstream RUL model | RMSE **+0.21 cycles** (about 1%): small, and reported as measured | [RUL experiment](docs/qa/rul-experiment.md) |
 | Fresh clone to the first demo incident | **2 min 4 s** (target < 15 min) | [Performance report §5](docs/qa/performance-report.md#5-nfr-10-clone-to-first-demo-incident--15-minutes-t-nfr-003) |
 | Hosted demo memory, 5 concurrent sessions | **227 MB** (limit ~2.7 GB) | [Performance report §4](docs/qa/performance-report.md#4-hosted-demo-memory-community-cloud-limit-27-gb) |
-| Tests | **857** passing (832 unit, property and design + 16 integration + 9 browser), **95%** coverage (lines and branches) | [Stage 11 QA](docs/qa/stage-11-qa-report.md) |
+| Tests | **858** passing (833 unit, property and design + 16 integration + 9 browser), **95%** coverage (lines and branches) | [Pre-release QA](docs/qa/cleanup-before-v1-qa-report.md) |
 | Cost | **$0**: no paid service, trial or card | [Cost audit](docs/qa/stage-10-qa-report.md#5-nfr-01-cost-audit-t-nfr-008) |
 
 ## Architecture

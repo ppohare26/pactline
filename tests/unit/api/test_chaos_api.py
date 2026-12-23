@@ -149,6 +149,26 @@ def test_a_failing_job_reports_its_error(settings: Settings) -> None:
         assert job["ended_at"] is not None
 
 
+@pytest.mark.parametrize("fail", [True, False])
+def test_a_job_looks_finished_only_once_it_has_an_end_time(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, fail: bool
+) -> None:
+    """D-057: the API polls jobs from another thread, so `status` must change last."""
+    seen: list[tuple[str, bool]] = []
+
+    class Spy(chaos.ChaosJob):
+        def __setattr__(self, name: str, value: Any) -> None:
+            super().__setattr__(name, value)
+            if name in ("status", "ended_at"):
+                seen.append((self.status, self.ended_at is not None))
+
+    monkeypatch.setattr(chaos, "ChaosJob", Spy)
+    lab = ChaosLab(settings, lambda s, faults: FakePipe(faults, None, fail))  # type: ignore[arg-type,return-value]
+    job = lab.start("dq06-unit-switch", wait=True)
+    assert job.status == ("failed" if fail else "succeeded")
+    assert all(ended for status, ended in seen if status in ("succeeded", "failed"))
+
+
 def test_unknown_job(client: TestClient) -> None:
     assert client.get(f"{V1}/chaos/jobs/0123456789ab").status_code == 404
     assert client.get(f"{V1}/chaos/jobs/not-a-job").status_code == 422

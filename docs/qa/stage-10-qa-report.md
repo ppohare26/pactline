@@ -16,7 +16,7 @@
   - Snapshot builds are published under a new asset name each time, not overwritten (D-052).
   - `make demo-quick` was not built, because NFR-10 passed (2 min 4 s).
   - The four Dependabot bumps are included in this PR rather than merged separately.
-- **Verdict:** **Pass.** No open Critical or High defects. 5 defects found (D-048…D-052), all fixed: 1 High (D-049, a YAML alias bomb on the public read-only routes), 3 Medium, 1 Low. NFR-03, NFR-04, NFR-10 and NFR-01 pass. One check is not executed and depends on the owner: the deployed demo after sleep and wake (§3 #8), the stage's "done when" condition. One Python 3.13 failure was not reproduced and not identified (§2).
+- **Verdict:** **Pass.** No open Critical or High defects. 5 defects found (D-048…D-052), all fixed: 1 High (D-049, a YAML alias bomb on the public read-only routes), 3 Medium, 1 Low. NFR-03, NFR-04, NFR-10 and NFR-01 pass. The deployed demo's sleep/wake check (§3 #8), the stage's "done when" condition, was closed by the owner on 2026-12-24 (see §3 #8). One Python 3.13 failure was not reproduced and not identified (§2).
 
 ## 1. Deliverables
 
@@ -71,7 +71,7 @@
 | 6 | A snapshot that is missing or not pinned | A message, not a traceback | Pass (AppTest) |
 | 7 | Every write route in demo mode with a valid key | 404 | Pass: 6 of 6 |
 | 9 | Deployed demo (https://pactline-mtqdd45que9rvpn3tacjn3.streamlit.app), all 7 pages in Chromium | Banner, no exception, released snapshot | Pass: snapshot built 2026-12-22 18:01:17 UTC by the workflow; loaded in 9 s; D-053 and D-054 found and fixed |
-| 8 | Sleep and wake on Community Cloud | Same snapshot downloaded and verified on wake | **Not executed:** needs the owner's deployment. Locally, a restart with an empty cache downloads and verifies again (`test_fetch_downloads_the_pinned_asset`); the app keeps no state |
+| 8 | Sleep and wake on Community Cloud | Same snapshot downloaded and verified on wake | **Pass, closed by the owner 2026-12-24.** The app never showed the sleep page: about two days after the reboot of 2026-12-22 it was still awake (a public link keeps getting visits). The owner accepted the cold start instead: a reboot is the same path as a wake (new container, snapshot downloaded and its SHA-256 verified), and all 7 pages passed after the reboot on 2026-12-22 and again on 2026-12-24 with the same snapshot. Locally, `test_fetch_downloads_the_pinned_asset` covers it; the app keeps no state |
 
 ## 4. Performance, security and usability
 
@@ -141,8 +141,8 @@ Full entries in the [defect log](defect-log.md). **No open Critical or High defe
   work.
 * **NFR-10 depends on NASA's server:** 65 s today, but 17 minutes once in Stage 4. The hosted
   demo shows an incident with no install.
-* **Sleep and wake on Community Cloud** (§3 #8) can only be checked after the owner deploys it.
-  It is the stage's "done when" condition, so it stays open until then.
+* **Sleep and wake on Community Cloud** (§3 #8): closed by the owner on 2026-12-24 on the
+  evidence of the cold start (the app had not fallen asleep).
 * **The pinned snapshot is this QA build.** Its asset is published by the first run of the Demo
   snapshot workflow after merge, which also prints a new pin for a one-line PR. Until then the
   deployed demo shows "could not be loaded" (check 6).

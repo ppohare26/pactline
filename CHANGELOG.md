@@ -4,6 +4,10 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-24
+
+Stages 9–11, a code review and the closing of Stage 10. The project is finished: nothing runs on a schedule and nothing costs money; every run is started by hand.
+
 ### Added
 - **Stage 9: AI features** (FR-04, FR-16, FR-20, FR-25, ADR-0014).
   - Anomaly detection (FR-16): each telemetry batch is profiled (null rate per column, mean of each varying sensor, distinct rows) and judged against the last 168 batches with median ± 3.5·MAD after 14 batches of history. An anomaly is a `warning` check of kind `anomaly` and a **medium** incident; it never quarantines. Migration `0003_anomaly_checks`. `pactline anomalies study` measures the false-positive rate (0.48% of clean hours; `docs/qa/anomaly-study.md`). Settings `PACTLINE_ANOMALY_ENABLED`, `_K`, `_WINDOW`, `_MIN_HISTORY`.
@@ -117,6 +121,7 @@ The MVP milestone (Stages 1–5): contracts are designed, validated, diffed and 
 ### Security
 - orjson 3.13.0 advisories (PYSEC-2026-4403…4406) have no fix yet; accepted until 2027-01-11 after an exposure review (D-017). The dependency audit now runs through `scripts/audit_dependencies.py`, which fails again as soon as a fix is published or the exception expires.
 
-[Unreleased]: https://github.com/ppohare26/pactline/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/ppohare26/pactline/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/ppohare26/pactline/compare/v0.5.0...v1.0.0
 [0.5.0]: https://github.com/ppohare26/pactline/compare/v0.1.0...v0.5.0
 [0.1.0]: https://github.com/ppohare26/pactline/releases/tag/v0.1.0

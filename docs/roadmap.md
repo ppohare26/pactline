@@ -2,7 +2,7 @@
 
 Effort in focused days (~6 h). Every stage starts with a plan for owner approval and ends with the QA gate in the [master test plan](qa/master-test-plan.md#1-scope-and-approach).
 
-**Milestones:** `v0.1.0` MVP = Stages 1–5 · `v0.5.0` usable platform = Stages 6–8 · `v1.0.0` = Stages 9–11 (released 2026-12-24)
+**Milestones:** `v0.1.0` MVP = Stages 1–5 · `v0.5.0` usable platform = Stages 6–8 · `v1.0.0` = Stages 9–11 (released 2026-12-25)
 
 | Stage | Scope | Estimate | Status |
 |---|---|---|---|

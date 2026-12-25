@@ -3,7 +3,7 @@
 - **Release:** `v1.0.0` = Stages 9–11 plus the code review before v1.0.0 ([report](cleanup-before-v1-qa-report.md)). Approved by the owner on 2026-12-24, together with closing Stage 10.
 - **Changes in this pull request:** release bookkeeping only; no code changes.
   - Package version 0.5.0 → **1.0.0** (`pyproject.toml`, `uv.lock`).
-  - CHANGELOG: the `[Unreleased]` entries become `[1.0.0] - 2026-12-24`, with a compare link.
+  - CHANGELOG: the `[Unreleased]` entries become `[1.0.0] - 2026-12-25` (the release PR merged on 2026-12-25; it first said 2026-12-24), with a compare link.
   - Roadmap: Stages 10 and 11 **Done**.
   - Stage 10 report: the sleep/wake check (§3 #8) closed (below).
   - Stage 11 report: open items closed.

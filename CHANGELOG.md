@@ -4,7 +4,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-24
+## [1.0.0] - 2026-12-25
 
 Stages 9–11, a code review and the closing of Stage 10. The project is finished: nothing runs on a schedule and nothing costs money; every run is started by hand.
 

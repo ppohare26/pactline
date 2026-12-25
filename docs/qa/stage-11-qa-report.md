@@ -97,8 +97,8 @@ No open Critical or High defects. Details are in the [defect log](defect-log.md)
 
 ## 7. Open items
 
-- **Stage 10 "done when":** the owner reports the hosted demo's sleep/wake check (about 12 h idle, then wake). Every page is then checked again on the live app.
-- **v1.0.0 release:** a separate pull request (version 1.0.0, CHANGELOG `[1.0.0]`, roadmap Done), then the `v1.0.0` tag and a GitHub Release page. It needs the owner's approval and the item above first.
+- **Stage 10 "done when":** closed 2026-12-24 (Stage 10 report §3 #8); all 7 live pages checked again.
+- **v1.0.0 release:** approved by the owner 2026-12-24; see the [release QA report](release-v1.0.0-qa-report.md).
 - **After this merges:** no reboot of the hosted app is needed. The only code change is the docstring of `src/pactline/pipelines/__init__.py`, which changes no behaviour (the API imports the package, so a reboot would only refresh that text).
 
 ## 8. Verdict

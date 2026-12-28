@@ -77,7 +77,9 @@ The prompt contains structured incident metadata only, never data rows. The mode
 JSON claims, each citing fact paths; a checker drops any claim that cites a missing fact or
 states a number that does not match. If nothing grounded is left, the deterministic template is
 shown. The best local model reached 89.6% grounded claims against a 90% target. I reported the
-miss rather than move the target, and ungrounded claims are never shown.
+miss rather than move the target, and ungrounded claims are never shown. After v1.0, a worked
+example per check kind took it to 96.0%; the first try scored 99% but I rejected it, because
+reading the claims showed six that were grounded yet misleading.
 
 **Did enforcement actually matter downstream?**
 I measured it: a remaining-useful-life model trained on data with the faults released to gold

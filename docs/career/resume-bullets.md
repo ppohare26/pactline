@@ -18,8 +18,9 @@ PostgreSQL, Dagster, dbt, FastAPI, Streamlit) · github.com/ppohare26/pactline
   0.48% false positives on clean history), incidents with lineage blast radius, and alerting with
   rate limits; caught 13 of 13 injected data-quality faults.
 - Integrated a local LLM (4B, Ollama) for incident summaries with a grounding checker that drops
-  any claim not backed by run metadata; evaluated on 28 labelled incidents (89.6% grounded
-  claims) and reported the miss against the 90% target.
+  any claim not backed by run metadata; evaluated on 28 labelled incidents; raised grounded
+  claims from 89.6% to 96.0% (target 90%) with per-check-kind worked examples, every kept claim
+  reviewed by hand.
 - Shipped a read-only hosted demo (Streamlit Community Cloud, $0) from a SHA-256-pinned snapshot,
   with write routes removed at the router level; 227 MB for 5 concurrent sessions.
 - Ran the project as staged releases with a QA gate per stage: 858 automated tests,

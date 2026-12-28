@@ -11,4 +11,3 @@ Ideas land here instead of in the v1.0 requirements, to protect the frozen scope
 | Multi-tenant auth / RBAC | Single-user portfolio project |
 | Contract marketplace / catalogue integration | Out of scope |
 | Learned (not configured) regime clustering for conditional ranges | v1 uses declared regime cases |
-| Summaries that always say what failed: a worked example per check kind, a held-out evaluation set, or a larger model | `qwen3:4b` reaches 89.6% grounded claims; on 6 of 28 items the claim saying what failed is dropped ([evaluation](qa/ai-evaluation.md)). Larger models do not fit the 8 GB budget beside the pipeline |

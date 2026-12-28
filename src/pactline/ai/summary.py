@@ -39,6 +39,12 @@ what is downstream.
 How bad: when checks[0].detail is given, state it (it says what was observed against what was
 expected); otherwise the failing rows out of the rows in the batch.
 
+Say what failed the way its check kind (checks[0].kind) allows. Examples:
+KIND_EXAMPLES_PLACEHOLDER
+When checks[0].detail is given, say what failed with the detail, as these examples do.
+Only a "rule" check counts failing rows: never write "N of M rows" for any other kind.
+A freshness value is an age in hours, never a number of rows or events.
+
 Rules:
 - "cites" lists the fact paths a claim uses: only the path, the text left of the colon.
 - Every number, name (asset, rule, batch) and state (open, acknowledged, resolved) in a claim
@@ -59,7 +65,27 @@ Example reply:
 EXAMPLE_REPLY_PLACEHOLDER
 
 Reply with JSON only."""
-SYSTEM_PROMPT = SYSTEM_PROMPT.replace("EXAMPLE_REPLY_PLACEHOLDER", json.dumps(EXAMPLE_REPLY))
+# What-failed claims by check kind (fictional facts): copying the one row-rule example above made
+# the model write "0 of 107 rows" for checks that count no rows (ai-evaluation.md, known limit).
+KIND_EXAMPLES = [
+    ("rule", {"text": "pump_readings.flow:range failed on silver/pump_readings for 12 of 300 rows in batch "
+              "PR-20250101T04.", "cites": ["incident.rule", "incident.asset", "checks[0].failed_rows",
+              "checks[0].run.rows_in", "checks[0].run.batch_id"]}),
+    ("volume (sla) without a detail", {"text": "pump_volume failed on silver/pump_readings: 900 rows arrived, "
+                                       "above the expected 10 to 500.", "cites": ["incident.rule",
+                                       "incident.asset", "checks[0].observed", "checks[0].threshold"]}),
+    ("freshness (sla)", {"text": "pump_freshness failed on silver/pump_readings: newest event_time = "
+                         "2025-01-01 03:00:00, as of 2025-01-01 09:00 UTC.", "cites": ["incident.rule",
+                         "incident.asset", "checks[0].detail"]}),
+    ("anomaly", {"text": "anomaly:mean:flow failed on silver/pump_readings: mean:flow = 3.2, expected 7.1 to "
+                 "9.4.", "cites": ["incident.rule", "incident.asset", "checks[0].detail"]}),
+    ("schema", {"text": "pump_readings.flow:schema.missing_required failed on silver/pump_readings in batch "
+                "PR-20250101T05: column 'flow' is missing.", "cites": ["incident.rule",
+                "incident.asset", "checks[0].detail", "checks[0].run.batch_id"]}),
+]  # fmt: skip
+SYSTEM_PROMPT = SYSTEM_PROMPT.replace("EXAMPLE_REPLY_PLACEHOLDER", json.dumps(EXAMPLE_REPLY)).replace(
+    "KIND_EXAMPLES_PLACEHOLDER", "\n".join(f"- {kind}: {json.dumps(claim)}" for kind, claim in KIND_EXAMPLES)
+)
 
 
 class ModelClaim(BaseModel):

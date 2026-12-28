@@ -30,7 +30,7 @@ def _seq(impl: Mapping[str, Any]) -> tuple[tuple[str, ...], str]:
 def _monotonic(ctx: CompileContext, rule: QualityRule, impl: Mapping[str, Any]) -> list[RowRule]:
     part, order = _seq(impl)
     col = impl["column"]
-    lag = ctx.helper(1, f"lag({q(col)}) OVER {ctx.window(part, order)}")
+    lag = ctx.shared(1, f"lag({q(col)}) OVER {ctx.window(part, order)}")
     op = "<=" if impl.get("strict", True) else "<"
     pred = f"{f(col)} {op} _f.{lag.name}"
     return [RowRule(rule.id, rule.id, "monotonic", rule.severity, pred, [lag])]
@@ -40,7 +40,7 @@ def _max_gap(ctx: CompileContext, rule: QualityRule, impl: Mapping[str, Any]) ->
     part, order = _seq(impl)
     col = impl["column"]
     require_numeric(ctx, rule.id, col)
-    lag = ctx.helper(1, f"lag({q(col)}) OVER {ctx.window(part, order)}")
+    lag = ctx.shared(1, f"lag({q(col)}) OVER {ctx.window(part, order)}")
     pred = f"{f(col)} - _f.{lag.name} > {ctx.params.add(impl['maxGap'])}"
     return [RowRule(rule.id, rule.id, "maxGap", rule.severity, pred, [lag])]
 
@@ -58,7 +58,7 @@ def _rate_of_change(ctx: CompileContext, rule: QualityRule, impl: Mapping[str, A
     helpers: list[Helper] = []
     preds: list[str] = []
     if "maxAbsDelta" in impl:
-        lag = ctx.helper(1, f"lag({q(col)}) OVER {w}")
+        lag = ctx.shared(1, f"lag({q(col)}) OVER {w}")
         helpers.append(lag)
         preds.append(f"abs({f(col)} - _f.{lag.name}) > {ctx.params.add(impl['maxAbsDelta'])}")
     if "relativeFactor" in impl:
@@ -82,6 +82,8 @@ def _stuck_value(ctx: CompileContext, rule: QualityRule, impl: Mapping[str, Any]
     the previous one; every row of a run of `minRunLength` or more fails, reported per column.
 
     Run length = (position where the next run starts - 1) - (position where this run started) + 1.
+    Both positions are found with `last_value`/`first_value ... IGNORE NULLS` over the start
+    positions, about twice as fast as the equivalent framed `max`/`min` (performance report §2).
     Every expression uses the same partition and order, so DuckDB sorts the frame once for all
     columns instead of once per column (D-007, NFR-03)."""
     part, order = _seq(impl)
@@ -99,13 +101,13 @@ def _stuck_value(ctx: CompileContext, rule: QualityRule, impl: Mapping[str, Any]
     for col in impl["columns"]:
         require_numeric(ctx, rule.id, col)
         c = q(col)
+        # A run starts where the value or the previous one is NULL, or it moved by more than `tol`.
         starts = ctx.helper(
-            1,
-            f"CASE WHEN {c} IS NULL OR lag({c}) OVER {w} IS NULL "
-            f"OR abs({c} - lag({c}) OVER {w}) > {tol} THEN 1 ELSE 0 END",
+            1, f"CASE WHEN coalesce(abs({c} - lag({c}) OVER {w}) > {tol}, TRUE) THEN 1 ELSE 0 END"
         )
-        first = ctx.helper(2, f"max(CASE WHEN {q(starts.name)} = 1 THEN {q(pos.name)} END) OVER {before}")
-        nxt = ctx.helper(2, f"min(CASE WHEN {q(starts.name)} = 1 THEN {q(pos.name)} END) OVER {after}")
+        start_pos = f"CASE WHEN {q(starts.name)} = 1 THEN {q(pos.name)} END"
+        first = ctx.helper(2, f"last_value({start_pos} IGNORE NULLS) OVER {before}")
+        nxt = ctx.helper(2, f"first_value({start_pos} IGNORE NULLS) OVER {after}")
         run = f"(coalesce(_f.{nxt.name} - 1, _f.{size.name}) - _f.{first.name} + 1)"
         pred = f"{f(col)} IS NOT NULL AND {run} >= {min_run}"
         out.append(

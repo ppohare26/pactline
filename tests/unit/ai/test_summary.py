@@ -157,3 +157,28 @@ def test_template_variants() -> None:
     assert all(c.grounded for c in s.claims) and s.fallback_reason == "model disabled"
     many = {**FACTS, "checks": [], "blast_radius": {"count": 10, "assets": ["gold/a", "gold/b"]}}
     assert template_summary(many).claims[-1].text.endswith("gold/a, gold/b and 8 more.")
+
+
+def test_each_kind_example_in_the_prompt_is_grounded() -> None:
+    """The worked examples must pass the checker, or the prompt teaches claims that get dropped."""
+    from pactline.ai.grounding import check_claim
+    from pactline.ai.summary import KIND_EXAMPLES, SYSTEM_PROMPT
+
+    base = {"incident.asset": "silver/pump_readings", "checks[0].run.batch_id": "PR-20250101T04"}
+    facts = {
+        "rule": {**base, "incident.rule": "pump_readings.flow:range", "checks[0].failed_rows": 12,
+                 "checks[0].run.rows_in": 300},
+        "volume (sla) without a detail": {**base, "incident.rule": "pump_volume", "checks[0].observed": 900,
+                                          "checks[0].threshold[0]": 10, "checks[0].threshold[1]": 500},
+        "freshness (sla)": {**base, "incident.rule": "pump_freshness",
+                            "checks[0].detail": "newest event_time = 2025-01-01 03:00:00, as of 2025-01-01 09:00 UTC"},
+        "anomaly": {**base, "incident.rule": "anomaly:mean:flow",
+                    "checks[0].detail": "mean:flow = 3.2, expected 7.1 to 9.4"},
+        "schema": {**base, "incident.rule": "pump_readings.flow:schema.missing_required",
+                   "checks[0].detail": "column 'flow' is missing", "checks[0].run.batch_id": "PR-20250101T05"},
+    }  # fmt: skip
+    assert [k for k, _ in KIND_EXAMPLES] == list(facts)
+    for kind, claim in KIND_EXAMPLES:
+        c = check_claim(claim["text"], claim["cites"], facts[kind])
+        assert c.grounded, (kind, c.reason)
+        assert claim["text"] in SYSTEM_PROMPT

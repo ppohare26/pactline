@@ -37,11 +37,11 @@ A data producer renames a column, switches a sensor to Celsius or ships a new ca
 | Injectable data-quality faults detected as specified | **13 / 13** | [Stage 8 QA, T-CHAOS-001](docs/qa/stage-8-qa-report.md) |
 | Engine throughput: 5M telemetry rows, 78 rules, DuckDB capped at 1.5 GB, M2 8 GB | **95 s** median of 4 runs (target < 120 s); peak 1.9 GiB | [Performance report](docs/qa/performance-report.md) |
 | Anomaly false positives on clean history | **0.48%** of hours | [Anomaly study](docs/qa/anomaly-study.md) |
-| Model summary claims that pass the grounding check | **89.6%** (target 90%, missed and reported); ungrounded claims are never shown | [AI evaluation](docs/qa/ai-evaluation.md) |
+| Model summary claims that pass the grounding check | **96.0%** (target 90%; 89.6% at v1.0, raised after v1.0 with a worked example per check kind); ungrounded claims are never shown | [AI evaluation](docs/qa/ai-evaluation.md) |
 | Effect of skipping enforcement on a downstream RUL model | RMSE **+0.21 cycles** (about 1%): small, and reported as measured | [RUL experiment](docs/qa/rul-experiment.md) |
 | Fresh clone to the first demo incident | **2 min 4 s** (target < 15 min) | [Performance report §5](docs/qa/performance-report.md#5-nfr-10-clone-to-first-demo-incident--15-minutes-t-nfr-003) |
 | Hosted demo memory, 5 concurrent sessions | **227 MB** (limit ~2.7 GB) | [Performance report §4](docs/qa/performance-report.md#4-hosted-demo-memory-community-cloud-limit-27-gb) |
-| Tests | **858** passing (833 unit, property and design + 16 integration + 9 browser), **95%** coverage (lines and branches) | [Pre-release QA](docs/qa/cleanup-before-v1-qa-report.md) |
+| Tests | **874** passing (849 unit, property and design + 16 integration + 9 browser), **95%** coverage (lines and branches) | [v1.1.0 release QA](docs/qa/release-v1.1.0-qa-report.md) |
 | Cost | **$0**: no paid service, trial or card | [Cost audit](docs/qa/stage-10-qa-report.md#5-nfr-01-cost-audit-t-nfr-008) |
 
 ## Architecture

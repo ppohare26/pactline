@@ -4,7 +4,16 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
+Improvements after v1.0 from the future-work list: faster stuck-value rules, a direction check for summary claims and per-check-kind worked examples that bring summaries to the 90% grounding target; also the `dev` branch workflow and two maintenance fixes. Nothing new runs on its own or costs money.
+
+### Added
+- Summary prompt: a worked "what failed" claim per check kind (row rule, volume, freshness, anomaly, schema), each tested against the grounding check. `qwen3:4b` on the 28 labelled incidents: grounded claims 89.6% → **96.0%** (target 90% met), recall 84% → 92%, every summary says what failed (was 22 of 28); every kept claim read by hand ([evaluation](docs/qa/ai-evaluation.md#after-v10-a-worked-example-per-check-kind-2026-12-28)).
+- Summary grounding rule 6: a claim that says a cited check is "above" or "below" its threshold must agree with the observed value and threshold (number, `[low, high]` or `{lower, upper}`). Re-checked on 402 saved claims and a live 28-item run: it drops only the known wrong-direction claim (ADR-0014, [evaluation](docs/qa/ai-evaluation.md#after-v10-direction-words-2026-12-28)).
+
 ### Changed
+- The stuck-value rule finds run boundaries with `last_value`/`first_value ... IGNORE NULLS` and reads `lag` once per sensor; sequence rules share identical `lag` expressions. Same results (checked row by row at 200k and 2M rows and by a new property test against a plain-Python definition); about 16% faster at 2M and 5M rows (medians), with half the CPU for the stuck-value step and 25% less spill ([performance report §6](docs/qa/performance-report.md#6-after-v10-cheaper-stuck-value-runs-2026-12-28)).
 - Work happens on a long-lived `dev` branch; `main` holds released code and changes only through a pull request from `dev` (CONTRIBUTING). CI also runs on pushes to `dev`. Pull requests are merged with a merge commit only.
 
 ### Fixed
@@ -130,7 +139,8 @@ The MVP milestone (Stages 1–5): contracts are designed, validated, diffed and 
 ### Security
 - orjson 3.13.0 advisories (PYSEC-2026-4403…4406) have no fix yet; accepted until 2027-01-11 after an exposure review (D-017). The dependency audit now runs through `scripts/audit_dependencies.py`, which fails again as soon as a fix is published or the exception expires.
 
-[Unreleased]: https://github.com/ppohare26/pactline/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/ppohare26/pactline/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/ppohare26/pactline/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/ppohare26/pactline/compare/v0.5.0...v1.0.0
 [0.5.0]: https://github.com/ppohare26/pactline/compare/v0.1.0...v0.5.0
 [0.1.0]: https://github.com/ppohare26/pactline/releases/tag/v0.1.0

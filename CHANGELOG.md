@@ -4,6 +4,9 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+- Summary grounding rule 6: a claim that says a cited check is "above" or "below" its threshold must agree with the observed value and threshold (number, `[low, high]` or `{lower, upper}`). Re-checked on 402 saved claims and a live 28-item run: it drops only the known wrong-direction claim (ADR-0014, [evaluation](docs/qa/ai-evaluation.md#after-v10-direction-words-2026-12-28)).
+
 ### Changed
 - The stuck-value rule finds run boundaries with `last_value`/`first_value ... IGNORE NULLS` and reads `lag` once per sensor; sequence rules share identical `lag` expressions. Same results (checked row by row at 200k and 2M rows and by a new property test against a plain-Python definition); about 16% faster at 2M and 5M rows (medians), with half the CPU for the stuck-value step and 25% less spill ([performance report §6](docs/qa/performance-report.md#6-after-v10-cheaper-stuck-value-runs-2026-12-28)).
 - Work happens on a long-lived `dev` branch; `main` holds released code and changes only through a pull request from `dev` (CONTRIBUTING). CI also runs on pushes to `dev`. Pull requests are merged with a merge commit only.

@@ -137,3 +137,71 @@ def test_a_share_of_rows_with_failed_rows_cited_is_grounded() -> None:
     other = check_claim("0 valid rows out of 1,250.", ["checks[0].run.rows_in", "incident.occurrences"],
                         FACTS | {"incident.occurrences": 0})  # fmt: skip
     assert other.unsupported_shares == ()  # "valid rows out of" is not a failure share
+
+
+# Rule 6: direction words (T-AI-002). Three threshold shapes: a range, `{lower, upper}`, a number.
+VOLUME = {"checks[0].observed": 649, "checks[0].threshold[0]": 20, "checks[0].threshold[1]": 250}
+ANOMALY = {
+    "checks[0].observed": 22,
+    "checks[0].threshold.lower": 59.6763,
+    "checks[0].threshold.upper": 132.3237,
+}
+FRESHNESS = {"checks[0].observed": 4.051, "checks[0].threshold": 2}
+
+
+@pytest.mark.parametrize(
+    ("facts", "text", "wrong"),
+    [
+        (VOLUME, "The batch had 649 rows, above the range of 20 to 250.", ()),
+        (VOLUME, "The batch had 649 rows, below the range of 20 to 250.", ("below",)),
+        (VOLUME, "The batch had 649 rows, fewer than expected.", ("fewer than",)),
+        (ANOMALY, "22 distinct rows is below the expected 59.6763.", ()),
+        (ANOMALY, "22 distinct rows exceeds the expected 132.3237.", ("exceeds",)),
+        (FRESHNESS, "The newest event is 4.051 hours old, more than the limit of 2.", ()),
+        (FRESHNESS, "The newest event is 4.051 hours old, under the limit of 2.", ("under",)),
+    ],
+)
+def test_a_direction_must_agree_with_the_cited_check(facts: dict, text: str, wrong: tuple) -> None:  # type: ignore[type-arg]
+    c = check_claim(text, list(facts), facts)
+    assert c.wrong_directions == wrong
+    assert c.grounded is (not wrong)
+    if wrong:
+        assert c.reason == f"a direction the cited check does not show: {wrong[0]}"
+
+
+def test_a_value_inside_its_range_is_neither_above_nor_below() -> None:
+    facts = {"checks[0].observed": 100, "checks[0].threshold[0]": 20, "checks[0].threshold[1]": 250}
+    for text in ("100 rows, above the range 20 to 250.", "100 rows, below the range 20 to 250."):
+        assert check_claim(text, list(facts), facts).wrong_directions != ()
+
+
+def test_a_direction_is_judged_only_for_a_cited_check() -> None:
+    facts = {**VOLUME, "checks[0].run.rows_in": 649}
+    c = check_claim("The batch had 649 rows, below normal.", ["checks[0].run.rows_in"], facts)
+    assert c.wrong_directions == ()  # no observed, threshold or detail cited: nothing to compare
+
+
+def test_a_direction_cited_through_the_detail_is_judged() -> None:
+    facts = {**VOLUME, "checks[0].detail": "649 rows, expected 20 to 250"}
+    c = check_claim(
+        "Volume was below the expected range: 649 rows, expected 20 to 250.", ["checks[0].detail"], facts
+    )
+    assert c.wrong_directions == ("below",)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "649 rows: above the usual 20, below the 1,000 seen last week.",  # both directions
+        "22 distinct rows, below the median of 96.",  # a comparison with the median
+        "The check ran over the last 24 hours and saw 649 rows.",  # "over" is no comparison
+    ],
+)
+def test_claims_the_rule_does_not_judge(text: str) -> None:
+    facts = {**ANOMALY, "checks[0].observed": 649, "checks[0].threshold.median": 96}
+    assert check_claim(text, list(facts), facts).wrong_directions == ()
+
+
+def test_a_check_without_a_numeric_observed_value_is_skipped() -> None:
+    facts = {"checks[0].observed": "n/a", "checks[0].threshold": 2}
+    assert check_claim("It was above the limit of 2.", list(facts), facts).wrong_directions == ()

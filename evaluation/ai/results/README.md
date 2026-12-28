@@ -8,3 +8,4 @@ Every summary each model wrote on `../incidents.json`, kept and dropped claims w
 | `2026-12-21-qwen3-4b-final.json` | The final configuration: `qwen3:4b`, final prompt, checker and set |
 
 Facts are synthetic (fictional bases and serials); no data rows.
+| `2026-12-28-qwen3-4b-direction-check.json` | After v1.0: the final configuration re-run with grounding rule 6 (direction words) |

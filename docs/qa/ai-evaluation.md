@@ -53,7 +53,7 @@ Checker changes made along the way (runs re-checked with each): whole-list cites
 Grounding is mechanical: a claim can cite the right facts and still mislead. All kept claims of run 2 (97) were read:
 
 * **6 misleading claims**, all one pattern: a share of rows for a check that counts no failing rows, built from `rows_valid` or `rows_in` ("anomaly … failed for 0 of 107 rows"; "tel_batch_volume failed for 0 of 0 rows" for an hour with no delivery; "0 of 0 rows" for all three hours when the third had 649). The checker now drops this pattern (D-045), and run 4's prompt tells the model.
-* **1 wrong direction:** "649 of 649 rows … (below threshold)" for a volume above the 20–250 range. Direction words (above, below) are not checked; this claim is now dropped by the row-share rule, but the gap remains for other phrasings.
+* **1 wrong direction:** "649 of 649 rows … (below threshold)" for a volume above the 20–250 range. Since the post-v1.0 change below, direction words are checked as well.
 * Everything else (91 claims) was accurate: rule, asset, batch, counts, state, root cause and downstream assets as the facts give them.
 
 The final configuration's 86 kept claims were read as well: all accurate, one slightly loose ("1 missing row" for an unknown engine serial). Its 10 dropped claims: 7 "N of M rows" for checks without failing rows, 2 numbers not in the cited facts ("in the past 24 hours", an observed value cited without its field), 1 rule name cited without `incident.rule`.
@@ -61,6 +61,24 @@ The final configuration's 86 kept claims were read as well: all accurate, one sl
 **Known limit (completeness):** when the dropped claim was the one saying what failed, the shown summary has only state, root cause and downstream assets: 6 of 28 items (E02, E10, E16, E20, E21, E24). The incident page always shows the rule and asset above the summary, and recall reports the gap. The model does not follow the written row-share rule (run 4); a larger model or a worked example per check kind is the next thing to try ([future work](../future.md)).
 
 Determinism: re-running 3 items of the final configuration gave identical claims.
+
+## After v1.0: direction words (2026-12-28)
+
+The grounding check gained rule 6: a claim that cites a check's `observed`, `threshold` or `detail`
+and says "above", "exceeds", "below", "fewer than" (and similar) must agree with the numbers. A
+number threshold is compared as a number; a range (`[low, high]` or `{lower, upper}`) needs the
+observed value outside it on that side. Claims with both directions, or comparing with the median,
+are not judged; "over" is not a direction word ("over the last 24 hours").
+
+| Check | Result |
+|---|---|
+| Every saved claim re-checked (v1.0 final run, 96 claims; three-model run 1, 306 claims) | 1 flagged: the known "649 of 649 rows … (below threshold)" for a volume above 20–250. No other claim changes |
+| Live run, `qwen3:4b`, same 28 items ([outputs](../../evaluation/ai/results/2026-12-28-qwen3-4b-direction-check.json)) | 96 claims, **89.6%** grounded, 0% fallback, recall 83%, latency 13.6 s mean. Rule 6 drops the same claim, which the row-share rule already dropped, so the rate is unchanged |
+
+So the rule closes the gap from the manual review without dropping any accurate claim; it does
+not raise the rate, because the one wrong-direction claim seen so far was also caught another way.
+23 of the 28 items produced the same text as the v1.0 run; 5 differ slightly (same settings,
+temperature 0), hence recall 83% against 84%.
 
 ## Live check in the UI
 

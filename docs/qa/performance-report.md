@@ -149,4 +149,3 @@ it passes on both engines and fails when the run length is off by one.
 The machine was busy, so single runs vary by ±15%; the new engine was faster in 4 of 6 pairs and
 in both medians. Peak RSS at 5M: 1.47–1.73 GiB before, 1.79–1.89 GiB after, far under NFR-04's
 4.5 GB.
-

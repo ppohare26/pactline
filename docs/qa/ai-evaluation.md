@@ -1,6 +1,8 @@
 # AI incident summaries: model evaluation (FR-20, T-AI-003) and memory (NFR-04)
 
-**Result:** **`qwen3:4b`** is the summary model. On the 28 labelled incidents its grounded-claim rate is **89.6% (86 of 96 claims), 0.4 points under the 90% target**, with 100% schema-valid replies, 0% fallback, **84% required-fact recall** (template: 94%) and **22 s per summary** (max 33 s). All 10 dropped claims were caught by the grounding check, and 7 of them are one pattern the model keeps writing (below). Every claim the UI shows passed the grounding check; a dropped claim is counted, not shown, and with none left the template is used (0 times on this set).
+**Update after v1.0 (2026-12-28):** with a worked example per check kind in the prompt, the grounded-claim rate is **96.0% (95 of 99 claims), meeting the 90% target**, recall 92%, and every one of the 28 items has a "what failed" claim; all 95 kept claims were read and are accurate ([below](#after-v10-a-worked-example-per-check-kind-2026-12-28)). The v1.0 result follows.
+
+**Result at v1.0:** **`qwen3:4b`** is the summary model. On the 28 labelled incidents its grounded-claim rate is **89.6% (86 of 96 claims), 0.4 points under the 90% target**, with 100% schema-valid replies, 0% fallback, **84% required-fact recall** (template: 94%) and **22 s per summary** (max 33 s). All 10 dropped claims were caught by the grounding check, and 7 of them are one pattern the model keeps writing (below). Every claim the UI shows passed the grounding check; a dropped claim is counted, not shown, and with none left the template is used (0 times on this set).
 
 Run on 2026-12-21: MacBook M2 8 GB, Ollama 0.40.25 natively on Metal (flash attention, q8_0 KV cache, one model loaded), temperature 0, seed 7, `think: false`, `num_ctx` 4096, `keep_alive 0s`. Reproduce with `uv run pactline ai eval --models qwen3:4b --outputs out.json` after `ollama pull qwen3:4b`.
 
@@ -58,7 +60,7 @@ Grounding is mechanical: a claim can cite the right facts and still mislead. All
 
 The final configuration's 86 kept claims were read as well: all accurate, one slightly loose ("1 missing row" for an unknown engine serial). Its 10 dropped claims: 7 "N of M rows" for checks without failing rows, 2 numbers not in the cited facts ("in the past 24 hours", an observed value cited without its field), 1 rule name cited without `incident.rule`.
 
-**Known limit (completeness):** when the dropped claim was the one saying what failed, the shown summary has only state, root cause and downstream assets: 6 of 28 items (E02, E10, E16, E20, E21, E24). The incident page always shows the rule and asset above the summary, and recall reports the gap. The model does not follow the written row-share rule (run 4); a larger model or a worked example per check kind is the next thing to try ([future work](../future.md)).
+**Known limit (completeness):** when the dropped claim was the one saying what failed, the shown summary has only state, root cause and downstream assets: 6 of 28 items (E02, E10, E16, E20, E21, E24). The incident page always shows the rule and asset above the summary, and recall reports the gap. The model does not follow the written row-share rule (run 4); a larger model or a worked example per check kind is the next thing to try. *Resolved after v1.0 by worked examples per check kind (below): 28 of 28 items.*
 
 Determinism: re-running 3 items of the final configuration gave identical claims.
 
@@ -79,6 +81,39 @@ So the rule closes the gap from the manual review without dropping any accurate 
 not raise the rate, because the one wrong-direction claim seen so far was also caught another way.
 23 of the 28 items produced the same text as the v1.0 run; 5 differ slightly (same settings,
 temperature 0), hence recall 83% against 84%.
+
+## After v1.0: a worked example per check kind (2026-12-28)
+
+The v1.0 prompt had one worked example, a row rule ("12 of 300 rows"). The model copied it for
+checks that count no rows ("0 of 107 rows" for an anomaly), the grounding check dropped those
+claims, and 6 of 28 summaries lost the claim saying what failed. The prompt now shows one
+what-failed claim per check kind, on fictional facts: a row rule, a volume SLA without a detail
+(observed against threshold), a freshness SLA and an anomaly (both quoting `checks[0].detail`)
+and a schema finding. It also says that a detail, when given, is the way to say what failed, and
+that a freshness value is an age in hours. A unit test runs every example through the grounding
+check, so the prompt cannot teach a claim the checker drops (it caught one: "blocked" is a state
+word no cited fact held).
+
+| Run | Change | Claims | Grounded-claim rate | Recall | Items with "what failed" | Latency mean (s) |
+|---|---|---|---|---|---|---|
+| v1.0 final | (above) | 96 | 89.6% | 84% | 22 / 28 | 22.3 |
+| Rule 6 only | Direction check (no prompt change) | 96 | 89.6% | 83% | 22 / 28 | 13.6 |
+| Attempt 1 | Examples for rule, SLA, anomaly-or-detail, schema | 100 | 99.0% | 95% | 28 / 28 | 20.6 |
+| **Final** | **Attempt 1 + a freshness example, "use the detail", "freshness is hours"** | **99** | **96.0%** | **92%** | **28 / 28** | **23.6** |
+
+**Manual review of meaning.** Attempt 1 had the best rate but was **not kept**: reading its 99
+kept claims found 6 grounded but misleading ones, all on freshness incidents ("tel_freshness
+failed: 6.051 events arrived, above the expected 2", where 6.051 is the age in hours). The model
+had copied the volume example. The final run's 95 kept claims were all read and are accurate:
+freshness now quotes its detail ("newest event_time = … as of …"), volume says "649 rows arrived,
+above the expected 20 to 250", anomalies and schema findings quote their details, and states, root
+causes and downstream assets match the facts. Its 4 dropped claims were rightly dropped: two "no
+delivery … (observed: 0 rows)" citing no fact with the 0, one "no delivery" state not in the cited
+facts, and one "3 consecutive batches" (a number the facts do not hold).
+
+Latency rose with the longer prompt (23.6 s mean against 22.3 s at v1.0; the 13.6 s run was a
+quieter machine). Outputs: [final](../../evaluation/ai/results/2026-12-28-qwen3-4b-kind-examples.json),
+[attempt 1](../../evaluation/ai/results/2026-12-28-qwen3-4b-kind-examples-attempt1.json).
 
 ## Live check in the UI
 

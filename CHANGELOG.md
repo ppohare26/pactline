@@ -5,6 +5,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- Summary prompt: a worked "what failed" claim per check kind (row rule, volume, freshness, anomaly, schema), each tested against the grounding check. `qwen3:4b` on the 28 labelled incidents: grounded claims 89.6% → **96.0%** (target 90% met), recall 84% → 92%, every summary says what failed (was 22 of 28); every kept claim read by hand ([evaluation](docs/qa/ai-evaluation.md#after-v10-a-worked-example-per-check-kind-2026-12-28)).
 - Summary grounding rule 6: a claim that says a cited check is "above" or "below" its threshold must agree with the observed value and threshold (number, `[low, high]` or `{lower, upper}`). Re-checked on 402 saved claims and a live 28-item run: it drops only the known wrong-direction claim (ADR-0014, [evaluation](docs/qa/ai-evaluation.md#after-v10-direction-words-2026-12-28)).
 
 ### Changed

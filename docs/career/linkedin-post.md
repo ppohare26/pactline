@@ -26,7 +26,7 @@ A few things I learned:
   56 of 56 verdicts.
 • An LLM summary is only useful if you can check it. Every claim must cite run metadata, or it
   is not shown. My local model reached 89.6% grounded claims against a 90% target, and I report
-  that miss as it is.
+  that miss as it is. Worked examples per check kind later took it to 96.0%.
 • Measure the impact honestly. Skipping enforcement made a downstream maintenance model worse by
   about 1%. Small, and that is the real number.
 

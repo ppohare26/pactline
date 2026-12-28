@@ -10,6 +10,9 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 ### Fixed
 - The unit-test jobs no longer hit their CI time limit: raised from 15 to 25 minutes (D-058).
 
+### Security
+- Removed the orjson exception (D-017) from `security/accepted-vulnerabilities.toml`: orjson is no longer a dependency (dagster-dbt stopped using it, PR #11), so the entry matched nothing. Only the pillow exception remains (review by 2027-01-21). SECURITY.md now lists it; its table had shown only orjson.
+
 ## [1.0.0] - 2026-12-25
 
 Stages 9–11, a code review and the closing of Stage 10. The project is finished: nothing runs on a schedule and nothing costs money; every run is started by hand.

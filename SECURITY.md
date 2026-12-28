@@ -15,6 +15,6 @@ Please use GitHub's **private vulnerability reporting** (Security tab → *Repor
 
 | Package | Advisories | Since | Review by | Why Pactline is not exposed |
 |---|---|---|---|---|
-| orjson 3.13.0 (via dagster-dbt) | GHSA-8w9h-qcf8-jg86, GHSA-gxwc-9pfr-x84p, GHSA-xx49-6mph-j9xm, GHSA-x24x-6cph-g679 | 2026-12-11 | 2027-01-11 | No fix released. Only dagster-dbt calls orjson, and only `loads` on dbt artifacts generated locally from this repository; Pactline never calls `dumps` and never passes untrusted JSON to orjson (D-017) |
+| pillow 13.0.0 (via Streamlit) | CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) | 2026-12-21 | 2027-01-21 | No fix released. A crash in `PIL.ImageMath` reachable only with a crafted 32-bit signed TIFF; Pactline never imports PIL, never decodes images and has no upload control, and Streamlit does not use ImageMath (D-047) |
 - Static analysis with bandit and ruff's security rules.
 - Contract-driven SQL: identifiers are validated and quoted, values are bound as parameters, and custom SQL rules run read-only (see [the rule compilation spec](docs/specs/rule-compilation.md#6-security-of-compiled-sql-nfr-07-dq-15)).

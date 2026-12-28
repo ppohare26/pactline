@@ -64,7 +64,7 @@ When the machine is swapping (run 1), both compete for the same SSD.
   window for stuck values, `lag` and monotonic cycles), since DuckDB sorts once per distinct
   window specification. The spike rule partitions by regime as well, so it cannot share. This is
   the first thing to try if NFR-03 ever fails on a quiet machine. Recorded in
-  [future.md](../future.md).
+  [future.md](../future.md). *Done after v1.0, differently: see §6.*
 
 ## 3. NFR-04: peak memory (T-NFR-002)
 
@@ -109,3 +109,44 @@ install adds a few seconds), and the run depends on NASA's server. Stage 4 once 
 download take 17 minutes, which alone would miss the target. A `make demo-quick` on synthetic data
 was planned only if the measurement failed, so it was not built. The hosted demo shows a demo
 incident with no install at all.
+
+## 6. After v1.0: cheaper stuck-value runs (2026-12-28)
+
+The shared sort proposed in §2 was already in place: DuckDB sorts once per window operator, and
+every sequence rule on `PARTITION BY engine_serial ORDER BY event_time` sits in the same operator
+of each layer. A profile at 1M rows (telemetry contract with deterministic faults: stuck runs of
+29, 30, 35 and 40 rows, NULLs inside runs, cycle reversals and gaps, temperature spikes) showed the
+cost was the work done per row instead:
+
+| Window operator | CPU before | CPU after |
+|---|---|---|
+| Stuck-value run lengths (28 expressions: 2 per sensor x 14) | 10.5 s | 4.6 s |
+| `lag` layer (stuck-value run starts, monotonic and gap rules) | 6.6 s | 3.5 s |
+| Spill written by the evaluate statement | 5.25 GB | 3.92 GB |
+
+**Changes** (`engine/sequence.py`, rule semantics unchanged):
+- Run boundaries use `last_value`/`first_value ... IGNORE NULLS` over the start positions instead
+  of framed `max`/`min` (2.3x faster in isolation: 0.44 s against 1.02 s for the 14 sensors at
+  1M rows).
+- A run start reads `lag` once instead of twice (`coalesce(abs(x - lag(x)) > tol, TRUE)`).
+- The monotonic, gap and rate-of-change rules share one `lag` expression when they need the same
+  one.
+
+**Same results:** the old and new engines were run on the same data and their silver and quarantine
+rows compared (row hash, failed rules and warned rules of every row): identical at 200k rows
+(2,741 quarantined) and in each of three runs at 2M rows (28,154 quarantined; 10 of 78 rules
+failing). A new property test, `tests/property/test_stuck_value_reference.py`, checks the rule
+against a plain-Python definition on random sequences (NULLs, tolerance edges, several partitions);
+it passes on both engines and fails when the run length is off by one.
+
+**Speed** (old and new alternated, same machine session, load 4–7):
+
+| Rows | Old engine (s) | New engine (s) | Median change |
+|---|---|---|---|
+| 2M with faults | 16.51, 14.84, 16.51 | 13.75, 17.55, 13.54 | 16.5 → 13.8 s (−17%) |
+| 5M (`make bench`) | 115.08, 106.30, 96.69 | 117.81, 88.96, 87.93 | 106.3 → 89.0 s (−16%) |
+
+The machine was busy, so single runs vary by ±15%; the new engine was faster in 4 of 6 pairs and
+in both medians. Peak RSS at 5M: 1.47–1.73 GiB before, 1.79–1.89 GiB after, far under NFR-04's
+4.5 GB.
+

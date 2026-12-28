@@ -4,6 +4,12 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Changed
+- Work happens on a long-lived `dev` branch; `main` holds released code and changes only through a pull request from `dev` (CONTRIBUTING). CI also runs on pushes to `dev`. Pull requests are merged with a merge commit only.
+
+### Fixed
+- The unit-test jobs no longer hit their CI time limit: raised from 15 to 25 minutes (D-058).
+
 ## [1.0.0] - 2026-12-25
 
 Stages 9–11, a code review and the closing of Stage 10. The project is finished: nothing runs on a schedule and nothing costs money; every run is started by hand.

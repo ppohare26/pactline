@@ -112,7 +112,7 @@ between landing and enforcement, per-team auth instead of one key, and retention
 See [future work](future.md).
 
 **What went wrong along the way?**
-57 defects are logged with root causes ([defect log](qa/defect-log.md)). Two good examples:
+58 defects are logged with root causes ([defect log](qa/defect-log.md)). Two good examples:
 D-052, where my own plan to overwrite the demo snapshot in place would have broken the live demo
 mid-update (fixed with a new asset per build and a pinned hash); and D-048, a table column of mixed
 types that made Streamlit log a conversion warning on every view, which I first fixed per cell

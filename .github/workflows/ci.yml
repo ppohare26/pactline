@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
   test:
     name: Unit and design tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25  # runs take 11–15 min; 15 timed out on a slow runner (D-058)
     strategy:
       fail-fast: false
       matrix:
